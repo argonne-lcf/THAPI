@@ -4,14 +4,6 @@
 #include <string>
 #include <unordered_set>
 
-// filter.btx_allow.allow
-//
-// Forwards every message unchanged, except EVENT messages whose event class
-// name is not in the `allow` list, which are dropped. The list is a comma-separated
-// string; its default (the interval and sampling events) is in btx_allow_params.yaml.
-// Stream/packet begin/end messages are forwarded as-is: pair this filter with
-// filter.btx_stripper.stripper downstream to remove the now-empty streams/packets.
-
 struct allow_s {
   std::unordered_set<std::string> names;
 };
@@ -30,20 +22,19 @@ static void read_params_callback(void *usr_data, btx_params_t *usr_params) {
       data->names.insert(name);
 }
 
-static void
-on_downstream_message_callback(void *btx_handle, void *usr_data, const bt_message *message) {
+static void on_downstream_message_callback(void *handle, void *usr_data, const bt_message *msg) {
   auto *data = static_cast<allow_t *>(usr_data);
 
-  if (bt_message_get_type(message) == BT_MESSAGE_TYPE_EVENT) {
-    const bt_event *event = bt_message_event_borrow_event_const(message);
+  if (bt_message_get_type(msg) == BT_MESSAGE_TYPE_EVENT) {
+    const bt_event *event = bt_message_event_borrow_event_const(msg);
     // Every event class is assumed to have a name.
     const char *name = bt_event_class_get_name(bt_event_borrow_class_const(event));
     if (!data->names.count(name)) {
-      bt_message_put_ref(message); // drop
+      bt_message_put_ref(msg); // drop
       return;
     }
   }
-  btx_push_message(btx_handle, message); // forward
+  btx_push_message(handle, msg); // forward
 }
 
 void btx_register_usr_callbacks(void *btx_handle) {

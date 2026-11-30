@@ -269,6 +269,7 @@ EXTRA_DIST = \
 	btx_timeline_params.yaml \
 	btx_tally_params.yaml \
 	btx_aggreg_params.yaml \
+	btx_allow_params.yaml \
 	$(TRACE_COMMON)\
 	$(TRACE_OUT) \
 	perfetto_pruned.proto \
@@ -283,6 +284,7 @@ CLEANFILES = \
 	$(BTX_TIMELINE_GENERATED) \
 	$(BTX_TALLY_GENERATED) \
 	$(BTX_AGGREG_GENERATED) \
+	$(BTX_ALLOW_GENERATED) \
 	$(BTX_STRIPPER_GENERATED) \
 	$(BTX_INTERVAL_GENERATED_SOURCE_TEST) \
 	$(BTX_AGGREG_GENERATED_SOURCE_TEST)
