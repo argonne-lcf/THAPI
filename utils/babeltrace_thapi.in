@@ -342,7 +342,7 @@ def bt_graphs(inputs)
       'timeline' => ['filter.intervals.interval',
                      'sink.btx_timeline.timeline'],
       'trace' => ['sink.text.rubypretty'],
-      'to_interval' => ['filter.intervals.interval',
+      'to_interval' => ['filter.intervals.interval', 'filter.btx_allow.allow',
                         'filter.btx_stripper.stripper', 'sink.ctf.fs'],
       'to_aggreg' => ['filter.intervals.interval', 'filter.btx_aggreg.aggreg',
                       'filter.btx_stripper.stripper', 'sink.ctf.fs'] }.transform_values { |l| g_comps + l }
