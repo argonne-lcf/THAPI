@@ -69,6 +69,16 @@ BTX_STRIPPER_GENERATED = \
 	btx_filter_stripper/metababel/btx_downstream.c \
 	btx_filter_stripper/btx_main.c
 
+BTX_ALLOW_GENERATED = \
+	btx_filter_allow/metababel/metababel.h \
+	btx_filter_allow/metababel/btx_component.h \
+	btx_filter_allow/metababel/btx_component.c \
+	btx_filter_allow/metababel/btx_upstream.h \
+	btx_filter_allow/metababel/btx_upstream.c \
+	btx_filter_allow/metababel/btx_downstream.h \
+	btx_filter_allow/metababel/btx_downstream.c \
+	btx_filter_allow/btx_main.c
+
 $(BTX_TIMELINE_GENERATED) &: $(srcdir)/btx_interval_model.yaml $(srcdir)/btx_timeline_params.yaml
 	$(METABABEL) -u $(srcdir)/btx_interval_model.yaml -t SINK -o btx_sink_timeline -p btx_timeline -c timeline --params $(srcdir)/btx_timeline_params.yaml
 
@@ -81,6 +91,9 @@ $(BTX_AGGREG_GENERATED) &: $(srcdir)/btx_interval_model.yaml $(srcdir)/btx_aggre
 $(BTX_STRIPPER_GENERATED) &:
 	$(METABABEL) -t FILTER -o btx_filter_stripper -p btx_stripper -c stripper --enable-callbacks on_downstream
 
+$(BTX_ALLOW_GENERATED) &: $(srcdir)/btx_allow_params.yaml
+	$(METABABEL) -t FILTER -o btx_filter_allow -p btx_allow -c allow --enable-callbacks on_downstream --params $(srcdir)/btx_allow_params.yaml
+
 btx_stripper_callbacks.cpp:
 	$(METABABEL) --display-shared-callback stripper > $@
 
@@ -89,6 +102,7 @@ BUILT_SOURCES = \
 	$(BTX_TIMELINE_GENERATED) \
 	$(BTX_AGGREG_GENERATED) \
 	$(BTX_STRIPPER_GENERATED) \
+	$(BTX_ALLOW_GENERATED) \
 	btx_stripper_callbacks.cpp \
 	xprof_utils.hpp \
 	perfetto_pruned.pb.h \
@@ -108,6 +122,9 @@ nodist_libXTimeline_la_SOURCES = \
 nodist_libXAggreg_la_SOURCES = \
 	$(BTX_AGGREG_GENERATED) \
 	xprof_utils.hpp
+
+nodist_libXAllow_la_SOURCES = \
+	$(BTX_ALLOW_GENERATED)
 
 nodist_libXStripper_la_SOURCES = \
 	$(BTX_STRIPPER_GENERATED) \
@@ -149,9 +166,12 @@ libXAggreg_la_SOURCES = \
 	tally_core.hpp \
 	btx_aggreg.cpp
 
+libXAllow_la_SOURCES = \
+	btx_allow.cpp
+
 # Library to be packaged
 bt2dir = $(pkglibdir)/bt2
-bt2_LTLIBRARIES = libXTally.la libXTimeline.la libXAggreg.la libXStripper.la
+bt2_LTLIBRARIES = libXTally.la libXTimeline.la libXAggreg.la libXStripper.la libXAllow.la
 
 # JSON: Right now we harcode it, We should use pkgtools at some point https://github.com/nlohmann/json/blob/develop/single_include/nlohmann/json.hpp
 
@@ -170,6 +190,11 @@ libXAggreg_la_CPPFLAGS = -I$(top_srcdir)/utils/include -I$(srcdir)/include -I./ 
 libXAggreg_la_CFLAGS = $(AM_CFLAGS) -Wno-unused-parameter -fno-fast-math $(BABELTRACE2_CFLAGS)
 libXAggreg_la_CXXFLAGS = $(AM_CXXFLAGS) -Wno-unused-parameter -fno-fast-math $(BABELTRACE2_CFLAGS)
 libXAggreg_la_LDFLAGS = $(BABELTRACE2_LIBS) -avoid-version -module
+
+libXAllow_la_CPPFLAGS = -I$(top_srcdir)/utils/include -I$(srcdir)/include -I./ -I./btx_filter_allow
+libXAllow_la_CFLAGS = $(AM_CFLAGS) -Wno-unused-parameter -fno-fast-math $(BABELTRACE2_CFLAGS)
+libXAllow_la_CXXFLAGS = $(AM_CXXFLAGS) -Wno-unused-parameter -fno-fast-math $(BABELTRACE2_CFLAGS)
+libXAllow_la_LDFLAGS = $(BABELTRACE2_LIBS) -avoid-version -module
 
 libXStripper_la_CPPFLAGS = -I$(top_srcdir)/utils/include -I$(srcdir)/include -I./ -I./btx_filter_stripper
 libXStripper_la_CFLAGS = $(AM_CFLAGS) -Wno-unused-parameter -fno-fast-math $(BABELTRACE2_CFLAGS)
@@ -244,6 +269,7 @@ EXTRA_DIST = \
 	btx_timeline_params.yaml \
 	btx_tally_params.yaml \
 	btx_aggreg_params.yaml \
+	btx_allow_params.yaml \
 	$(TRACE_COMMON)\
 	$(TRACE_OUT) \
 	perfetto_pruned.proto \
@@ -258,6 +284,7 @@ CLEANFILES = \
 	$(BTX_TIMELINE_GENERATED) \
 	$(BTX_TALLY_GENERATED) \
 	$(BTX_AGGREG_GENERATED) \
+	$(BTX_ALLOW_GENERATED) \
 	$(BTX_STRIPPER_GENERATED) \
 	$(BTX_INTERVAL_GENERATED_SOURCE_TEST) \
 	$(BTX_AGGREG_GENERATED_SOURCE_TEST)
