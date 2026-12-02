@@ -29,7 +29,7 @@ static void send_host_message(void *btx_handle,
   const int64_t entry_ts =
       static_cast<data_t *>(usr_data)->entry_state.get_ts({hostname, vpid, vtid});
 
-  btx_push_message_lttng_host(btx_handle, hostname, vpid, vtid, entry_ts, BACKEND_HIP,
+  btx_push_message_interval_host(btx_handle, hostname, vpid, vtid, entry_ts, BACKEND_HIP,
                               event_class_name_striped.c_str(), (ts - entry_ts), err);
 }
 

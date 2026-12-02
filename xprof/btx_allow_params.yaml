@@ -2,4 +2,4 @@
 :entries:
 - :name: allow
   :type: string
-  :default_value: lttng:host,lttng:device,lttng:traffic,sampling:frequency,sampling:power,sampling:computeEU,sampling:copyEU,sampling:fabricPort,sampling:memModule,sampling:nic
+  :default_value: interval:host,interval:device,interval:traffic,sampling:frequency,sampling:power,sampling:computeEU,sampling:copyEU,sampling:fabricPort,sampling:memModule,sampling:nic

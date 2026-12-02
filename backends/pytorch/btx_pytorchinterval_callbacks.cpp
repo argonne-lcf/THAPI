@@ -47,7 +47,7 @@ static void lttng_ust_pytorch_op_exit_callback(void *btx_handle,
   const int64_t entry_ts = stack.back();
   stack.pop_back();
 
-  btx_push_message_lttng_host(btx_handle, hostname, vpid, vtid, entry_ts, BACKEND_PYTORCH,
+  btx_push_message_interval_host(btx_handle, hostname, vpid, vtid, entry_ts, BACKEND_PYTORCH,
                               qualified_name(name, overload_name).c_str(), (ts - entry_ts), false);
 }
 

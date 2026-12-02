@@ -597,8 +597,8 @@ static void nic_usr_callback(void *btx_handle,
 
 void btx_register_usr_callbacks(void *btx_handle) {
 
-  btx_register_callbacks_lttng_host(btx_handle, &host_usr_callback);
-  btx_register_callbacks_lttng_device(btx_handle, &device_usr_callback);
+  btx_register_callbacks_interval_host(btx_handle, &host_usr_callback);
+  btx_register_callbacks_interval_device(btx_handle, &device_usr_callback);
   btx_register_callbacks_sampling_frequency(btx_handle, &frequency_usr_callback);
   btx_register_callbacks_sampling_power(btx_handle, &power_usr_callback);
   btx_register_callbacks_sampling_computeEU(btx_handle, &computeEU_usr_callback);

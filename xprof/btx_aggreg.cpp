@@ -122,9 +122,9 @@ void btx_register_usr_callbacks(void *btx_handle) {
   btx_register_callbacks_finalize_processing(btx_handle, &finalize_processing_callback);
   btx_register_callbacks_finalize_component(btx_handle, &finalize_component_callback);
 
-  btx_register_callbacks_lttng_host(btx_handle, &host_usr_callback);
-  btx_register_callbacks_lttng_traffic(btx_handle, &traffic_usr_callback);
-  btx_register_callbacks_lttng_device(btx_handle, &device_usr_callback);
+  btx_register_callbacks_interval_host(btx_handle, &host_usr_callback);
+  btx_register_callbacks_interval_traffic(btx_handle, &traffic_usr_callback);
+  btx_register_callbacks_interval_device(btx_handle, &device_usr_callback);
 
   btx_register_callbacks_aggreg_host(btx_handle, &aggreg_host_callback);
   btx_register_callbacks_aggreg_device(btx_handle, &aggreg_device_callback);

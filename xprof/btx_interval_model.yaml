@@ -28,7 +28,7 @@
             :field_value_range: 64
             :cast_type: int64_t
     :event_classes:
-      - :name: lttng:host
+      - :name: interval:host
         :payload_field_class:
           :type: structure
           :members:
@@ -45,7 +45,7 @@
               :field_class:
                 :type: bool
                 :cast_type: bt_bool
-      - :name: lttng:device 
+      - :name: interval:device
         :payload_field_class:
           :type: structure
           :members:
@@ -76,7 +76,7 @@
               :field_class:
                 :type: string
                 :cast_type: const char*
-      - :name: lttng:traffic 
+      - :name: interval:traffic
         :payload_field_class:
           :type: structure
           :members:

@@ -71,7 +71,7 @@ static void send_host_message(void *btx_handle,
   const int64_t entry_ts =
       static_cast<data_t *>(usr_data)->entry_state.get_ts({hostname, vpid, vtid});
 
-  btx_push_message_lttng_host(btx_handle, hostname, vpid, vtid, entry_ts, BACKEND_CUDA,
+  btx_push_message_interval_host(btx_handle, hostname, vpid, vtid, entry_ts, BACKEND_CUDA,
                               event_class_name_striped.c_str(), (ts - entry_ts), err);
 }
 
@@ -221,7 +221,7 @@ static void exits_traffic_callback(void *btx_handle,
   hpt_t key{hostname, vpid, vtid};
   const int64_t entry_ts = state->entry_state.get_ts(key);
   auto size = state->entry_state.get_data<size_t>(key);
-  btx_push_message_lttng_traffic(btx_handle, hostname, vpid, vtid, entry_ts, BACKEND_CUDA,
+  btx_push_message_interval_traffic(btx_handle, hostname, vpid, vtid, entry_ts, BACKEND_CUDA,
                                  event_class_name_stripped.c_str(), size, "");
 }
 
@@ -268,7 +268,7 @@ static void profiling_callback_results(void *btx_handle,
   // Note: no subdevices in CUDA, covention is to pass the device for both
   // device and subdevice
   const char *metadata = "";
-  btx_push_message_lttng_device(btx_handle, hostname, vpid, vtid, launch_ts, BACKEND_CUDA,
+  btx_push_message_interval_device(btx_handle, hostname, vpid, vtid, launch_ts, BACKEND_CUDA,
                                 fn_name.c_str(), delta, dev, dev, err, metadata);
 }
 
