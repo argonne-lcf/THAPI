@@ -181,7 +181,7 @@ static void lttng_ust_itt___itt_task_end_callback(void *btx_handle,
 
   const bool err = false;
   btx_push_message_interval_host(btx_handle, hostname, vpid, vtid, start_ts, BACKEND_ITT,
-                              decorated_name.c_str(), (ts - start_ts), err);
+                                 decorated_name.c_str(), (ts - start_ts), err);
 
   state->domain_handle_task_meta_stack[key].pop();
 }
@@ -239,7 +239,7 @@ static void lttng_ust_itt___itt_event_end_callback(void *btx_handle,
 
   const bool err = false;
   btx_push_message_interval_host(btx_handle, hostname, vpid, vtid, start_ts, BACKEND_ITT,
-                              event_name.c_str(), (ts - start_ts), err);
+                                 event_name.c_str(), (ts - start_ts), err);
 }
 
 // --------------- Finalization ----------------------------------
@@ -255,8 +255,8 @@ void btx_finalize_processing(void *btx_handle, void *usr_data) {
       stack.pop();
 
       const bool err = false;
-      btx_push_message_interval_host(btx_handle, hostname.c_str(), vpid, vtid, start_ts, BACKEND_ITT,
-                                  event_name.c_str(), 1, err);
+      btx_push_message_interval_host(btx_handle, hostname.c_str(), vpid, vtid, start_ts,
+                                     BACKEND_ITT, event_name.c_str(), 1, err);
     }
   }
 }

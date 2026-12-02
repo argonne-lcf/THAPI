@@ -9,8 +9,13 @@ using metadata_t = std::string;
 using _hptbn_t = std::tuple<hostname_t, process_id_t, thread_id_t, backend_t, name_t>;
 
 using _hptbnm_t = std::tuple<hostname_t, process_id_t, thread_id_t, backend_t, name_t, metadata_t>;
-using _hptn_dsb_nm_t = std::tuple<hostname_t, process_id_t, thread_id_t, thapi_device_id,
-                                  thapi_device_id, name_t, metadata_t>;
+using _hptn_dsb_nm_t = std::tuple<hostname_t,
+                                  process_id_t,
+                                  thread_id_t,
+                                  thapi_device_id,
+                                  thapi_device_id,
+                                  name_t,
+                                  metadata_t>;
 
 struct aggreg_s {
   std::unordered_map<_hptbn_t, TallyCoreBase> host;
@@ -56,16 +61,30 @@ static void finalize_processing_callback(void *btx_handle, void *usr_data) {
   }
 }
 
-static void host_usr_callback(void *btx_handle, void *usr_data, const char *hostname, int64_t vpid,
-                              uint64_t vtid, int64_t ts, int64_t backend_id, const char *name,
-                              uint64_t dur, bt_bool err) {
+static void host_usr_callback(void *btx_handle,
+                              void *usr_data,
+                              const char *hostname,
+                              int64_t vpid,
+                              uint64_t vtid,
+                              int64_t ts,
+                              int64_t backend_id,
+                              const char *name,
+                              uint64_t dur,
+                              bt_bool err) {
   auto *data = static_cast<aggreg_t *>(usr_data);
   data->host[{hostname, vpid, vtid, (backend_t)backend_id, name}] += {dur, (bool)err};
 }
 
-static void traffic_usr_callback(void *btx_handle, void *usr_data, const char *hostname,
-                                 int64_t vpid, uint64_t vtid, int64_t ts, int64_t backend_id,
-                                 const char *name, uint64_t size, const char *metadata) {
+static void traffic_usr_callback(void *btx_handle,
+                                 void *usr_data,
+                                 const char *hostname,
+                                 int64_t vpid,
+                                 uint64_t vtid,
+                                 int64_t ts,
+                                 int64_t backend_id,
+                                 const char *name,
+                                 uint64_t size,
+                                 const char *metadata) {
 
   auto *data = static_cast<aggreg_t *>(usr_data);
   if (data->discard_metadata)
@@ -75,10 +94,19 @@ static void traffic_usr_callback(void *btx_handle, void *usr_data, const char *h
     data->traffic[{hostname, vpid, vtid, (backend_t)backend_id, name, metadata}] += {size, false};
 }
 
-static void device_usr_callback(void *btx_handle, void *usr_data, const char *hostname,
-                                int64_t vpid, uint64_t vtid, int64_t ts, int64_t backend_id,
-                                const char *name, uint64_t dur, uint64_t did, uint64_t sdid,
-                                bt_bool err, const char *metadata) {
+static void device_usr_callback(void *btx_handle,
+                                void *usr_data,
+                                const char *hostname,
+                                int64_t vpid,
+                                uint64_t vtid,
+                                int64_t ts,
+                                int64_t backend_id,
+                                const char *name,
+                                uint64_t dur,
+                                uint64_t did,
+                                uint64_t sdid,
+                                bt_bool err,
+                                const char *metadata) {
 
   auto *data = static_cast<aggreg_t *>(usr_data);
   if (data->discard_metadata)
@@ -88,27 +116,52 @@ static void device_usr_callback(void *btx_handle, void *usr_data, const char *ho
 }
 
 // Merge all the aggreg messages in the same trace
-static void aggreg_host_callback(void *btx_handle, void *usr_data, const char *hostname,
-                                 int64_t vpid, uint64_t vtid, const char *name, uint64_t min,
-                                 uint64_t max, uint64_t total, uint64_t count, uint64_t backend,
+static void aggreg_host_callback(void *btx_handle,
+                                 void *usr_data,
+                                 const char *hostname,
+                                 int64_t vpid,
+                                 uint64_t vtid,
+                                 const char *name,
+                                 uint64_t min,
+                                 uint64_t max,
+                                 uint64_t total,
+                                 uint64_t count,
+                                 uint64_t backend,
                                  uint64_t err) {
 
   btx_push_message_aggreg_host(btx_handle, hostname, vpid, vtid, name, min, max, total, count,
                                (int64_t)backend, err);
 }
 
-static void aggreg_device_callback(void *btx_handle, void *usr_data, const char *hostname,
-                                   int64_t vpid, uint64_t vtid, const char *name, uint64_t min,
-                                   uint64_t max, uint64_t total, uint64_t count, uint64_t did,
-                                   uint64_t sdid, const char *metadata) {
+static void aggreg_device_callback(void *btx_handle,
+                                   void *usr_data,
+                                   const char *hostname,
+                                   int64_t vpid,
+                                   uint64_t vtid,
+                                   const char *name,
+                                   uint64_t min,
+                                   uint64_t max,
+                                   uint64_t total,
+                                   uint64_t count,
+                                   uint64_t did,
+                                   uint64_t sdid,
+                                   const char *metadata) {
 
   btx_push_message_aggreg_device(btx_handle, hostname, vpid, vtid, name, min, max, total, count,
                                  did, sdid, metadata);
 }
 
-static void aggreg_traffic_callback(void *btx_handle, void *usr_data, const char *hostname,
-                                    int64_t vpid, uint64_t vtid, const char *name, uint64_t min,
-                                    uint64_t max, uint64_t total, uint64_t count, uint64_t backend,
+static void aggreg_traffic_callback(void *btx_handle,
+                                    void *usr_data,
+                                    const char *hostname,
+                                    int64_t vpid,
+                                    uint64_t vtid,
+                                    const char *name,
+                                    uint64_t min,
+                                    uint64_t max,
+                                    uint64_t total,
+                                    uint64_t count,
+                                    uint64_t backend,
                                     const char *metadata) {
 
   btx_push_message_aggreg_traffic(btx_handle, hostname, vpid, vtid, name, min, max, total, count,

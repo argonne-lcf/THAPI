@@ -161,8 +161,8 @@ static void exits_callback(void *btx_handle,
 
   bool err = zeResult != ZE_RESULT_SUCCESS && zeResult != ZE_RESULT_NOT_READY;
   btx_push_message_interval_host(btx_handle, hostname, vpid, vtid, start, BACKEND_ZE,
-                              strip_event_class_name_exit(event_class_name).c_str(), (ts - start),
-                              err);
+                                 strip_event_class_name_exit(event_class_name).c_str(),
+                                 (ts - start), err);
 }
 
 /*
@@ -592,7 +592,8 @@ static void eventMemory_without_hSignalEvent_exit_callback(void *btx_handle,
     return;
   int64_t start = data->entry_state.get_ts({hostname, vpid, vtid});
   btx_push_message_interval_traffic(btx_handle, hostname, vpid, vtid, start, BACKEND_ZE,
-                                 strip_event_class_name_exit(event_class_name).c_str(), size, "");
+                                    strip_event_class_name_exit(event_class_name).c_str(), size,
+                                    "");
 }
 
 // Barrier
@@ -1015,7 +1016,7 @@ static void event_profiling_result_callback(void *btx_handle,
   if ((type == btx_event_t::TRAFFIC) && (status == ZE_RESULT_SUCCESS)) {
     auto &[ts, size] = std::get<btx_additional_info_traffic_t>(ptr);
     btx_push_message_interval_traffic(btx_handle, hostname, vpid, vtid, ts, BACKEND_ZE,
-                                   commandName.c_str(), size, metadata.c_str());
+                                      commandName.c_str(), size, metadata.c_str());
   }
   const bool err = ((status != ZE_RESULT_SUCCESS) || (timestampStatus != ZE_RESULT_SUCCESS));
   // No device information. No conversion to ns, no looping
@@ -1040,8 +1041,8 @@ static void event_profiling_result_callback(void *btx_handle,
   }
 
   btx_push_message_interval_device(btx_handle, hostname, vpid, vtid_submission, start, BACKEND_ZE,
-                                commandName.c_str(), delta, device_hash, subdevice_hash, err,
-                                metadata.c_str());
+                                   commandName.c_str(), delta, device_hash, subdevice_hash, err,
+                                   metadata.c_str());
 }
 
 static void zeEventDestroy_entry_callback(void *btx_handle,

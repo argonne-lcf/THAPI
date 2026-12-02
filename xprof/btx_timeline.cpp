@@ -14,8 +14,7 @@
 
 #include "perfetto_pruned.pb.h"
 
-enum { TRUSTED_PACKET_SEQUENCE_ID = 88,
-       MAX_EVENT_PER_TRACE_CHUNK = 100'000 };
+enum { TRUSTED_PACKET_SEQUENCE_ID = 88, MAX_EVENT_PER_TRACE_CHUNK = 100'000 };
 
 // Forward Declare.
 // Trace, have a pointer to the root track
@@ -172,7 +171,8 @@ public:
 
   // Look up in `children_` to and return you a track
   inline std::shared_ptr<Track> get_child(const std::string &name, bool is_leaf_counter = false) {
-    // Children are `shared_ptr`s of track, so it's ok to default construct in case where name is missing
+    // Children are `shared_ptr`s of track, so it's ok to default construct in case where name is
+    // missing
     auto &child = children_[name];
     if (!child) {
       child = std::shared_ptr<Track>(new Track(name, uuid_, trace_ptr_, is_leaf_counter));
