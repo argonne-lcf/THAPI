@@ -1,330 +1,330 @@
 :stream_classes:
-  - :name: interval
-    :event_common_context_field_class:
+- :name: interval
+  :event_common_context_field_class:
+    :type: structure
+    :members:
+    - :name: hostname
+      :field_class:
+        :type: string
+        :cast_type: const char*
+    - :name: vpid
+      :field_class:
+        :type: integer_signed
+        :field_value_range: 64
+        :cast_type: int64_t
+    - :name: vtid
+      :field_class:
+        :type: integer_unsigned
+        :field_value_range: 64
+        :cast_type: uint64_t
+    - :name: ts
+      :field_class:
+        :type: integer_signed
+        :field_value_range: 64
+        :cast_type: int64_t
+    - :name: backend
+      :field_class:
+        :type: integer_signed
+        :field_value_range: 64
+        :cast_type: int64_t
+  :event_classes:
+  - :name: interval:host
+    :payload_field_class:
       :type: structure
       :members:
-        - :name: hostname
-          :field_class:
-            :type: string
-            :cast_type: const char*
-        - :name: vpid
-          :field_class:
-            :type: integer_signed
-            :field_value_range: 64
-            :cast_type: int64_t
-        - :name: vtid
-          :field_class:
-            :type: integer_unsigned
-            :field_value_range: 64
-            :cast_type: uint64_t
-        - :name: ts
-          :field_class:
-            :type: integer_signed
-            :field_value_range: 64
-            :cast_type: int64_t
-        - :name: backend
-          :field_class:
-            :type: integer_signed
-            :field_value_range: 64
-            :cast_type: int64_t
-    :event_classes:
-      - :name: lttng:host
-        :payload_field_class:
-          :type: structure
-          :members:
-            - :name: name
-              :field_class:
-                :type: string
-                :cast_type: const char*
-            - :name: dur
-              :field_class:
-                :type: integer_unsigned
-                :field_value_range: 64
-                :cast_type: uint64_t
-            - :name: err
-              :field_class:
-                :type: bool
-                :cast_type: bt_bool
-      - :name: lttng:device 
-        :payload_field_class:
-          :type: structure
-          :members:
-            - :name: name
-              :field_class:
-                :type: string
-                :cast_type: const char*
-            - :name: dur
-              :field_class:
-                :type: integer_unsigned
-                :field_value_range: 64
-                :cast_type: uint64_t
-            - :name: did
-              :field_class:
-                :type: integer_unsigned
-                :field_value_range: 64
-                :cast_type: uint64_t
-            - :name: sdid
-              :field_class:
-                :type: integer_unsigned
-                :field_value_range: 64
-                :cast_type: uint64_t
-            - :name: err
-              :field_class:
-                :type: bool
-                :cast_type: bt_bool
-            - :name: metadata
-              :field_class:
-                :type: string
-                :cast_type: const char*
-      - :name: lttng:traffic 
-        :payload_field_class:
-          :type: structure
-          :members:
-            - :name: name
-              :field_class:
-                :type: string
-                :cast_type: const char*
-            - :name: size
-              :field_class:
-                :type: integer_unsigned
-                :field_value_range: 64
-                :cast_type: uint64_t
-            - :name: metadata
-              :field_class:
-                :type: string
-                :cast_type: const char*
-  - :name: interval_sampling
-    :event_common_context_field_class:
+      - :name: name
+        :field_class:
+          :type: string
+          :cast_type: const char*
+      - :name: dur
+        :field_class:
+          :type: integer_unsigned
+          :field_value_range: 64
+          :cast_type: uint64_t
+      - :name: err
+        :field_class:
+          :type: bool
+          :cast_type: bt_bool
+  - :name: interval:device
+    :payload_field_class:
       :type: structure
       :members:
-        - :name: hostname
-          :field_class:
-            :type: string
-            :cast_type: const char*
-        - :name: ts
-          :field_class:
-            :type: integer_signed
-            :field_value_range: 64
-            :cast_type: int64_t
-    :event_classes:
-      - :name: sampling:frequency
-        :payload_field_class:
-          :type: structure
-          :members:
-            - :name: did
-              :field_class:
-                :type: integer_unsigned
-                :field_value_range: 64
-                :cast_type: uint64_t
-            - :name: deviceIdx
-              :field_class:
-                :type: integer_unsigned
-                :field_value_range: 32
-                :cast_type: uint32_t
-            - :name: hFrequency
-              :field_class:
-                :type: integer_unsigned
-                :field_value_range: 64
-                :cast_type: uint64_t
-            - :name: domain
-              :field_class:
-                :type: integer_unsigned
-                :field_value_range: 32
-                :cast_type: uint32_t
-            - :name: frequency
-              :field_class:
-                :type: integer_unsigned
-                :field_value_range: 64
-                :cast_type: uint64_t
-      - :name: sampling:power
-        :payload_field_class:
-          :type: structure
-          :members:
-            - :name: did
-              :field_class:
-                :type: integer_unsigned
-                :field_value_range: 64
-                :cast_type: uint64_t
-            - :name: deviceIdx
-              :field_class:
-                :type: integer_unsigned
-                :field_value_range: 32
-                :cast_type: uint32_t
-            - :name: hPower
-              :field_class:
-                :type: integer_unsigned
-                :field_value_range: 64
-                :cast_type: uint64_t
-            - :name: domain
-              :field_class:
-                :type: integer_unsigned
-                :field_value_range: 32
-                :cast_type: uint32_t
-            - :name: power
-              :field_class:
-                :type: integer_unsigned
-                :field_value_range: 64
-                :cast_type: uint64_t
-      - :name: sampling:computeEU
-        :payload_field_class:
-          :type: structure
-          :members:
-            - :name: did
-              :field_class:
-                :type: integer_unsigned
-                :field_value_range: 64
-                :cast_type: uint64_t
-            - :name: deviceIdx
-              :field_class:
-                :type: integer_unsigned
-                :field_value_range: 32
-                :cast_type: uint32_t
-            - :name: hEngine
-              :field_class:
-                :type: integer_unsigned
-                :field_value_range: 64
-                :cast_type: uint64_t
-            - :name: subDevice
-              :field_class:
-                :type: integer_unsigned
-                :field_value_range: 32
-                :cast_type: uint32_t
-            - :name: activeTime
-              :field_class:
-                :type: single
-                :cast_type: float
-      - :name: sampling:copyEU
-        :payload_field_class:
-          :type: structure
-          :members:
-            - :name: did
-              :field_class:
-                :type: integer_unsigned
-                :field_value_range: 64
-                :cast_type: uint64_t
-            - :name: deviceIdx
-              :field_class:
-                :type: integer_unsigned
-                :field_value_range: 32
-                :cast_type: uint32_t
-            - :name: hEngine
-              :field_class:
-                :type: integer_unsigned
-                :field_value_range: 64
-                :cast_type: uint64_t
-            - :name: subDevice
-              :field_class:
-                :type: integer_unsigned
-                :field_value_range: 32
-                :cast_type: uint32_t
-            - :name: activeTime
-              :field_class:
-                :type: single
-                :cast_type: float
-      - :name: sampling:fabricPort
-        :payload_field_class:
-          :type: structure
-          :members:
-            - :name: did
-              :field_class:
-                :type: integer_unsigned
-                :field_value_range: 64
-                :cast_type: uint64_t
-            - :name: deviceIdx
-              :field_class:
-                :type: integer_unsigned
-                :field_value_range: 32
-                :cast_type: uint32_t
-            - :name: hFabricPort
-              :field_class:
-                :type: integer_unsigned
-                :field_value_range: 64
-                :cast_type: uint64_t
-            - :name: subDevice
-              :field_class:
-                :type: integer_unsigned
-                :field_value_range: 32
-                :cast_type: uint32_t
-            - :name: portId
-              :field_class:
-                :type: integer_unsigned
-                :field_value_range: 32
-                :cast_type: uint32_t
-            - :name: remotePortId
-              :field_class:
-                :type: integer_unsigned
-                :field_value_range: 32
-                :cast_type: uint32_t
-            - :name: rxThroughput
-              :field_class:
-                :type: double
-                :cast_type: float
-            - :name: txThroughput
-              :field_class:
-                :type: double
-                :cast_type: float
-            - :name: rxSpeed
-              :field_class:
-                :type: double
-                :cast_type: float
-            - :name: txSpeed
-              :field_class:
-                :type: double
-                :cast_type: float
-      - :name: sampling:memModule
-        :payload_field_class:
-          :type: structure
-          :members:
-            - :name: did
-              :field_class:
-                :type: integer_unsigned
-                :field_value_range: 64
-                :cast_type: uint64_t
-            - :name: deviceIdx
-              :field_class:
-                :type: integer_unsigned
-                :field_value_range: 32
-                :cast_type: uint32_t
-            - :name: hMemModule
-              :field_class:
-                :type: integer_unsigned
-                :field_value_range: 64
-                :cast_type: uint64_t
-            - :name: subDevice
-              :field_class:
-                :type: integer_unsigned
-                :field_value_range: 32
-                :cast_type: uint32_t
-            - :name: pBandwidth
-              :field_class:
-                :type: double
-                :cast_type: float
-            - :name: rdBandwidth
-              :field_class:
-                :type: double
-                :cast_type: float
-            - :name: wtBandwidth
-              :field_class:
-                :type: double
-                :cast_type: float
-            - :name: occupancy
-              :field_class:
-                :type: double
-                :cast_type: float
-      - :name: sampling:nic
-        :payload_field_class:
-          :type: structure
-          :members:
-            - :name: interface_name
-              :field_class:
-                :type: string
-                :cast_type: const char*
-            - :name: counter
-              :field_class:
-                :type: string
-                :cast_type: const char*
-            - :name: value
-              :field_class:
-                :type: integer_unsigned
-                :field_value_range: 64
-                :cast_type: uint64_t
+      - :name: name
+        :field_class:
+          :type: string
+          :cast_type: const char*
+      - :name: dur
+        :field_class:
+          :type: integer_unsigned
+          :field_value_range: 64
+          :cast_type: uint64_t
+      - :name: did
+        :field_class:
+          :type: integer_unsigned
+          :field_value_range: 64
+          :cast_type: uint64_t
+      - :name: sdid
+        :field_class:
+          :type: integer_unsigned
+          :field_value_range: 64
+          :cast_type: uint64_t
+      - :name: err
+        :field_class:
+          :type: bool
+          :cast_type: bt_bool
+      - :name: metadata
+        :field_class:
+          :type: string
+          :cast_type: const char*
+  - :name: interval:traffic
+    :payload_field_class:
+      :type: structure
+      :members:
+      - :name: name
+        :field_class:
+          :type: string
+          :cast_type: const char*
+      - :name: size
+        :field_class:
+          :type: integer_unsigned
+          :field_value_range: 64
+          :cast_type: uint64_t
+      - :name: metadata
+        :field_class:
+          :type: string
+          :cast_type: const char*
+- :name: interval_sampling
+  :event_common_context_field_class:
+    :type: structure
+    :members:
+    - :name: hostname
+      :field_class:
+        :type: string
+        :cast_type: const char*
+    - :name: ts
+      :field_class:
+        :type: integer_signed
+        :field_value_range: 64
+        :cast_type: int64_t
+  :event_classes:
+  - :name: sampling:frequency
+    :payload_field_class:
+      :type: structure
+      :members:
+      - :name: did
+        :field_class:
+          :type: integer_unsigned
+          :field_value_range: 64
+          :cast_type: uint64_t
+      - :name: deviceIdx
+        :field_class:
+          :type: integer_unsigned
+          :field_value_range: 32
+          :cast_type: uint32_t
+      - :name: hFrequency
+        :field_class:
+          :type: integer_unsigned
+          :field_value_range: 64
+          :cast_type: uint64_t
+      - :name: domain
+        :field_class:
+          :type: integer_unsigned
+          :field_value_range: 32
+          :cast_type: uint32_t
+      - :name: frequency
+        :field_class:
+          :type: integer_unsigned
+          :field_value_range: 64
+          :cast_type: uint64_t
+  - :name: sampling:power
+    :payload_field_class:
+      :type: structure
+      :members:
+      - :name: did
+        :field_class:
+          :type: integer_unsigned
+          :field_value_range: 64
+          :cast_type: uint64_t
+      - :name: deviceIdx
+        :field_class:
+          :type: integer_unsigned
+          :field_value_range: 32
+          :cast_type: uint32_t
+      - :name: hPower
+        :field_class:
+          :type: integer_unsigned
+          :field_value_range: 64
+          :cast_type: uint64_t
+      - :name: domain
+        :field_class:
+          :type: integer_unsigned
+          :field_value_range: 32
+          :cast_type: uint32_t
+      - :name: power
+        :field_class:
+          :type: integer_unsigned
+          :field_value_range: 64
+          :cast_type: uint64_t
+  - :name: sampling:computeEU
+    :payload_field_class:
+      :type: structure
+      :members:
+      - :name: did
+        :field_class:
+          :type: integer_unsigned
+          :field_value_range: 64
+          :cast_type: uint64_t
+      - :name: deviceIdx
+        :field_class:
+          :type: integer_unsigned
+          :field_value_range: 32
+          :cast_type: uint32_t
+      - :name: hEngine
+        :field_class:
+          :type: integer_unsigned
+          :field_value_range: 64
+          :cast_type: uint64_t
+      - :name: subDevice
+        :field_class:
+          :type: integer_unsigned
+          :field_value_range: 32
+          :cast_type: uint32_t
+      - :name: activeTime
+        :field_class:
+          :type: single
+          :cast_type: float
+  - :name: sampling:copyEU
+    :payload_field_class:
+      :type: structure
+      :members:
+      - :name: did
+        :field_class:
+          :type: integer_unsigned
+          :field_value_range: 64
+          :cast_type: uint64_t
+      - :name: deviceIdx
+        :field_class:
+          :type: integer_unsigned
+          :field_value_range: 32
+          :cast_type: uint32_t
+      - :name: hEngine
+        :field_class:
+          :type: integer_unsigned
+          :field_value_range: 64
+          :cast_type: uint64_t
+      - :name: subDevice
+        :field_class:
+          :type: integer_unsigned
+          :field_value_range: 32
+          :cast_type: uint32_t
+      - :name: activeTime
+        :field_class:
+          :type: single
+          :cast_type: float
+  - :name: sampling:fabricPort
+    :payload_field_class:
+      :type: structure
+      :members:
+      - :name: did
+        :field_class:
+          :type: integer_unsigned
+          :field_value_range: 64
+          :cast_type: uint64_t
+      - :name: deviceIdx
+        :field_class:
+          :type: integer_unsigned
+          :field_value_range: 32
+          :cast_type: uint32_t
+      - :name: hFabricPort
+        :field_class:
+          :type: integer_unsigned
+          :field_value_range: 64
+          :cast_type: uint64_t
+      - :name: subDevice
+        :field_class:
+          :type: integer_unsigned
+          :field_value_range: 32
+          :cast_type: uint32_t
+      - :name: portId
+        :field_class:
+          :type: integer_unsigned
+          :field_value_range: 32
+          :cast_type: uint32_t
+      - :name: remotePortId
+        :field_class:
+          :type: integer_unsigned
+          :field_value_range: 32
+          :cast_type: uint32_t
+      - :name: rxThroughput
+        :field_class:
+          :type: double
+          :cast_type: float
+      - :name: txThroughput
+        :field_class:
+          :type: double
+          :cast_type: float
+      - :name: rxSpeed
+        :field_class:
+          :type: double
+          :cast_type: float
+      - :name: txSpeed
+        :field_class:
+          :type: double
+          :cast_type: float
+  - :name: sampling:memModule
+    :payload_field_class:
+      :type: structure
+      :members:
+      - :name: did
+        :field_class:
+          :type: integer_unsigned
+          :field_value_range: 64
+          :cast_type: uint64_t
+      - :name: deviceIdx
+        :field_class:
+          :type: integer_unsigned
+          :field_value_range: 32
+          :cast_type: uint32_t
+      - :name: hMemModule
+        :field_class:
+          :type: integer_unsigned
+          :field_value_range: 64
+          :cast_type: uint64_t
+      - :name: subDevice
+        :field_class:
+          :type: integer_unsigned
+          :field_value_range: 32
+          :cast_type: uint32_t
+      - :name: pBandwidth
+        :field_class:
+          :type: double
+          :cast_type: float
+      - :name: rdBandwidth
+        :field_class:
+          :type: double
+          :cast_type: float
+      - :name: wtBandwidth
+        :field_class:
+          :type: double
+          :cast_type: float
+      - :name: occupancy
+        :field_class:
+          :type: double
+          :cast_type: float
+  - :name: sampling:nic
+    :payload_field_class:
+      :type: structure
+      :members:
+      - :name: interface_name
+        :field_class:
+          :type: string
+          :cast_type: const char*
+      - :name: counter
+        :field_class:
+          :type: string
+          :cast_type: const char*
+      - :name: value
+        :field_class:
+          :type: integer_unsigned
+          :field_value_range: 64
+          :cast_type: uint64_t

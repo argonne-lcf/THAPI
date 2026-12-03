@@ -125,8 +125,8 @@ static void host_op_callback(void *btx_handle,
 
   if (auto start_ts = set_or_get_start(usr_data, {hostname, vpid, vtid, op_name}, endpoint, ts)) {
     const bool err = false;
-    btx_push_message_lttng_host(btx_handle, hostname, vpid, vtid, start_ts.value(), BACKEND_OMP,
-                                op_name.c_str(), (ts - start_ts.value()), err);
+    btx_push_message_interval_host(btx_handle, hostname, vpid, vtid, start_ts.value(), BACKEND_OMP,
+                                   op_name.c_str(), (ts - start_ts.value()), err);
   }
 }
 
@@ -144,8 +144,8 @@ static void traffic_op_callback(void *btx_handle,
   std::string op_name = build_name(usr_data, event_class_name, kind);
 
   if (auto start_ts = set_or_get_start(usr_data, {hostname, vpid, vtid, op_name}, endpoint, ts)) {
-    btx_push_message_lttng_traffic(btx_handle, hostname, vpid, vtid, start_ts.value(), BACKEND_OMP,
-                                   op_name.c_str(), bytes, "");
+    btx_push_message_interval_traffic(btx_handle, hostname, vpid, vtid, start_ts.value(),
+                                      BACKEND_OMP, op_name.c_str(), bytes, "");
   }
 }
 

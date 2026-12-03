@@ -25,8 +25,8 @@ static void send_host_message(void *btx_handle,
   const int64_t entry_ts =
       static_cast<data_t *>(usr_data)->entry_state.get_ts({hostname, vpid, vtid});
 
-  btx_push_message_lttng_host(btx_handle, hostname, vpid, vtid, entry_ts, BACKEND_MPI,
-                              event_class_name_striped.c_str(), (ts - entry_ts), err);
+  btx_push_message_interval_host(btx_handle, hostname, vpid, vtid, entry_ts, BACKEND_MPI,
+                                 event_class_name_striped.c_str(), (ts - entry_ts), err);
 }
 
 void btx_initialize_component(void **usr_data) { *usr_data = new data_t; }
@@ -168,9 +168,9 @@ static void traffic_MPI_Count_entry_callback(void *btx_handle,
   std::ostringstream oss;
   oss << str << ", " << count;
 
-  btx_push_message_lttng_traffic(btx_handle, hostname, vpid, vtid, ts, BACKEND_MPI,
-                                 strip_event_class_name_entry(event_class_name).c_str(),
-                                 count * size, oss.str().c_str());
+  btx_push_message_interval_traffic(btx_handle, hostname, vpid, vtid, ts, BACKEND_MPI,
+                                    strip_event_class_name_entry(event_class_name).c_str(),
+                                    count * size, oss.str().c_str());
 }
 
 static void traffic_int_entry_callback(void *btx_handle,
@@ -193,9 +193,9 @@ static void traffic_int_entry_callback(void *btx_handle,
   std::ostringstream oss;
   oss << str << ", " << count;
 
-  btx_push_message_lttng_traffic(btx_handle, hostname, vpid, vtid, ts, BACKEND_MPI,
-                                 strip_event_class_name_entry(event_class_name).c_str(),
-                                 count * size, oss.str().c_str());
+  btx_push_message_interval_traffic(btx_handle, hostname, vpid, vtid, ts, BACKEND_MPI,
+                                    strip_event_class_name_entry(event_class_name).c_str(),
+                                    count * size, oss.str().c_str());
 }
 
 void btx_register_usr_callbacks(void *btx_handle) {
