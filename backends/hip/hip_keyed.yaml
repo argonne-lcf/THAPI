@@ -4,14 +4,12 @@
 # here is not recorded: HIP does not support it, or returns no value.
 # CONTEXT is here although the HIP headers say it is not supported: ROCm 6.4.3
 # returns it for a hipMalloc pointer.
-# MEMORY_TYPE is a plain number: ROCm 6 renumbered hipMemoryType, and the
-# headers here are HIP 5.4.
 hipPointer_attribute:
   hip:
   - name: HIP_POINTER_ATTRIBUTE_CONTEXT
     type: hipCtx_t
   - name: HIP_POINTER_ATTRIBUTE_MEMORY_TYPE
-    type: unsigned int
+    type: hipMemoryType
   - name: HIP_POINTER_ATTRIBUTE_DEVICE_POINTER
     type: hipDeviceptr_t
     pointer: true
@@ -125,12 +123,14 @@ hipMemHandleType:
   hip:
   - name: hipMemHandleTypeGeneric
     member: memHandle
-hipKernelNodeAttrID:
+hipLaunchAttributeID:
   hip:
-  - name: hipKernelNodeAttributeAccessPolicyWindow
+  - name: hipLaunchAttributeAccessPolicyWindow
     member: accessPolicyWindow
-  - name: hipKernelNodeAttributeCooperative
+  - name: hipLaunchAttributeCooperative
     member: cooperative
+  - name: hipLaunchAttributePriority
+    member: priority
 # Attributes passed as a `void *` value.
 hipMemPoolAttr:
   hip:
@@ -173,3 +173,17 @@ hipMemRangeAttribute:
     type: int
   - name: hipMemRangeAttributeCoherencyMode
     type: hipMemRangeCoherencyMode
+hipStreamBatchMemOpType:
+  hip:
+  - name: hipStreamMemOpWaitValue32
+    member: waitValue
+  - name: hipStreamMemOpWriteValue32
+    member: writeValue
+  - name: hipStreamMemOpWaitValue64
+    member: waitValue
+  - name: hipStreamMemOpWriteValue64
+    member: writeValue
+  - name: hipStreamMemOpBarrier
+    member: memoryBarrier
+  - name: hipStreamMemOpFlushRemoteWrites
+    member: flushRemoteWrites

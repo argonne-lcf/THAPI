@@ -256,15 +256,21 @@ meta_parameters:
   hipLinkCreate:
     - [InArray, options, numOptions]
     - [InArray, optionValues, numOptions]
+    - [InKeyedBy, optionValues, options]
     - [OutScalar, stateOut]
   hipLinkAddData:
     - [InString, name]
     - [InArray, options, numOptions]
     - [InArray, optionValues, numOptions]
+    - [InKeyedBy, optionValues, options]
   hipLinkAddFile:
     - [InString, path]
     - [InArray, options, numOptions]
     - [InArray, optionValues, numOptions]
+    - [InKeyedBy, optionValues, options]
+  hipPointerSetAttribute:
+    - [InKeyedBlob, value, attribute, hip_keyed.yaml]
+    - [InKeyedBy, value, attribute]
   hipStreamBatchMemOp:
     - [InArray, paramArray, count]
   hipGraphAddBatchMemOpNode:
