@@ -1,5 +1,5 @@
 /*
-Copyright (c) 2015 - 2021 Advanced Micro Devices, Inc. All rights reserved.
+Copyright (c) 2023 Advanced Micro Devices, Inc. All rights reserved.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -20,22 +20,20 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 */
 
-/**
- *  @file  amd_detail/llvm_intrinsics.h
- *  @brief Contains declarations for wrapper functions for llvm intrinsics
- *         like llvm.amdgcn.s.barrier.
- */
+#ifndef HIP_INCLUDE_HIP_NVIDIA_DETAIL_HIP_FP16_H
+#define HIP_INCLUDE_HIP_NVIDIA_DETAIL_HIP_FP16_H
 
-#ifndef HIP_INCLUDE_HIP_AMD_DETAIL_LLVM_INTRINSICS_H
-#define HIP_INCLUDE_HIP_AMD_DETAIL_LLVM_INTRINSICS_H
+#define HIPRT_ONE_BF16 CUDART_ONE_BF16
+#define HIPRT_ZERO_BF16 CUDART_ZERO_BF16
+#define HIPRT_INF_BF16 CUDART_INF_BF16
+#define HIPRT_MAX_NORMAL_BF16 CUDART_MAX_NORMAL_BF16
+#define HIPRT_MIN_DENORM_BF16 CUDART_MIN_DENORM_BF16
+#define HIPRT_NAN_BF16 CUDART_NAN_BF16
+#define HIPRT_NEG_ZERO_BF16 CUDART_NEG_ZERO_BF16
 
-#include "hip/amd_detail/host_defines.h"
+#include <cuda_bf16.h>
 
-// FIXME: These should all be removed and proper builtins used.
-__device__
-unsigned __llvm_amdgcn_groupstaticsize() __asm("llvm.amdgcn.groupstaticsize");
+typedef struct __nv_bfloat16 __hip_bfloat16;
+typedef struct __nv_bfloat162 __hip_bfloat162;
 
-__device__
-int __llvm_amdgcn_ds_swizzle(int index, int pattern) __asm("llvm.amdgcn.ds.swizzle");
-
-#endif
+#endif // HIP_INCLUDE_HIP_NVIDIA_DETAIL_HIP_FP16_H

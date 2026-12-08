@@ -38,6 +38,7 @@ THE SOFTWARE.
 
 #if defined(__has_attribute)
     #if __has_attribute(ext_vector_type)
+        #define __HIP_USE_NATIVE_VECTOR__ 1
         #define __NATIVE_VECTOR__(n, T) T __attribute__((ext_vector_type(n)))
     #else
         #define __NATIVE_VECTOR__(n, T) T[n]
@@ -133,261 +134,6 @@ template <typename __T> struct is_scalar : public integral_constant<bool, __is_s
 #endif // defined(__HIPCC_RTC__)
 
     namespace hip_impl {
-        template<typename, typename, unsigned int> struct Scalar_accessor;
-    } // Namespace hip_impl.
-
-    namespace std {
-        template<typename T, typename U, unsigned int n>
-        struct is_integral<hip_impl::Scalar_accessor<T, U, n>>
-            : std::is_integral<T> {};
-        template<typename T, typename U, unsigned int n>
-        struct is_floating_point<hip_impl::Scalar_accessor<T, U, n>>
-            : std::is_floating_point<T> {};
-    } // Namespace std.
-
-    namespace hip_impl {
-        template<typename T, typename Vector, unsigned int idx>
-        struct Scalar_accessor {
-            struct Address {
-                const Scalar_accessor* p;
-
-                __HOST_DEVICE__
-                operator const T*() const noexcept {
-                    return &reinterpret_cast<const T*>(p)[idx];
-                }
-                __HOST_DEVICE__
-                operator const T*() const volatile noexcept {
-                    return &reinterpret_cast<const T*>(p)[idx];
-                }
-                __HOST_DEVICE__
-                operator T*() noexcept {
-                    return &reinterpret_cast<T*>(
-                        const_cast<Scalar_accessor*>(p))[idx];
-                }
-                __HOST_DEVICE__
-                operator T*() volatile noexcept {
-                    return &reinterpret_cast<T*>(
-                        const_cast<Scalar_accessor*>(p))[idx];
-                }
-            };
-
-            friend
-            inline
-            std::ostream& operator<<(std::ostream& os,
-                                     const Scalar_accessor& x) noexcept {
-                return os << x.data[idx];
-            }
-            friend
-            inline
-            std::istream& operator>>(std::istream& is,
-                                     Scalar_accessor& x) noexcept {
-                T tmp;
-                is >> tmp;
-                x.data[idx] = tmp;
-
-                return is;
-            }
-
-            // Idea from https://t0rakka.silvrback.com/simd-scalar-accessor
-	    /* Copyright (c) 2012-2019 Twilight Finland 3D Oy Ltd. All rights reserved.
-
-               This software is provided 'as-is', without any express or implied
-               warranty. In no event will the authors be held liable for any damages
-               arising from the use of this software.
-
-               Permission is granted to anyone to use this software for any purpose,
-               including commercial applications, and to alter it and redistribute it
-               freely, subject to the following restrictions:
-
-               1. The origin of this software must not be misrepresented; you must not
-               claim that you wrote the original software. If you use this software
-               in a product, an acknowledgment in the product documentation would be
-               appreciated but is not required.
-               2. Altered source versions must be plainly marked as such, and must not be
-               misrepresented as being the original software.
-               3. This notice may not be removed or altered from any source distribution.*/
-            Vector data;
-
-            __HOST_DEVICE__
-            operator T() const noexcept { return data[idx]; }
-            __HOST_DEVICE__
-            operator T() const volatile noexcept { return data[idx]; }
-
-#ifdef __HIP_ENABLE_VECTOR_SCALAR_ACCESSORY_ENUM_CONVERSION__
-            // The conversions to enum are fairly ghastly, but unfortunately used in
-            // some pre-existing, difficult to modify, code.
-            template<
-                typename U,
-                typename std::enable_if<
-                    !std::is_same<U, T>{} &&
-                    std::is_enum<U>{} &&
-                    std::is_convertible<
-                        T, typename std::enable_if<std::is_enum<U>::value, std::underlying_type<U>>::type::type>{}>::type* = nullptr>
-            __HOST_DEVICE__
-            operator U() const noexcept { return static_cast<U>(data[idx]); }
-            template<
-                typename U,
-                typename std::enable_if<
-                    !std::is_same<U, T>{} &&
-                    std::is_enum<U>{} &&
-                    std::is_convertible<
-                        T, typename std::enable_if<std::is_enum<U>::value, std::underlying_type<U>>::type::type>{}>::type* = nullptr>
-            __HOST_DEVICE__
-            operator U() const volatile noexcept { return static_cast<U>(data[idx]); }
-#endif
-
-            __HOST_DEVICE__
-            operator T&() noexcept {
-                return reinterpret_cast<
-                    T (&)[sizeof(Vector) / sizeof(T)]>(data)[idx];
-            }
-            __HOST_DEVICE__
-            operator volatile T&() volatile noexcept {
-                return reinterpret_cast<
-                    volatile T (&)[sizeof(Vector) / sizeof(T)]>(data)[idx];
-            }
-
-            __HOST_DEVICE__
-            Address operator&() const noexcept { return Address{this}; }
-
-            __HOST_DEVICE__
-            Scalar_accessor& operator=(const Scalar_accessor& x) noexcept {
-                data[idx] = x.data[idx];
-
-                return *this;
-            }
-            __HOST_DEVICE__
-            Scalar_accessor& operator=(T x) noexcept {
-                data[idx] = x;
-
-                return *this;
-            }
-            __HOST_DEVICE__
-            volatile Scalar_accessor& operator=(T x) volatile noexcept {
-                data[idx] = x;
-
-                return *this;
-            }
-
-            __HOST_DEVICE__
-            Scalar_accessor& operator++() noexcept {
-                ++data[idx];
-                return *this;
-            }
-            __HOST_DEVICE__
-            T operator++(int) noexcept {
-                auto r{data[idx]};
-                ++data[idx];
-                return *this;
-            }
-            __HOST_DEVICE__
-            Scalar_accessor& operator--() noexcept {
-                --data[idx];
-                return *this;
-            }
-            __HOST_DEVICE__
-            T operator--(int) noexcept {
-                auto r{data[idx]};
-                --data[idx];
-                return *this;
-            }
-
-            // TODO: convertibility is too restrictive, constraint should be on
-            //       the operator being invocable with a value of type U.
-            template<
-                typename U,
-                typename std::enable_if<
-                    std::is_convertible<U, T>{}>::type* = nullptr>
-            __HOST_DEVICE__
-            Scalar_accessor& operator+=(U x) noexcept {
-                data[idx] += x;
-                return *this;
-            }
-            template<
-                typename U,
-                typename std::enable_if<
-                    std::is_convertible<U, T>{}>::type* = nullptr>
-            __HOST_DEVICE__
-            Scalar_accessor& operator-=(U x) noexcept {
-                data[idx] -= x;
-                return *this;
-            }
-
-            template<
-                typename U,
-                typename std::enable_if<
-                    std::is_convertible<U, T>{}>::type* = nullptr>
-            __HOST_DEVICE__
-            Scalar_accessor& operator*=(U x) noexcept {
-                data[idx] *= x;
-                return *this;
-            }
-            template<
-                typename U,
-                typename std::enable_if<
-                    std::is_convertible<U, T>{}>::type* = nullptr>
-            __HOST_DEVICE__
-            Scalar_accessor& operator/=(U x) noexcept {
-                data[idx] /= x;
-                return *this;
-            }
-            template<
-                typename U = T,
-                typename std::enable_if<std::is_convertible<U, T>{} &&
-                                        std::is_integral<U>{}>::type* = nullptr>
-            __HOST_DEVICE__
-            Scalar_accessor& operator%=(U x) noexcept {
-                data[idx] %= x;
-                return *this;
-            }
-
-            template<
-                typename U = T,
-                typename std::enable_if<std::is_convertible<U, T>{} &&
-                                        std::is_integral<U>{}>::type* = nullptr>
-            __HOST_DEVICE__
-            Scalar_accessor& operator>>=(U x) noexcept {
-                data[idx] >>= x;
-                return *this;
-            }
-            template<
-                typename U = T,
-                typename std::enable_if<std::is_convertible<U, T>{} &&
-                                        std::is_integral<U>{}>::type* = nullptr>
-            __HOST_DEVICE__
-            Scalar_accessor& operator<<=(U x) noexcept {
-                data[idx] <<= x;
-                return *this;
-            }
-            template<
-                typename U = T,
-                typename std::enable_if<std::is_convertible<U, T>{} &&
-                                        std::is_integral<U>{}>::type* = nullptr>
-            __HOST_DEVICE__
-            Scalar_accessor& operator&=(U x) noexcept {
-                data[idx] &= x;
-                return *this;
-            }
-            template<
-                typename U = T,
-                typename std::enable_if<std::is_convertible<U, T>{} &&
-                                        std::is_integral<U>{}>::type* = nullptr>
-            __HOST_DEVICE__
-            Scalar_accessor& operator|=(U x) noexcept {
-                data[idx] |= x;
-                return *this;
-            }
-            template<
-                typename U = T,
-                typename std::enable_if<std::is_convertible<U, T>{} &&
-                                        std::is_integral<U>{}>::type* = nullptr>
-            __HOST_DEVICE__
-            Scalar_accessor& operator^=(U x) noexcept {
-                data[idx] ^= x;
-                return *this;
-            }
-        };
-
         inline
         constexpr
         unsigned int next_pot(unsigned int x) {
@@ -404,13 +150,9 @@ template <typename __T> struct is_scalar : public integral_constant<bool, __is_s
 
         union {
             Native_vec_ data;
-#if __HIP_CLANG_ONLY__
             struct {
                 T x;
             };
-#else
-            hip_impl::Scalar_accessor<T, Native_vec_, 0> x;
-#endif
         };
 
         using value_type = T;
@@ -429,17 +171,8 @@ template <typename __T> struct is_scalar : public integral_constant<bool, __is_s
         HIP_vector_base(HIP_vector_base&&) = default;
         __HOST_DEVICE__
         ~HIP_vector_base() = default;
-
         __HOST_DEVICE__
-        HIP_vector_base& operator=(const HIP_vector_base& x_) noexcept {
-            #if __has_attribute(ext_vector_type)
-                data = x_.data;
-            #else
-                data[0] = x_.data[0];
-            #endif
-
-            return *this;
-        }
+        HIP_vector_base& operator=(const HIP_vector_base&) = default;
     };
 
     template<typename T>
@@ -452,15 +185,10 @@ template <typename __T> struct is_scalar : public integral_constant<bool, __is_s
         #endif
         {
             Native_vec_ data;
-#if __HIP_CLANG_ONLY__
             struct {
                 T x;
                 T y;
             };
-#else
-            hip_impl::Scalar_accessor<T, Native_vec_, 0> x;
-            hip_impl::Scalar_accessor<T, Native_vec_, 1> y;
-#endif
         };
 
         using value_type = T;
@@ -482,18 +210,8 @@ template <typename __T> struct is_scalar : public integral_constant<bool, __is_s
         HIP_vector_base(HIP_vector_base&&) = default;
         __HOST_DEVICE__
         ~HIP_vector_base() = default;
-
         __HOST_DEVICE__
-        HIP_vector_base& operator=(const HIP_vector_base& x_) noexcept {
-            #if __has_attribute(ext_vector_type)
-                data = x_.data;
-            #else
-                data[0] = x_.data[0];
-                data[1] = x_.data[1];
-            #endif
-
-            return *this;
-        }
+        HIP_vector_base& operator=(const HIP_vector_base&) = default;
     };
 
     template<typename T>
@@ -631,8 +349,14 @@ template <typename __T> struct is_scalar : public integral_constant<bool, __is_s
                 for (auto i = 0u; i != 3u; ++i) d[i] <<= x_.d[i];
                 return *this;
             }
-
+#if defined (__INTEL_COMPILER)
+            typedef struct {
+              int values[4];
+            } _Vec3_cmp;
+            using Vec3_cmp = _Vec3_cmp;
+#else
             using Vec3_cmp = int __attribute__((vector_size(4 * sizeof(int))));
+#endif //INTEL
             __HOST_DEVICE__
             Vec3_cmp operator==(const Native_vec_& x_) const noexcept
             {
@@ -685,19 +409,12 @@ template <typename __T> struct is_scalar : public integral_constant<bool, __is_s
         #endif
         {
             Native_vec_ data;
-#if __HIP_CLANG_ONLY__
             struct {
                 T x;
                 T y;
                 T z;
                 T w;
             };
-#else
-            hip_impl::Scalar_accessor<T, Native_vec_, 0> x;
-            hip_impl::Scalar_accessor<T, Native_vec_, 1> y;
-            hip_impl::Scalar_accessor<T, Native_vec_, 2> z;
-            hip_impl::Scalar_accessor<T, Native_vec_, 3> w;
-#endif
         };
 
         using value_type = T;
@@ -719,20 +436,8 @@ template <typename __T> struct is_scalar : public integral_constant<bool, __is_s
         HIP_vector_base(HIP_vector_base&&) = default;
         __HOST_DEVICE__
         ~HIP_vector_base() = default;
-
         __HOST_DEVICE__
-        HIP_vector_base& operator=(const HIP_vector_base& x_) noexcept {
-            #if __has_attribute(ext_vector_type)
-                data = x_.data;
-            #else
-                data[0] = x_.data[0];
-                data[1] = x_.data[1];
-                data[2] = x_.data[2];
-                data[3] = x_.data[3];
-            #endif
-
-            return *this;
-        }
+        HIP_vector_base& operator=(const HIP_vector_base&) = default;
     };
 
     template<typename T, unsigned int rank>
@@ -805,7 +510,11 @@ template <typename __T> struct is_scalar : public integral_constant<bool, __is_s
         __HOST_DEVICE__
         HIP_vector_type& operator+=(const HIP_vector_type& x) noexcept
         {
+#if __HIP_USE_NATIVE_VECTOR__
             data += x.data;
+#else
+            for (auto i = 0u; i != rank; ++i) data[i] += x.data[i];
+#endif
             return *this;
         }
         template<
@@ -821,7 +530,11 @@ template <typename __T> struct is_scalar : public integral_constant<bool, __is_s
         __HOST_DEVICE__
         HIP_vector_type& operator-=(const HIP_vector_type& x) noexcept
         {
+#if __HIP_USE_NATIVE_VECTOR__
             data -= x.data;
+#else
+            for (auto i = 0u; i != rank; ++i) data[i] -= x.data[i];
+#endif
             return *this;
         }
         template<
@@ -837,9 +550,20 @@ template <typename __T> struct is_scalar : public integral_constant<bool, __is_s
         __HOST_DEVICE__
         HIP_vector_type& operator*=(const HIP_vector_type& x) noexcept
         {
+#if __HIP_USE_NATIVE_VECTOR__
             data *= x.data;
+#else
+            for (auto i = 0u; i != rank; ++i) data[i] *= x.data[i];
+#endif
             return *this;
         }
+
+        friend __HOST_DEVICE__ inline constexpr HIP_vector_type operator*(
+        HIP_vector_type x, const HIP_vector_type& y) noexcept
+        {
+          return HIP_vector_type{ x } *= y;
+        }
+
         template<
             typename U,
             typename std::enable_if<
@@ -850,10 +574,20 @@ template <typename __T> struct is_scalar : public integral_constant<bool, __is_s
             return *this *= HIP_vector_type{x};
         }
 
+        friend __HOST_DEVICE__ inline constexpr HIP_vector_type operator/(
+        HIP_vector_type x, const HIP_vector_type& y) noexcept
+        {
+          return HIP_vector_type{ x } /= y;
+        }
+
         __HOST_DEVICE__
         HIP_vector_type& operator/=(const HIP_vector_type& x) noexcept
         {
+#if __HIP_USE_NATIVE_VECTOR__
             data /= x.data;
+#else
+            for (auto i = 0u; i != rank; ++i) data[i] /= x.data[i];
+#endif
             return *this;
         }
         template<
@@ -873,7 +607,11 @@ template <typename __T> struct is_scalar : public integral_constant<bool, __is_s
         HIP_vector_type operator-() const noexcept
         {
             auto tmp(*this);
+#if __HIP_USE_NATIVE_VECTOR__
             tmp.data = -tmp.data;
+#else
+            for (auto i = 0u; i != rank; ++i) tmp.data[i] = -tmp.data[i];
+#endif
             return tmp;
         }
 
@@ -884,7 +622,11 @@ template <typename __T> struct is_scalar : public integral_constant<bool, __is_s
         HIP_vector_type operator~() const noexcept
         {
             HIP_vector_type r{*this};
+#if __HIP_USE_NATIVE_VECTOR__
             r.data = ~r.data;
+#else
+            for (auto i = 0u; i != rank; ++i) r.data[i] = ~r.data[i];
+#endif
             return r;
         }
 
@@ -894,7 +636,11 @@ template <typename __T> struct is_scalar : public integral_constant<bool, __is_s
         __HOST_DEVICE__
         HIP_vector_type& operator%=(const HIP_vector_type& x) noexcept
         {
+#if __HIP_USE_NATIVE_VECTOR__
             data %= x.data;
+#else
+            for (auto i = 0u; i != rank; ++i) data[i] %= x.data[i];
+#endif
             return *this;
         }
 
@@ -904,7 +650,11 @@ template <typename __T> struct is_scalar : public integral_constant<bool, __is_s
         __HOST_DEVICE__
         HIP_vector_type& operator^=(const HIP_vector_type& x) noexcept
         {
+#if __HIP_USE_NATIVE_VECTOR__
             data ^= x.data;
+#else
+            for (auto i = 0u; i != rank; ++i) data[i] ^= x.data[i];
+#endif
             return *this;
         }
 
@@ -914,7 +664,11 @@ template <typename __T> struct is_scalar : public integral_constant<bool, __is_s
         __HOST_DEVICE__
         HIP_vector_type& operator|=(const HIP_vector_type& x) noexcept
         {
+#if __HIP_USE_NATIVE_VECTOR__
             data |= x.data;
+#else
+            for (auto i = 0u; i != rank; ++i) data[i] |= x.data[i];
+#endif
             return *this;
         }
 
@@ -924,7 +678,11 @@ template <typename __T> struct is_scalar : public integral_constant<bool, __is_s
         __HOST_DEVICE__
         HIP_vector_type& operator&=(const HIP_vector_type& x) noexcept
         {
+#if __HIP_USE_NATIVE_VECTOR__
             data &= x.data;
+#else
+            for (auto i = 0u; i != rank; ++i) data[i] &= x.data[i];
+#endif
             return *this;
         }
 
@@ -934,7 +692,11 @@ template <typename __T> struct is_scalar : public integral_constant<bool, __is_s
         __HOST_DEVICE__
         HIP_vector_type& operator>>=(const HIP_vector_type& x) noexcept
         {
+#if __HIP_USE_NATIVE_VECTOR__
             data >>= x.data;
+#else
+            for (auto i = 0u; i != rank; ++i) data[i] >>= x.data[i];
+#endif
             return *this;
         }
 
@@ -944,7 +706,11 @@ template <typename __T> struct is_scalar : public integral_constant<bool, __is_s
         __HOST_DEVICE__
         HIP_vector_type& operator<<=(const HIP_vector_type& x) noexcept
         {
+#if __HIP_USE_NATIVE_VECTOR__
             data <<= x.data;
+#else
+            for (auto i = 0u; i != rank; ++i) data[i] <<= x.data[i];
+#endif
             return *this;
         }
     };
@@ -1005,15 +771,6 @@ template <typename __T> struct is_scalar : public integral_constant<bool, __is_s
         return HIP_vector_type<T, n>{x} -= y;
     }
 
-    template<typename T, unsigned int n>
-    __HOST_DEVICE__
-    inline
-    constexpr
-    HIP_vector_type<T, n> operator*(
-        const HIP_vector_type<T, n>& x, const HIP_vector_type<T, n>& y) noexcept
-    {
-        return HIP_vector_type<T, n>{x} *= y;
-    }
     template<typename T, unsigned int n, typename U>
     __HOST_DEVICE__
     inline
@@ -1033,15 +790,6 @@ template <typename __T> struct is_scalar : public integral_constant<bool, __is_s
         return HIP_vector_type<T, n>{x} *= y;
     }
 
-    template<typename T, unsigned int n>
-    __HOST_DEVICE__
-    inline
-    constexpr
-    HIP_vector_type<T, n> operator/(
-        const HIP_vector_type<T, n>& x, const HIP_vector_type<T, n>& y) noexcept
-    {
-        return HIP_vector_type<T, n>{x} /= y;
-    }
     template<typename T, unsigned int n, typename U>
     __HOST_DEVICE__
     inline
@@ -1065,10 +813,10 @@ template <typename __T> struct is_scalar : public integral_constant<bool, __is_s
     __HOST_DEVICE__
     inline
     constexpr
-    bool _hip_any_zero(const V& x, int n) noexcept
+    bool _hip_compare(const V& x, const V& y, int n) noexcept
     {
         return
-            (n == -1) ? true : ((x[n] == 0) ? false : _hip_any_zero(x, n - 1));
+            (n == -1) ? true : ((x[n] != y[n]) ? false : _hip_compare(x, y, n - 1));
     }
 
     template<typename T, unsigned int n>
@@ -1078,7 +826,7 @@ template <typename __T> struct is_scalar : public integral_constant<bool, __is_s
     bool operator==(
         const HIP_vector_type<T, n>& x, const HIP_vector_type<T, n>& y) noexcept
     {
-        return _hip_any_zero(x.data == y.data, n - 1);
+        return _hip_compare(x.data, y.data, n - 1);
     }
     template<typename T, unsigned int n, typename U>
     __HOST_DEVICE__
@@ -1357,6 +1105,54 @@ template <typename __T> struct is_scalar : public integral_constant<bool, __is_s
     {
         return HIP_vector_type<T, n>{x} <<= y;
     }
+
+    /*
+     * Map HIP_vector_type<U, rankU> to HIP_vector_type<T, rankT>
+     */
+    template <typename T, unsigned int rankT, typename U, unsigned int rankU>
+    __forceinline__ __HOST_DEVICE__ typename std::enable_if<(rankT == 1 && rankU >= 1),
+                                                            const HIP_vector_type<T, rankT>>::type
+    __hipMapVector(const HIP_vector_type<U, rankU>& u) {
+      return HIP_vector_type<T, rankT>(static_cast<T>(u.x));
+    };
+
+    template <typename T, unsigned int rankT, typename U, unsigned int rankU>
+    __forceinline__ __HOST_DEVICE__ typename std::enable_if<(rankT == 2 && rankU == 1),
+                                                            const HIP_vector_type<T, rankT>>::type
+    __hipMapVector(const HIP_vector_type<U, rankU>& u) {
+      return HIP_vector_type<T, rankT> (static_cast<T>(u.x), static_cast<T>(0));
+    };
+
+    template <typename T, unsigned int rankT, typename U, unsigned int rankU>
+    __forceinline__ __HOST_DEVICE__ typename std::enable_if<(rankT == 2 && rankU >= 2),
+                                                            const HIP_vector_type<T, rankT>>::type
+    __hipMapVector(const HIP_vector_type<U, rankU>& u) {
+      return HIP_vector_type<T, rankT> (static_cast<T>(u.x), static_cast<T>(u.y));
+    };
+
+    template <typename T, unsigned int rankT, typename U, unsigned int rankU>
+    __forceinline__ __HOST_DEVICE__ typename std::enable_if<(rankT == 4 && rankU == 1),
+                                                            const HIP_vector_type<T, rankT>>::type
+    __hipMapVector(const HIP_vector_type<U, rankU>& u) {
+      return HIP_vector_type<T, rankT> (static_cast<T>(u.x), static_cast<T>(0),
+                                       static_cast<T>(0), static_cast<T>(0));
+    };
+
+    template <typename T, unsigned int rankT, typename U, unsigned int rankU>
+    __forceinline__ __HOST_DEVICE__ typename std::enable_if<(rankT == 4 && rankU == 2),
+                                                            const HIP_vector_type<T, rankT>>::type
+    __hipMapVector(const HIP_vector_type<U, rankU>& u) {
+      return HIP_vector_type<T, rankT>(static_cast<T>(u.x), static_cast<T>(u.y),
+                                       static_cast<T>(0), static_cast<T>(0));
+    };
+
+    template <typename T, unsigned int rankT, typename U, unsigned int rankU>
+    __forceinline__ __HOST_DEVICE__ typename std::enable_if<(rankT == 4 && rankU == 4),
+                                                            const HIP_vector_type<T, rankT>>::type
+    __hipMapVector(const HIP_vector_type<U, rankU>& u) {
+      return HIP_vector_type<T, rankT> (static_cast<T>(u.x), static_cast<T>(u.y),
+                                       static_cast<T>(u.z), static_cast<T>(u.w));
+    };
 
     #define __MAKE_VECTOR_TYPE__(CUDA_name, T) \
         using CUDA_name##1 = HIP_vector_type<T, 1>;\
@@ -2331,118 +2127,6 @@ typedef union {
     type r{x, y, z, w};                                                                            \
     return r;                                                                                      \
   }
-
-template<typename T, typename U>
-__HOST_DEVICE__
-__forceinline__
-typename std::enable_if<
-  sizeof(T) / sizeof(typename T::value_type) == 1 &&
-  sizeof(U) / sizeof(typename U::value_type) >= 1, T>::type
-mapElem(const U &u) {
-  T t;
-  t.x = static_cast<typename T::value_type>(u.x);
-  return t;
-}
-
-template<typename T, typename U>
-__HOST_DEVICE__
-__forceinline__
-typename std::enable_if<
-  sizeof(T) / sizeof(typename T::value_type) == 2 &&
-  sizeof(U) / sizeof(typename U::value_type) >= 2, T>::type
-mapElem(const U &u) {
-  T t;
-  t.x = static_cast<typename T::value_type>(u.x);
-  t.y = static_cast<typename T::value_type>(u.y);
-  return t;
-}
-
-template<typename T, typename U>
-__HOST_DEVICE__
-__forceinline__
-typename std::enable_if<
-  sizeof(T) / sizeof(typename T::value_type) == 3 &&
-  sizeof(U) / sizeof(typename U::value_type) >= 3, T>::type
-mapElem(const U &u) {
-  T t;
-  t.x = static_cast<typename T::value_type>(u.x);
-  t.y = static_cast<typename T::value_type>(u.y);
-  t.z = static_cast<typename T::value_type>(u.z);
-  return t;
-}
-
-template<typename T, typename U>
-__HOST_DEVICE__
-__forceinline__
-typename std::enable_if<
-  sizeof(T) / sizeof(typename T::value_type) == 4 &&
-  sizeof(U) / sizeof(typename U::value_type) >= 4, T>::type
-mapElem(const U &u) {
-  T t;
-  t.x = static_cast<typename T::value_type>(u.x);
-  t.y = static_cast<typename T::value_type>(u.y);
-  t.z = static_cast<typename T::value_type>(u.z);
-  t.w = static_cast<typename T::value_type>(u.w);
-  return t;
-}
-
-template<typename T, typename U>
-__HOST_DEVICE__
-__forceinline__
-typename std::enable_if<
-        std::is_same<T, char>::value ||
-        std::is_same<T, unsigned char>::value ||
-        std::is_same<T, short>::value ||
-        std::is_same<T, unsigned short>::value ||
-        std::is_same<T, int>::value ||
-        std::is_same<T, unsigned int>::value ||
-        std::is_same<T, float>::value, const T>::type
-mapFrom(const U &u) {
-  union {
-    U u;
-    T t;
-  } d = { u };
-  return d.t;
-}
-
-template<typename T, typename U>
-__HOST_DEVICE__
-__forceinline__
-typename std::enable_if<
-        (sizeof(T) == sizeof(typename T::value_type)) ||
-        std::is_same<typename T::value_type, int>::value ||
-        std::is_same<typename T::value_type, unsigned int>::value ||
-        std::is_same<typename T::value_type, float>::value, const T>::type
-mapFrom(const U &u) {
-  union {
-    U u;
-    T t;
-  } d = { u };
-  return d.t;
-}
-
-template<typename T, typename U>
-__HOST_DEVICE__
-__forceinline__
-typename std::enable_if<
-        (sizeof(T) > sizeof(typename T::value_type)) && (
-        std::is_same<typename T::value_type, char>::value ||
-        std::is_same<typename T::value_type, unsigned char>::value ||
-        std::is_same<typename T::value_type, short>::value ||
-        std::is_same<typename T::value_type, unsigned short>::value), const T>::type
-mapFrom(const U &u) {
-  union {
-    U u;
-    int4 i4;
-    uint4 u4;
-  } d = { u };
-  if(std::is_signed<typename T::value_type>::value) {
-    return mapElem<T>(d.i4) ;
-  } else {
-    return mapElem<T>(d.u4);
-  }
-}
-
 #else
 #define DECLOP_MAKE_ONE_COMPONENT(comp, type)                                                      \
   static inline __HOST_DEVICE__ type make_##type(comp x) {                                         \

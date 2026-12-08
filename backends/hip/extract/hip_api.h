@@ -6,5 +6,7 @@
 
 #include <hip/hip_ext.h>
 
+#include <hip/hip_gl_interop.h>
+
 #include "hip_cpp_symbols.h"
 #include "hip_missing_apis.h"

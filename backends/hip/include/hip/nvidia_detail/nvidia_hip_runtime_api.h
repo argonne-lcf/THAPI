@@ -27,15 +27,21 @@ THE SOFTWARE.
 #include <cuda.h>
 #include <cuda_profiler_api.h>
 #include <cuda_fp16.h>
+
 #include <stdio.h>
 
 #define CUDA_9000 9000
+#define CUDA_10000 10000
 #define CUDA_10010 10010
 #define CUDA_10020 10020
 #define CUDA_11010 11010
 #define CUDA_11020 11020
 #define CUDA_11030 11030
 #define CUDA_11040 11040
+#define CUDA_11060 11060
+#define CUDA_12000 12000
+#define CUDA_12020 12020
+#define CUDA_12030 12030
 
 #ifdef __cplusplus
 extern "C" {
@@ -80,6 +86,7 @@ typedef enum cudaMemcpyKind hipMemcpyKind;
 #define hipMemcpyHostToDevice cudaMemcpyHostToDevice
 #define hipMemcpyDeviceToHost cudaMemcpyDeviceToHost
 #define hipMemcpyDeviceToDevice cudaMemcpyDeviceToDevice
+#define hipMemcpyDeviceToDeviceNoCU cudaMemcpyDeviceToDevice
 #define hipMemcpyDefault cudaMemcpyDefault
 
 typedef enum hipMemoryAdvise {
@@ -94,11 +101,35 @@ typedef enum hipMemoryAdvise {
 // hipDataType
 #define hipDataType cudaDataType
 #define HIP_R_16F CUDA_R_16F
-#define HIP_R_32F CUDA_R_32F
-#define HIP_R_64F CUDA_R_64F
 #define HIP_C_16F CUDA_C_16F
+#define HIP_R_16BF CUDA_R_16BF
+#define HIP_C_16BF CUDA_C_16BF
+#define HIP_R_32F CUDA_R_32F
 #define HIP_C_32F CUDA_C_32F
+#define HIP_R_64F CUDA_R_64F
 #define HIP_C_64F CUDA_C_64F
+#define HIP_R_4I CUDA_R_4I
+#define HIP_C_4I CUDA_C_4I
+#define HIP_R_4U CUDA_R_4U
+#define HIP_C_4U CUDA_C_4U
+#define HIP_R_8I CUDA_R_8I
+#define HIP_C_8I CUDA_C_8I
+#define HIP_R_8U CUDA_R_8U
+#define HIP_C_8U CUDA_C_8U
+#define HIP_R_16I CUDA_R_16I
+#define HIP_C_16I CUDA_C_16I
+#define HIP_R_16U CUDA_R_16U
+#define HIP_C_16U CUDA_C_16U
+#define HIP_R_32I CUDA_R_32I
+#define HIP_C_32I CUDA_C_32I
+#define HIP_R_32U CUDA_R_32U
+#define HIP_C_32U CUDA_C_32U
+#define HIP_R_64I CUDA_R_64I
+#define HIP_C_64I CUDA_C_64I
+#define HIP_R_64U CUDA_R_64U
+#define HIP_C_64U CUDA_C_64U
+#define HIP_R_8F_E4M3 CUDA_R_8F_E4M3
+#define HIP_R_8F_E5M2 CUDA_R_8F_E5M2
 
 // hip stream operation masks
 #define STREAM_OPS_WAIT_MASK_32 0xFFFFFFFF
@@ -161,11 +192,11 @@ inline static CUarray_format hipArray_FormatToCUarray_format(
 #define HIP_TR_ADDRESS_MODE_MIRROR CU_TR_ADDRESS_MODE_MIRROR
 #define HIP_TR_ADDRESS_MODE_BORDER CU_TR_ADDRESS_MODE_BORDER
 
-// hipAddress_mode
-#define hipAddress_mode CUaddress_mode
+// HIPAddress_mode
+#define HIPaddress_mode CUaddress_mode
 
 inline static CUaddress_mode hipAddress_modeToCUaddress_mode(
-    hipAddress_mode mode) {
+    HIPaddress_mode mode) {
     switch (mode) {
         case HIP_TR_ADDRESS_MODE_WRAP:
             return CU_TR_ADDRESS_MODE_WRAP;
@@ -226,9 +257,12 @@ inline static CUresourcetype hipResourcetype_enumToCUresourcetype(
 // hipStreamPerThread
 #define hipStreamPerThread ((cudaStream_t)2)
 
+// hipStreamLegacy
+#define hipStreamLegacy ((cudaStream_t)1)
+
 #define hipTexRef CUtexref
-#define hiparray CUarray
-typedef CUmipmappedArray hipMipmappedArray_t;
+typedef CUmipmappedArray hipmipmappedArray;
+typedef cudaMipmappedArray_t hipMipmappedArray_t;
 
 #define HIP_TRSA_OVERRIDE_FORMAT        CU_TRSA_OVERRIDE_FORMAT
 #define HIP_TRSF_READ_AS_INTEGER        CU_TRSF_READ_AS_INTEGER
@@ -332,6 +366,13 @@ typedef enum cudaResourceViewFormat hipResourceViewFormat;
 #define hipEventReleaseToDevice 0 /* no-op on CUDA platform */
 #define hipEventReleaseToSystem 0 /* no-op on CUDA platform */
 
+//! Flags that can be used with hipEventRecordWithFlags.
+#define hipEventRecordDefault cudaEventRecordDefault
+#define hipEventRecordExternal cudaEventRecordExternal
+
+//! Flags that can be used with hipStreamWaitEvent.
+#define hipEventWaitDefault cudaEventWaitDefault
+#define hipEventWaitExternal cudaEventWaitExternal
 
 #define hipHostMallocDefault cudaHostAllocDefault
 #define hipHostMallocPortable cudaHostAllocPortable
@@ -339,6 +380,11 @@ typedef enum cudaResourceViewFormat hipResourceViewFormat;
 #define hipHostMallocWriteCombined cudaHostAllocWriteCombined
 #define hipHostMallocCoherent 0x0
 #define hipHostMallocNonCoherent 0x0
+
+#define hipHostAllocDefault cudaHostAllocDefault
+#define hipHostAllocPortable cudaHostAllocPortable
+#define hipHostAllocMapped cudaHostAllocMapped
+#define hipHostAllocWriteCombined cudaHostAllocWriteCombined
 
 #define hipMemAttachGlobal cudaMemAttachGlobal
 #define hipMemAttachHost cudaMemAttachHost
@@ -348,6 +394,7 @@ typedef enum cudaResourceViewFormat hipResourceViewFormat;
 #define hipHostRegisterPortable cudaHostRegisterPortable
 #define hipHostRegisterMapped cudaHostRegisterMapped
 #define hipHostRegisterIoMemory cudaHostRegisterIoMemory
+#define hipHostRegisterReadOnly cudaHostRegisterReadOnly
 
 #define HIP_LAUNCH_PARAM_BUFFER_POINTER CU_LAUNCH_PARAM_BUFFER_POINTER
 #define HIP_LAUNCH_PARAM_BUFFER_SIZE CU_LAUNCH_PARAM_BUFFER_SIZE
@@ -358,6 +405,7 @@ typedef enum cudaResourceViewFormat hipResourceViewFormat;
 #define hipIpcMemLazyEnablePeerAccess cudaIpcMemLazyEnablePeerAccess
 
 #define hipOccupancyDefault cudaOccupancyDefault
+#define hipOccupancyDisableCachingOverride cudaOccupancyDisableCachingOverride
 
 #define hipCooperativeLaunchMultiDeviceNoPreSync    \
         cudaCooperativeLaunchMultiDeviceNoPreSync
@@ -385,6 +433,46 @@ typedef enum cudaResourceViewFormat hipResourceViewFormat;
 #define HIPRTC_JIT_FAST_COMPILE CU_JIT_FAST_COMPILE
 #define HIPRTC_JIT_NUM_OPTIONS CU_JIT_NUM_OPTIONS
 
+#define hipJitOptionMaxRegisters CU_JIT_MAX_REGISTERS
+#define hipJitOptionThreadsPerBlock CU_JIT_THREADS_PER_BLOCK
+#define hipJitOptionWallTime CU_JIT_WALL_TIME
+#define hipJitOptionInfoLogBuffer CU_JIT_INFO_LOG_BUFFER
+#define hipJitOptionInfoLogBufferSizeBytes CU_JIT_INFO_LOG_BUFFER_SIZE_BYTES
+#define hipJitOptionErrorLogBuffer CU_JIT_ERROR_LOG_BUFFER
+#define hipJitOptionErrorLogBufferSizeBytes CU_JIT_ERROR_LOG_BUFFER_SIZE_BYTES
+#define hipJitOptionOptimizationLevel CU_JIT_OPTIMIZATION_LEVEL
+#define hipJitOptionTargetFromContext CU_JIT_TARGET_FROM_CUCONTEXT
+#define hipJitOptionTarget CU_JIT_TARGET
+#define hipJitOptionFallbackStrategy CU_JIT_FALLBACK_STRATEGY
+#define hipJitOptionGenerateDebugInfo CU_JIT_GENERATE_DEBUG_INFO
+#define hipJitOptionLogVerbose CU_JIT_LOG_VERBOSE
+#define hipJitOptionGenerateLineInfo CU_JIT_GENERATE_LINE_INFO
+#define hipJitOptionCacheMode CU_JIT_CACHE_MODE
+#define hipJitOptionSm3xOpt CU_JIT_NEW_SM3X_OPT
+#define hipJitOptionFastCompile CU_JIT_FAST_COMPILE
+#define hipJitOptionGlobalSymbolNames CU_JIT_GLOBAL_SYMBOL_NAMES
+#define hipJitOptionGlobalSymbolAddresses CU_JIT_GLOBAL_SYMBOL_ADDRESSES
+#define hipJitOptionGlobalSymbolCount CU_JIT_GLOBAL_SYMBOL_COUNT
+#define hipJitOptionLto CU_JIT_LTO
+#define hipJitOptionFtz CU_JIT_FTZ
+#define hipJitOptionPrecDiv CU_JIT_PREC_DIV
+#define hipJitOptionPrecSqrt CU_JIT_PREC_SQRT
+#define hipJitOptionFma CU_JIT_FMA
+#define hipJitOptionPositionIndependentCode CU_JIT_POSITION_INDEPENDENT_CODE
+#define hipJitOptionMinCTAPerSM CU_JIT_MIN_CTA_PER_SM
+#define hipJitOptionMaxThreadsPerBlock CU_JIT_MAX_THREADS_PER_BLOCK
+#define hipJitOptionOverrideDirectiveValues CU_JIT_OVERRIDE_DIRECTIVE_VALUES
+#define hipJitOptionNumOptions CU_JIT_NUM_OPTIONS
+
+#define hipJitInputCubin CU_JIT_INPUT_CUBIN
+#define hipJitInputPtx CU_JIT_INPUT_PTX
+#define hipJitInputFatBinary CU_JIT_INPUT_FATBINARY
+#define hipJitInputObject CU_JIT_INPUT_OBJECT
+#define hipJitInputLibrary CU_JIT_INPUT_LIBRARY
+#define hipJitInputNvvm CU_JIT_INPUT_NVVM
+#define hipJitNumInputTypes CU_JIT_NUM_INPUT_TYPES
+
+
 typedef cudaEvent_t hipEvent_t;
 typedef cudaStream_t hipStream_t;
 typedef cudaIpcEventHandle_t hipIpcEventHandle_t;
@@ -395,6 +483,7 @@ typedef enum cudaFuncCache hipFuncCache_t;
 typedef CUcontext hipCtx_t;
 typedef enum cudaSharedMemConfig hipSharedMemConfig;
 typedef CUfunc_cache hipFuncCache;
+typedef CUjitInputType hipJitInputType;
 typedef CUjit_option hipJitOption;
 typedef CUdevice hipDevice_t;
 typedef enum cudaDeviceP2PAttr hipDeviceP2PAttr;
@@ -405,18 +494,384 @@ typedef enum cudaDeviceP2PAttr hipDeviceP2PAttr;
 #define hipFuncAttributeMaxDynamicSharedMemorySize cudaFuncAttributeMaxDynamicSharedMemorySize
 #define hipFuncAttributePreferredSharedMemoryCarveout cudaFuncAttributePreferredSharedMemoryCarveout
 
+typedef CUlinkState hipLinkState_t;
 typedef CUmodule hipModule_t;
 typedef CUfunction hipFunction_t;
 typedef CUdeviceptr hipDeviceptr_t;
-typedef struct cudaArray hipArray;
 typedef struct cudaArray* hipArray_t;
 typedef struct cudaArray* hipArray_const_t;
 typedef struct cudaFuncAttributes hipFuncAttributes;
 typedef struct cudaLaunchParams hipLaunchParams;
+typedef CUDA_LAUNCH_PARAMS hipFunctionLaunchParams;
 #define hipFunction_attribute CUfunction_attribute
 #define hipPointer_attribute CUpointer_attribute
-#define hip_Memcpy2D CUDA_MEMCPY2D
-#define HIP_MEMCPY3D CUDA_MEMCPY3D
+
+typedef struct HIP_RESOURCE_DESC_st
+{
+    hipResourcetype  resType;                     /**< Resource type */
+    union {
+        struct {
+            hipArray_t hArray;                   /**< HIP array */
+        } array;
+        struct {
+            hipMipmappedArray_t hMipmappedArray; /**< HIP mipmapped array */
+        } mipmap;
+        struct {
+            hipDeviceptr_t devPtr;               /**< Device pointer */
+            hipArray_Format format;              /**< Array format */
+            unsigned int numChannels;            /**< Channels per array element */
+            size_t sizeInBytes;                  /**< Size in bytes */
+        } linear;
+        struct {
+            hipDeviceptr_t devPtr;               /**< Device pointer */
+            hipArray_Format format;              /**< Array format */
+            unsigned int numChannels;            /**< Channels per array element */
+            size_t width;                        /**< Width of the array in elements */
+            size_t height;                       /**< Height of the array in elements */
+            size_t pitchInBytes;                 /**< Pitch between two rows in bytes */
+        } pitch2D;
+        struct {
+            int reserved[32];
+        } reserved;
+    } res;
+    unsigned int flags;                          /**< Flags (must be zero) */
+} HIP_RESOURCE_DESC;
+
+static inline void hipResourceDesTocudaResourceDes(CUDA_RESOURCE_DESC* a, const HIP_RESOURCE_DESC* p){
+    switch (p->resType) {
+        case HIP_RESOURCE_TYPE_ARRAY:
+            a->resType = CU_RESOURCE_TYPE_ARRAY;
+        case HIP_RESOURCE_TYPE_MIPMAPPED_ARRAY:
+            a->resType = CU_RESOURCE_TYPE_MIPMAPPED_ARRAY;
+        case HIP_RESOURCE_TYPE_LINEAR:
+            a->resType = CU_RESOURCE_TYPE_LINEAR;
+        case HIP_RESOURCE_TYPE_PITCH2D:
+            a->resType = CU_RESOURCE_TYPE_PITCH2D;
+        default:
+            a->resType = CU_RESOURCE_TYPE_ARRAY;
+    }
+    a->res.array.hArray = (CUarray)p->res.array.hArray;
+    a->res.mipmap.hMipmappedArray = (CUmipmappedArray)p->res.mipmap.hMipmappedArray;
+    a->res.linear.devPtr = p->res.linear.devPtr;
+    a->res.linear.format = p->res.linear.format;
+    a->res.linear.numChannels = p->res.linear.numChannels;
+    a->res.linear.sizeInBytes = p->res.linear.sizeInBytes;
+    a->res.pitch2D.devPtr = p->res.pitch2D.devPtr;
+    a->res.pitch2D.numChannels = p->res.pitch2D.numChannels;
+    a->res.pitch2D.format = p->res.pitch2D.format;
+    a->res.pitch2D.width = p->res.pitch2D.width;
+    a->res.pitch2D.height = p->res.pitch2D.height;
+    a->res.pitch2D.pitchInBytes = p->res.pitch2D.pitchInBytes;
+    a->flags = p->flags;
+}
+
+/** Operations for hipStreamBatchMemOp*/
+typedef enum hipStreamBatchMemOpType {
+    hipStreamMemOpWaitValue32 = 0x1,
+    hipStreamMemOpWriteValue32 = 0x2,
+    hipStreamMemOpWaitValue64 = 0x4,
+    hipStreamMemOpWriteValue64 = 0x5,
+    hipStreamMemOpBarrier = 0x6,          ///< Currently not supported
+    hipStreamMemOpFlushRemoteWrites = 0x3 ///< Currently not supported
+} hipStreamBatchMemOpType;
+
+inline static CUstreamBatchMemOpType hipStreamBatchMemOpType_enumToCUstreamBatchMemOpType(
+    hipStreamBatchMemOpType memOpType) {
+    switch (memOpType) {
+    case hipStreamMemOpWaitValue32:
+        return CU_STREAM_MEM_OP_WAIT_VALUE_32;
+    case hipStreamMemOpWriteValue32:
+        return CU_STREAM_MEM_OP_WRITE_VALUE_32;
+    case hipStreamMemOpWaitValue64:
+        return CU_STREAM_MEM_OP_WAIT_VALUE_64;
+    case hipStreamMemOpWriteValue64:
+        return CU_STREAM_MEM_OP_WRITE_VALUE_64;
+    case hipStreamMemOpBarrier:
+        return CU_STREAM_MEM_OP_BARRIER;
+    case hipStreamMemOpFlushRemoteWrites:
+        return CU_STREAM_MEM_OP_FLUSH_REMOTE_WRITES;
+    default:
+        return CU_STREAM_MEM_OP_WAIT_VALUE_32;
+    }
+}
+
+typedef union hipStreamBatchMemOpParams_union {
+    hipStreamBatchMemOpType operation;
+    struct hipStreamMemOpWaitValueParams_t {
+        hipStreamBatchMemOpType operation;
+        hipDeviceptr_t address;
+        union {
+            uint32_t value;
+            uint64_t value64;
+        };
+        unsigned int flags;
+        hipDeviceptr_t alias; ///< Not valid for AMD backend. Initial value is unimportant
+    } waitValue;
+    struct hipStreamMemOpWriteValueParams_t {
+        hipStreamBatchMemOpType operation;
+        hipDeviceptr_t address;
+        union {
+            uint32_t value;
+            uint64_t value64;
+        };
+        unsigned int flags;
+        hipDeviceptr_t alias; ///< Not valid for AMD backend. Initial value is unimportant
+    } writeValue;
+    struct hipStreamMemOpFlushRemoteWritesParams_t {
+        hipStreamBatchMemOpType operation;
+        unsigned int flags;
+    } flushRemoteWrites; ///< Currently not supported on AMD
+    struct hipStreamMemOpMemoryBarrierParams_t {
+        hipStreamBatchMemOpType operation;
+        unsigned int flags;
+    } memoryBarrier; ///< Currently not supported on AMD
+    uint64_t pad[6];
+} hipStreamBatchMemOpParams;
+// hipStreamBatchMemOpType
+
+typedef struct hipBatchMemOpNodeParams {
+    hipCtx_t ctx;
+    unsigned int count;
+    hipStreamBatchMemOpParams *paramArray;
+    unsigned int flags;
+} hipBatchMemOpNodeParams;
+
+#define hipStreamBatchMemOpType CUstreamBatchMemOpType
+
+static inline void hipBatchMemOpParamsTocudaBatchMemOpParams(CUstreamBatchMemOpParams* a,
+                                                             const hipStreamBatchMemOpParams* p,
+                                                             unsigned int count) {
+    for (unsigned int i = 0; i < count; i++) {
+        if (p[i].waitValue.operation == hipStreamMemOpWaitValue32) {
+            a[i].waitValue.operation = CU_STREAM_MEM_OP_WAIT_VALUE_32;
+            a[i].waitValue.address = p[i].waitValue.address;
+            a[i].waitValue.value = (cuuint32_t)(p[i].waitValue.value);
+            a[i].waitValue.flags = p[i].waitValue.flags;
+            a[i].waitValue.alias = (CUdeviceptr)(p[i].waitValue.alias);
+        }
+        else if (p[i].writeValue.operation == hipStreamMemOpWriteValue32) {
+            a[i].writeValue.operation = CU_STREAM_MEM_OP_WRITE_VALUE_32;
+            a[i].writeValue.address = p[i].writeValue.address;
+            a[i].writeValue.value = (cuuint32_t)(p[i].writeValue.value);
+            a[i].writeValue.flags = p[i].writeValue.flags;
+            a[i].writeValue.alias = (CUdeviceptr)(p[i].writeValue.alias);
+        }
+        else if (p[i].waitValue.operation == hipStreamMemOpWaitValue64) {
+            a[i].waitValue.operation = CU_STREAM_MEM_OP_WAIT_VALUE_64;
+            a[i].waitValue.address = p[i].waitValue.address;
+            a[i].waitValue.value64 = (cuuint64_t)(p[i].waitValue.value64);
+            a[i].waitValue.flags = p[i].waitValue.flags;
+            a[i].waitValue.alias = (CUdeviceptr)(p[i].waitValue.alias);
+        }
+        else if (p[i].writeValue.operation == hipStreamMemOpWriteValue64) {
+            a[i].writeValue.operation = CU_STREAM_MEM_OP_WRITE_VALUE_64;
+            a[i].writeValue.address = p[i].writeValue.address;
+            a[i].writeValue.value64 = (cuuint64_t)(p[i].writeValue.value64);
+            a[i].writeValue.flags = p[i].writeValue.flags;
+            a[i].writeValue.alias = (CUdeviceptr)(p[i].writeValue.alias);
+        }
+        else if (p[i].memoryBarrier.operation == hipStreamMemOpBarrier) {
+            a[i].memoryBarrier.operation == CU_STREAM_MEM_OP_BARRIER;
+            a[i].memoryBarrier.flags = p[i].memoryBarrier.flags;
+        }
+        else if (p[i].flushRemoteWrites.operation == hipStreamMemOpFlushRemoteWrites) {
+            a[i].flushRemoteWrites.operation = CU_STREAM_MEM_OP_FLUSH_REMOTE_WRITES;
+            a[i].flushRemoteWrites.flags = p[i].flushRemoteWrites.flags;
+        }
+    }
+}
+
+typedef struct hip_Memcpy2D {
+    size_t srcXInBytes;
+    size_t srcY;
+    hipMemoryType srcMemoryType;
+    const void* srcHost;
+    hipDeviceptr_t srcDevice;
+    hipArray_t srcArray;
+    size_t srcPitch;
+    size_t dstXInBytes;
+    size_t dstY;
+    hipMemoryType dstMemoryType;
+    void* dstHost;
+    hipDeviceptr_t dstDevice;
+    hipArray_t dstArray;
+    size_t dstPitch;
+    size_t WidthInBytes;
+    size_t Height;
+} hip_Memcpy2D;
+
+typedef struct HIP_MEMCPY3D {
+  unsigned int srcXInBytes;
+  unsigned int srcY;
+  unsigned int srcZ;
+  unsigned int srcLOD;
+  hipMemoryType srcMemoryType;
+  const void* srcHost;
+  hipDeviceptr_t srcDevice;
+  hipArray_t srcArray;
+  unsigned int srcPitch;
+  unsigned int srcHeight;
+  unsigned int dstXInBytes;
+  unsigned int dstY;
+  unsigned int dstZ;
+  unsigned int dstLOD;
+  hipMemoryType dstMemoryType;
+  void* dstHost;
+  hipDeviceptr_t dstDevice;
+  hipArray_t dstArray;
+  unsigned int dstPitch;
+  unsigned int dstHeight;
+  unsigned int WidthInBytes;
+  unsigned int Height;
+  unsigned int Depth;
+} HIP_MEMCPY3D;
+
+static inline void hipMemcpy3DTocudaMemcpy3D(CUDA_MEMCPY3D* a, const HIP_MEMCPY3D* p){
+    a->srcXInBytes = (size_t)p->srcXInBytes;
+    a->srcY = (size_t)p->srcY;
+    a->srcZ = (size_t)p->srcZ;
+    a->srcLOD = (size_t)p->srcLOD;
+    switch (p->srcMemoryType) {
+        case hipMemoryTypeHost:
+            a->srcMemoryType = CU_MEMORYTYPE_HOST;
+            break;
+        case hipMemoryTypeDevice:
+            a->srcMemoryType = CU_MEMORYTYPE_DEVICE;
+            break;
+        case hipMemoryTypeArray:
+            a->srcMemoryType = CU_MEMORYTYPE_ARRAY;
+            break;
+        default:
+            a->srcMemoryType = CU_MEMORYTYPE_UNIFIED;
+    }
+    a->srcHost = p->srcHost;
+    a->srcDevice =(CUdeviceptr)p->srcDevice;
+    a->srcArray = (CUarray)p->srcArray;
+    a->reserved0 = NULL;
+    a->srcPitch = (size_t)p->srcPitch;
+    a->srcHeight = (size_t)p->srcHeight;
+    a->dstXInBytes = (size_t)p->dstXInBytes;
+    a->dstY = (size_t)p->dstY;
+    a->dstZ = (size_t)p->dstZ;
+    a->dstLOD = (size_t)p->dstLOD;
+    switch (p->dstMemoryType) {
+        case hipMemoryTypeHost:
+            a->dstMemoryType = CU_MEMORYTYPE_HOST;
+            break;
+        case hipMemoryTypeDevice:
+            a->dstMemoryType = CU_MEMORYTYPE_DEVICE;
+            break;
+        case hipMemoryTypeArray:
+            a->dstMemoryType = CU_MEMORYTYPE_ARRAY;
+            break;
+        default:
+            a->dstMemoryType = CU_MEMORYTYPE_UNIFIED;
+    }
+    a->dstHost = p->dstHost;
+    a->dstDevice = (CUdeviceptr)p->dstDevice;
+    a->dstArray = (CUarray)p->dstArray;
+    a->reserved1 = NULL;
+    a->dstPitch = (size_t)p->dstPitch;
+    a->dstHeight = (size_t)p->dstHeight;
+    a->WidthInBytes = (size_t)p->WidthInBytes;
+    a->Height = (size_t)p->Height;
+    a->Depth = (size_t)p->Depth;
+}
+
+static inline void cudaMemcpy3DToHipMemcpy3D(HIP_MEMCPY3D* a, const CUDA_MEMCPY3D* p) {
+    a->srcXInBytes = (unsigned int)p->srcXInBytes;
+    a->srcY = (unsigned int)p->srcY;
+    a->srcZ = (unsigned int)p->srcZ;
+    a->srcLOD = (unsigned int)p->srcLOD;
+    switch (p->srcMemoryType) {
+        case CU_MEMORYTYPE_HOST:
+            a->srcMemoryType = hipMemoryTypeHost;
+            break;
+        case CU_MEMORYTYPE_DEVICE:
+            a->srcMemoryType = hipMemoryTypeDevice;
+            break;
+        case CU_MEMORYTYPE_ARRAY:
+            a->srcMemoryType = hipMemoryTypeArray;
+            break;
+        default:
+            a->srcMemoryType = hipMemoryTypeUnified;
+    }
+    a->srcHost = p->srcHost;
+    a->srcDevice =(hipDeviceptr_t)p->srcDevice;
+    a->srcArray = (hipArray_t)p->srcArray;
+    a->srcPitch = (unsigned int)p->srcPitch;
+    a->srcHeight = (unsigned int)p->srcHeight;
+    a->dstXInBytes = (unsigned int)p->dstXInBytes;
+    a->dstY = (unsigned int)p->dstY;
+    a->dstZ = (unsigned int)p->dstZ;
+    a->dstLOD = (unsigned int)p->dstLOD;
+    switch (p->dstMemoryType) {
+        case CU_MEMORYTYPE_HOST:
+            a->dstMemoryType = hipMemoryTypeHost;
+            break;
+        case CU_MEMORYTYPE_DEVICE:
+            a->dstMemoryType = hipMemoryTypeDevice;
+            break;
+        case CU_MEMORYTYPE_ARRAY:
+            a->dstMemoryType = hipMemoryTypeArray;
+            break;
+        default:
+            a->dstMemoryType = hipMemoryTypeUnified;
+    }
+    a->dstHost = p->dstHost;
+    a->dstDevice = (hipDeviceptr_t)p->dstDevice;
+    a->dstArray = (hipArray_t)p->dstArray;
+    a->dstPitch = (unsigned int)p->dstPitch;
+    a->dstHeight = (unsigned int)p->dstHeight;
+    a->WidthInBytes = (unsigned int)p->WidthInBytes;
+    a->Height = (unsigned int)p->Height;
+    a->Depth = (unsigned int)p->Depth;
+}
+
+static inline void hipMemcpy2DTocudaMemcpy2D(CUDA_MEMCPY2D* a, const hip_Memcpy2D* p){
+    a->srcXInBytes = (size_t)p->srcXInBytes;
+    a->srcY = (size_t)p->srcY;
+    switch (p->srcMemoryType) {
+        case hipMemoryTypeHost:
+            a->srcMemoryType = CU_MEMORYTYPE_HOST;
+            break;
+        case hipMemoryTypeDevice:
+            a->srcMemoryType = CU_MEMORYTYPE_DEVICE;
+            break;
+        case hipMemoryTypeArray:
+            a->srcMemoryType = CU_MEMORYTYPE_ARRAY;
+            break;
+        default:
+            a->srcMemoryType = CU_MEMORYTYPE_UNIFIED;
+    }
+    a->srcHost = p->srcHost;
+    a->srcDevice = (CUdeviceptr)p->srcDevice;
+    a->srcArray = (CUarray)p->srcArray;
+    a->srcPitch = (size_t)p->srcPitch;
+    a->dstXInBytes = (size_t)p->dstXInBytes;
+    a->dstY = (size_t)p->dstY;
+    switch (p->dstMemoryType) {
+        case hipMemoryTypeHost:
+            a->dstMemoryType = CU_MEMORYTYPE_HOST;
+            break;
+        case hipMemoryTypeDevice:
+            a->dstMemoryType = CU_MEMORYTYPE_DEVICE;
+            break;
+        case hipMemoryTypeArray:
+            a->dstMemoryType = CU_MEMORYTYPE_ARRAY;
+            break;
+        default:
+            a->dstMemoryType = CU_MEMORYTYPE_UNIFIED;
+    }
+    a->dstHost = p->dstHost;
+    a->dstDevice = (CUdeviceptr)p->dstDevice;
+    a->dstArray = (CUarray)p->dstArray;
+    a->dstPitch = (size_t)p->dstPitch;
+    a->WidthInBytes = (size_t)p->WidthInBytes;
+    a->Height = (size_t)p->Height;
+}
+
+
 #define hipMemcpy3DParms cudaMemcpy3DParms
 #define hipArrayDefault cudaArrayDefault
 #define hipArrayLayered cudaArrayLayered
@@ -476,9 +931,9 @@ typedef struct cudaChannelFormatDesc hipChannelFormatDesc;
 typedef struct cudaResourceDesc hipResourceDesc;
 typedef struct cudaTextureDesc hipTextureDesc;
 typedef struct cudaResourceViewDesc hipResourceViewDesc;
-typedef CUDA_RESOURCE_DESC HIP_RESOURCE_DESC;
 typedef CUDA_TEXTURE_DESC HIP_TEXTURE_DESC;
 typedef CUDA_RESOURCE_VIEW_DESC HIP_RESOURCE_VIEW_DESC;
+typedef CUDA_MEMSET_NODE_PARAMS HIP_MEMSET_NODE_PARAMS;
 // adding code for hipmemSharedConfig
 #define hipSharedMemBankSizeDefault cudaSharedMemBankSizeDefault
 #define hipSharedMemBankSizeFourByte cudaSharedMemBankSizeFourByte
@@ -516,12 +971,11 @@ typedef CUDA_RESOURCE_VIEW_DESC HIP_RESOURCE_VIEW_DESC;
 #define HIP_POINTER_ATTRIBUTE_ACCESS_FLAGS      CU_POINTER_ATTRIBUTE_ACCESS_FLAGS
 #define HIP_POINTER_ATTRIBUTE_MEMPOOL_HANDLE    CU_POINTER_ATTRIBUTE_MEMPOOL_HANDLE
 
-#if CUDA_VERSION >= CUDA_9000
-#define __shfl(...)      __shfl_sync(0xffffffff, __VA_ARGS__)
-#define __shfl_up(...)   __shfl_up_sync(0xffffffff, __VA_ARGS__)
-#define __shfl_down(...) __shfl_down_sync(0xffffffff, __VA_ARGS__)
-#define __shfl_xor(...)  __shfl_xor_sync(0xffffffff, __VA_ARGS__)
-#endif // CUDA_VERSION >= CUDA_9000
+typedef enum cudaGraphInstantiateFlags hipGraphInstantiateFlags;
+#define hipGraphInstantiateFlagAutoFreeOnLaunch cudaGraphInstantiateFlagAutoFreeOnLaunch
+#define hipGraphInstantiateFlagUpload cudaGraphInstantiateFlagUpload
+#define hipGraphInstantiateFlagDeviceLaunch cudaGraphInstantiateFlagDeviceLaunch
+#define hipGraphInstantiateFlagUseNodePriority cudaGraphInstantiateFlagUseNodePriority
 
 inline static hipError_t hipCUDAErrorTohipError(cudaError_t cuError) {
     switch (cuError) {
@@ -667,6 +1121,10 @@ inline static hipError_t hipCUDAErrorTohipError(cudaError_t cuError) {
             return hipErrorStreamCaptureWrongThread;
         case cudaErrorGraphExecUpdateFailure:
             return hipErrorGraphExecUpdateFailure;
+        case cudaErrorInvalidChannelDescriptor:
+            return hipErrorInvalidChannelDescriptor;
+        case cudaErrorInvalidTexture:
+            return hipErrorInvalidTexture;
         case cudaErrorUnknown:
         default:
             return hipErrorUnknown;  // Note - translated error.
@@ -800,6 +1258,136 @@ inline static hipError_t hipCUResultTohipError(CUresult cuError) {
         case CUDA_ERROR_UNKNOWN:
         default:
             return hipErrorUnknown;  // Note - translated error.
+    }
+}
+
+inline static CUresult hipErrorToCUResult(hipError_t hError) {
+    switch (hError) {
+        case hipSuccess:
+            return CUDA_SUCCESS;
+        case hipErrorOutOfMemory:
+            return CUDA_ERROR_OUT_OF_MEMORY;
+        case hipErrorInvalidValue:
+            return CUDA_ERROR_INVALID_VALUE;
+        case hipErrorInvalidDevice:
+            return CUDA_ERROR_INVALID_DEVICE;
+        case hipErrorDeinitialized:
+            return CUDA_ERROR_DEINITIALIZED;
+        case hipErrorNoDevice:
+            return CUDA_ERROR_NO_DEVICE;
+        case hipErrorInvalidContext:
+            return CUDA_ERROR_INVALID_CONTEXT;
+        case hipErrorNotInitialized:
+            return CUDA_ERROR_NOT_INITIALIZED;
+        case hipErrorInvalidHandle:
+            return CUDA_ERROR_INVALID_HANDLE;
+        case hipErrorMapFailed:
+            return CUDA_ERROR_MAP_FAILED;
+        case hipErrorProfilerDisabled:
+            return CUDA_ERROR_PROFILER_DISABLED;
+        case hipErrorProfilerNotInitialized:
+            return CUDA_ERROR_PROFILER_NOT_INITIALIZED;
+        case hipErrorProfilerAlreadyStarted:
+            return CUDA_ERROR_PROFILER_ALREADY_STARTED;
+        case hipErrorProfilerAlreadyStopped:
+            return CUDA_ERROR_PROFILER_ALREADY_STOPPED;
+        case hipErrorInvalidImage:
+            return CUDA_ERROR_INVALID_IMAGE;
+        case hipErrorContextAlreadyCurrent:
+            return CUDA_ERROR_CONTEXT_ALREADY_CURRENT;
+        case hipErrorUnmapFailed:
+            return CUDA_ERROR_UNMAP_FAILED;
+        case hipErrorArrayIsMapped:
+            return CUDA_ERROR_ARRAY_IS_MAPPED;
+        case hipErrorAlreadyMapped:
+            return CUDA_ERROR_ALREADY_MAPPED;
+        case hipErrorNoBinaryForGpu:
+            return CUDA_ERROR_NO_BINARY_FOR_GPU;
+        case hipErrorAlreadyAcquired:
+            return CUDA_ERROR_ALREADY_ACQUIRED;
+        case hipErrorNotMapped:
+            return CUDA_ERROR_NOT_MAPPED;
+        case hipErrorNotMappedAsArray:
+            return CUDA_ERROR_NOT_MAPPED_AS_ARRAY;
+        case hipErrorNotMappedAsPointer:
+            return CUDA_ERROR_NOT_MAPPED_AS_POINTER;
+        case hipErrorECCNotCorrectable:
+            return CUDA_ERROR_ECC_UNCORRECTABLE;
+        case hipErrorUnsupportedLimit:
+            return CUDA_ERROR_UNSUPPORTED_LIMIT;
+        case hipErrorContextAlreadyInUse:
+            return CUDA_ERROR_CONTEXT_ALREADY_IN_USE;
+        case hipErrorPeerAccessUnsupported:
+            return CUDA_ERROR_PEER_ACCESS_UNSUPPORTED;
+        case hipErrorInvalidKernelFile:
+            return CUDA_ERROR_INVALID_PTX;
+        case hipErrorInvalidGraphicsContext:
+            return CUDA_ERROR_INVALID_GRAPHICS_CONTEXT;
+        case hipErrorInvalidSource:
+            return CUDA_ERROR_INVALID_SOURCE;
+        case hipErrorFileNotFound:
+            return CUDA_ERROR_FILE_NOT_FOUND;
+        case hipErrorSharedObjectSymbolNotFound:
+            return CUDA_ERROR_SHARED_OBJECT_SYMBOL_NOT_FOUND;
+        case hipErrorSharedObjectInitFailed:
+            return CUDA_ERROR_SHARED_OBJECT_INIT_FAILED;
+        case hipErrorOperatingSystem:
+            return CUDA_ERROR_OPERATING_SYSTEM;
+        case hipErrorIllegalState:
+            return CUDA_ERROR_ILLEGAL_STATE;
+        case hipErrorNotFound:
+            return CUDA_ERROR_NOT_FOUND;
+        case hipErrorNotReady:
+            return CUDA_ERROR_NOT_READY;
+        case hipErrorIllegalAddress:
+            return CUDA_ERROR_ILLEGAL_ADDRESS;
+        case hipErrorLaunchOutOfResources:
+            return CUDA_ERROR_LAUNCH_OUT_OF_RESOURCES;
+        case hipErrorLaunchTimeOut:
+            return CUDA_ERROR_LAUNCH_TIMEOUT;
+        case hipErrorPeerAccessAlreadyEnabled:
+            return CUDA_ERROR_PEER_ACCESS_ALREADY_ENABLED;
+        case hipErrorPeerAccessNotEnabled:
+            return CUDA_ERROR_PEER_ACCESS_NOT_ENABLED;
+        case hipErrorSetOnActiveProcess:
+            return CUDA_ERROR_PRIMARY_CONTEXT_ACTIVE;
+        case hipErrorContextIsDestroyed:
+            return CUDA_ERROR_CONTEXT_IS_DESTROYED;
+        case hipErrorAssert:
+            return CUDA_ERROR_ASSERT;
+        case hipErrorHostMemoryAlreadyRegistered:
+            return CUDA_ERROR_HOST_MEMORY_ALREADY_REGISTERED;
+        case hipErrorHostMemoryNotRegistered:
+            return CUDA_ERROR_HOST_MEMORY_NOT_REGISTERED;
+        case hipErrorLaunchFailure:
+            return CUDA_ERROR_LAUNCH_FAILED;
+        case hipErrorCooperativeLaunchTooLarge:
+            return CUDA_ERROR_COOPERATIVE_LAUNCH_TOO_LARGE;
+        case hipErrorNotSupported:
+            return CUDA_ERROR_NOT_SUPPORTED;
+        case hipErrorStreamCaptureUnsupported:
+            return CUDA_ERROR_STREAM_CAPTURE_UNSUPPORTED;
+        case hipErrorStreamCaptureInvalidated:
+            return CUDA_ERROR_STREAM_CAPTURE_INVALIDATED;
+        case hipErrorStreamCaptureMerge:
+            return CUDA_ERROR_STREAM_CAPTURE_MERGE;
+        case hipErrorStreamCaptureUnmatched:
+            return CUDA_ERROR_STREAM_CAPTURE_UNMATCHED;
+        case hipErrorStreamCaptureUnjoined:
+            return CUDA_ERROR_STREAM_CAPTURE_UNJOINED;
+        case hipErrorStreamCaptureIsolation:
+            return CUDA_ERROR_STREAM_CAPTURE_ISOLATION;
+        case hipErrorStreamCaptureImplicit:
+            return CUDA_ERROR_STREAM_CAPTURE_IMPLICIT;
+        case hipErrorCapturedEvent:
+            return CUDA_ERROR_CAPTURED_EVENT;
+        case hipErrorStreamCaptureWrongThread:
+            return CUDA_ERROR_STREAM_CAPTURE_WRONG_THREAD;
+        case hipErrorGraphExecUpdateFailure:
+            return CUDA_ERROR_GRAPH_EXEC_UPDATE_FAILURE;
+        case hipErrorUnknown:
+        default:
+            return CUDA_ERROR_UNKNOWN;  // Note - translated error.
     }
 }
 
@@ -983,6 +1571,10 @@ inline static cudaError_t hipErrorToCudaError(hipError_t hError) {
             return cudaErrorGraphExecUpdateFailure;
         case hipErrorNotSupported:
             return cudaErrorNotSupported;
+        case hipErrorInvalidChannelDescriptor:
+            return cudaErrorInvalidChannelDescriptor;
+        case hipErrorInvalidTexture:
+            return cudaErrorInvalidTexture;
         // HSA: does not exist in CUDA
         case hipErrorRuntimeMemory:
         // HSA: does not exist in CUDA
@@ -1004,8 +1596,10 @@ inline static enum cudaMemcpyKind hipMemcpyKindToCudaMemcpyKind(hipMemcpyKind ki
             return cudaMemcpyDeviceToHost;
         case hipMemcpyDeviceToDevice:
             return cudaMemcpyDeviceToDevice;
-        default:
+        case hipMemcpyDefault:
             return cudaMemcpyDefault;
+        default:
+            return (hipMemcpyKind)-1;
     }
 }
 
@@ -1021,7 +1615,7 @@ inline static enum cudaTextureAddressMode hipTextureAddressModeToCudaTextureAddr
         case hipAddressModeBorder:
             return cudaAddressModeBorder;
         default:
-            return cudaAddressModeWrap;
+            return (hipTextureAddressMode)-1;
     }
 }
 
@@ -1037,7 +1631,7 @@ inline static enum cudaMemRangeAttribute hipMemRangeAttributeToCudaMemRangeAttri
        case hipMemRangeAttributeLastPrefetchLocation:
            return cudaMemRangeAttributeLastPrefetchLocation;
        default:
-           return cudaMemRangeAttributeReadMostly;
+           return (hipMemRangeAttribute)-1;
    }
 }
 
@@ -1057,7 +1651,7 @@ inline static enum cudaMemoryAdvise hipMemoryAdviseTocudaMemoryAdvise(
        case hipMemAdviseUnsetAccessedBy:
            return cudaMemAdviseUnsetAccessedBy;
        default:
-           return cudaMemAdviseSetReadMostly;
+           return (enum cudaMemoryAdvise)-1;
    }
 }
 
@@ -1069,7 +1663,7 @@ inline static enum cudaTextureFilterMode hipTextureFilterModeToCudaTextureFilter
         case hipFilterModeLinear:
             return cudaFilterModeLinear;
         default:
-            return cudaFilterModePoint;
+            return (hipTextureFilterMode)-1;
     }
 }
 
@@ -1080,7 +1674,7 @@ inline static enum cudaTextureReadMode hipTextureReadModeToCudaTextureReadMode(h
         case hipReadModeNormalizedFloat:
             return cudaReadModeNormalizedFloat;
         default:
-            return cudaReadModeElementType;
+            return (hipTextureReadMode)-1;
     }
 }
 
@@ -1096,9 +1690,59 @@ inline static enum cudaChannelFormatKind hipChannelFormatKindToCudaChannelFormat
         case hipChannelFormatKindNone:
             return cudaChannelFormatKindNone;
         default:
-            return cudaChannelFormatKindNone;
+            return (hipChannelFormatKind)-1;
     }
 }
+
+typedef enum cudaExternalMemoryHandleType hipExternalMemoryHandleType;
+#define hipExternalMemoryHandleTypeOpaqueFd cudaExternalMemoryHandleTypeOpaqueFd
+#define hipExternalMemoryHandleTypeOpaqueWin32 cudaExternalMemoryHandleTypeOpaqueWin32
+#define hipExternalMemoryHandleTypeOpaqueWin32Kmt cudaExternalMemoryHandleTypeOpaqueWin32Kmt
+#define hipExternalMemoryHandleTypeD3D12Heap cudaExternalMemoryHandleTypeD3D12Heap
+#define hipExternalMemoryHandleTypeD3D12Resource cudaExternalMemoryHandleTypeD3D12Resource
+#if CUDA_VERSION >= CUDA_10020
+#define hipExternalMemoryHandleTypeD3D11Resource cudaExternalMemoryHandleTypeD3D11Resource
+#define hipExternalMemoryHandleTypeD3D11ResourceKmt cudaExternalMemoryHandleTypeD3D11ResourceKmt
+#define hipExternalMemoryHandleTypeNvSciBuf cudaExternalMemoryHandleTypeNvSciBuf
+#endif
+
+typedef struct cudaExternalMemoryHandleDesc hipExternalMemoryHandleDesc;
+typedef struct cudaExternalMemoryBufferDesc hipExternalMemoryBufferDesc;
+typedef cudaExternalMemory_t hipExternalMemory_t;
+typedef struct cudaExternalMemoryMipmappedArrayDesc hipExternalMemoryMipmappedArrayDesc;
+
+typedef enum cudaExternalSemaphoreHandleType hipExternalSemaphoreHandleType;
+#define hipExternalSemaphoreHandleTypeOpaqueFd cudaExternalSemaphoreHandleTypeOpaqueFd
+#define hipExternalSemaphoreHandleTypeOpaqueWin32 cudaExternalSemaphoreHandleTypeOpaqueWin32
+#define hipExternalSemaphoreHandleTypeOpaqueWin32Kmt cudaExternalSemaphoreHandleTypeOpaqueWin32Kmt
+#define hipExternalSemaphoreHandleTypeD3D12Fence cudaExternalSemaphoreHandleTypeD3D12Fence
+#if CUDA_VERSION >= CUDA_10020
+#define hipExternalSemaphoreHandleTypeD3D11Fence cudaExternalSemaphoreHandleTypeD3D11Fence
+#define hipExternalSemaphoreHandleTypeNvSciSync cudaExternalSemaphoreHandleTypeNvSciSync
+#define hipExternalSemaphoreHandleTypeKeyedMutex cudaExternalSemaphoreHandleTypeKeyedMutex
+#define hipExternalSemaphoreHandleTypeKeyedMutexKmt cudaExternalSemaphoreHandleTypeKeyedMutexKmt
+#endif
+#if CUDA_VERSION >= CUDA_11020
+#define hipExternalSemaphoreHandleTypeTimelineSemaphoreFd cudaExternalSemaphoreHandleTypeTimelineSemaphoreFd
+#define hipExternalSemaphoreHandleTypeTimelineSemaphoreWin32 cudaExternalSemaphoreHandleTypeTimelineSemaphoreWin32
+#endif
+
+typedef struct cudaExternalSemaphoreHandleDesc hipExternalSemaphoreHandleDesc;
+typedef cudaExternalSemaphore_t hipExternalSemaphore_t;
+typedef struct cudaExternalSemaphoreSignalParams hipExternalSemaphoreSignalParams;
+typedef struct cudaExternalSemaphoreSignalNodeParams hipExternalSemaphoreSignalNodeParams;
+typedef struct cudaExternalSemaphoreWaitNodeParams hipExternalSemaphoreWaitNodeParams;
+typedef struct cudaExternalSemaphoreWaitParams hipExternalSemaphoreWaitParams;
+
+typedef struct cudaGraphicsResource hipGraphicsResource;
+typedef cudaGraphicsResource_t hipGraphicsResource_t;
+
+typedef enum cudaGraphicsRegisterFlags hipGraphicsRegisterFlags;
+#define hipGraphicsRegisterFlagsNone cudaGraphicsRegisterFlagsNone
+#define hipGraphicsRegisterFlagsReadOnly cudaGraphicsRegisterFlagsReadOnly
+#define hipGraphicsRegisterFlagsWriteDiscard cudaGraphicsRegisterFlagsWriteDiscard
+#define hipGraphicsRegisterFlagsSurfaceLoadStore cudaGraphicsRegisterFlagsSurfaceLoadStore
+#define hipGraphicsRegisterFlagsTextureGather cudaGraphicsRegisterFlagsTextureGather
 
 /**
  * graph types
@@ -1108,6 +1752,9 @@ typedef cudaGraph_t hipGraph_t;
 typedef cudaGraphNode_t hipGraphNode_t;
 typedef cudaGraphExec_t hipGraphExec_t;
 typedef cudaUserObject_t hipUserObject_t;
+#if CUDA_VERSION >= CUDA_12030
+typedef cudaGraphEdgeData hipGraphEdgeData;
+#endif
 
 typedef enum cudaGraphNodeType hipGraphNodeType;
 #define hipGraphNodeTypeKernel cudaGraphNodeTypeKernel
@@ -1128,6 +1775,13 @@ typedef cudaHostFn_t hipHostFn_t;
 typedef struct cudaHostNodeParams hipHostNodeParams;
 typedef struct cudaKernelNodeParams hipKernelNodeParams;
 typedef struct cudaMemsetParams hipMemsetParams;
+#if CUDA_VERSION >= CUDA_12020
+typedef struct cudaGraphNodeParams hipGraphNodeParams;
+#endif
+
+#if CUDA_VERSION >= CUDA_11040
+typedef struct cudaMemAllocNodeParams hipMemAllocNodeParams;
+#endif
 
 typedef enum cudaGraphExecUpdateResult hipGraphExecUpdateResult;
 #define hipGraphExecUpdateSuccess cudaGraphExecUpdateSuccess
@@ -1154,6 +1808,20 @@ typedef union cudaKernelNodeAttrValue hipKernelNodeAttrValue;
 typedef enum  cudaKernelNodeAttrID hipKernelNodeAttrID;
 #define hipKernelNodeAttributeAccessPolicyWindow cudaKernelNodeAttributeAccessPolicyWindow
 #define hipKernelNodeAttributeCooperative cudaKernelNodeAttributeCooperative
+#define hipKernelNodeAttributePriority cudaKernelNodeAttributePriority
+
+#if CUDA_VERSION >= CUDA_12000
+typedef enum cudaGraphInstantiateResult hipGraphInstantiateResult;
+#define hipGraphInstantiateSuccess cudaGraphInstantiateSuccess
+#define hipGraphInstantiateError cudaGraphInstantiateError
+#define hipGraphInstantiateInvalidStructure cudaGraphInstantiateInvalidStructure
+#define hipGraphInstantiateNodeOperationNotSupported cudaGraphInstantiateNodeOperationNotSupported
+#define hipGraphInstantiateMultipleDevicesNotSupported \
+                                                     cudaGraphInstantiateMultipleDevicesNotSupported
+
+#define hipGraphInstantiateParams cudaGraphInstantiateParams
+#endif
+
 typedef enum cudaAccessProperty hipAccessProperty;
 #define hipAccessPropertyNormal cudaAccessPropertyNormal
 #define hipAccessPropertyStreaming cudaAccessPropertyStreaming
@@ -1161,6 +1829,10 @@ typedef enum cudaAccessProperty hipAccessProperty;
 typedef struct cudaAccessPolicyWindow hipAccessPolicyWindow;
 
 typedef enum  cudaGraphMemAttributeType hipGraphMemAttributeType;
+#define hipGraphMemAttrUsedMemCurrent cudaGraphMemAttrUsedMemCurrent
+#define hipGraphMemAttrUsedMemHigh cudaGraphMemAttrUsedMemHigh
+#define hipGraphMemAttrReservedMemCurrent cudaGraphMemAttrReservedMemCurrent
+#define hipGraphMemAttrReservedMemHigh cudaGraphMemAttrReservedMemHigh
 
 typedef enum cudaUserObjectFlags hipUserObjectFlags;
 #define hipUserObjectNoDestructorSync cudaUserObjectNoDestructorSync
@@ -1173,6 +1845,21 @@ typedef enum cudaStreamUpdateCaptureDependenciesFlags hipStreamUpdateCaptureDepe
 #define hipStreamAddCaptureDependencies cudaStreamAddCaptureDependencies
 #define hipStreamSetCaptureDependencies cudaStreamSetCaptureDependencies
 #endif
+
+#if CUDA_VERSION >= CUDA_11030
+typedef enum cudaGraphDebugDotFlags hipGraphDebugDotFlags;
+#define hipGraphDebugDotFlagsVerbose cudaGraphDebugDotFlagsVerbose
+#define hipGraphDebugDotFlagsKernelNodeParams cudaGraphDebugDotFlagsKernelNodeParams
+#define hipGraphDebugDotFlagsMemcpyNodeParams cudaGraphDebugDotFlagsMemcpyNodeParams
+#define hipGraphDebugDotFlagsMemsetNodeParams cudaGraphDebugDotFlagsMemsetNodeParams
+#define hipGraphDebugDotFlagsHostNodeParams cudaGraphDebugDotFlagsHostNodeParams
+#define hipGraphDebugDotFlagsEventNodeParams cudaGraphDebugDotFlagsEventNodeParams
+#define hipGraphDebugDotFlagsExtSemasSignalNodeParams cudaGraphDebugDotFlagsExtSemasSignalNodeParams
+#define hipGraphDebugDotFlagsExtSemasWaitNodeParams cudaGraphDebugDotFlagsExtSemasWaitNodeParams
+#define hipGraphDebugDotFlagsKernelNodeAttributes cudaGraphDebugDotFlagsKernelNodeAttributes
+#define hipGraphDebugDotFlagsHandles cudaGraphDebugDotFlagsHandles
+#endif
+
 #if CUDA_VERSION >= CUDA_10020
 #define hipMemAllocationGranularityMinimum CU_MEM_ALLOC_GRANULARITY_MINIMUM
 #define hipMemAllocationGranularityRecommended CU_MEM_ALLOC_GRANULARITY_RECOMMENDED
@@ -1207,7 +1894,7 @@ typedef struct hipMemAllocationProp {
     /** Memory allocation type */
     hipMemAllocationType type;
     /** Requested handle type */
-    hipMemAllocationHandleType requestedHandleTypes;
+    hipMemAllocationHandleType requestedHandleType;
     /** Location of allocation */
     hipMemLocation location;
     /**
@@ -1283,7 +1970,6 @@ inline static hipError_t hipMemAllocHost(void** ptr, size_t size) {
     return hipCUResultTohipError(cuMemAllocHost(ptr, size));
 }
 
-__HIP_DEPRECATED_MSG("use hipHostMalloc instead")
 inline static hipError_t hipHostAlloc(void** ptr, size_t size, unsigned int flags) {
     return hipCUDAErrorTohipError(cudaHostAlloc(ptr, size, flags));
 }
@@ -1328,35 +2014,51 @@ inline static hipError_t hipMallocManaged(void** ptr, size_t size, unsigned int 
     return hipCUDAErrorTohipError(cudaMallocManaged(ptr, size, flags));
 }
 
-inline static hipError_t hipMallocArray(hipArray** array, const hipChannelFormatDesc* desc,
+inline static hipError_t hipMallocArray(hipArray_t* array, const hipChannelFormatDesc* desc,
                                         size_t width, size_t height __dparm(0),
                                         unsigned int flags __dparm(hipArrayDefault)) {
     return hipCUDAErrorTohipError(cudaMallocArray(array, desc, width, height, flags));
 }
 
-inline static hipError_t hipMalloc3DArray(hipArray** array, const hipChannelFormatDesc* desc,
+inline static hipError_t hipMalloc3DArray(hipArray_t* array, const hipChannelFormatDesc* desc,
                              hipExtent extent, unsigned int flags) {
     return hipCUDAErrorTohipError(cudaMalloc3DArray(array, desc, extent, flags));
 }
 
-inline static hipError_t hipFreeArray(hipArray* array) {
+inline static hipError_t hipFreeArray(hipArray_t array) {
     return hipCUDAErrorTohipError(cudaFreeArray(array));
 }
 
-inline static hipError_t hipMipmappedArrayCreate(hipMipmappedArray_t* pHandle,
+inline static hipError_t hipMipmappedArrayCreate(hipmipmappedArray* pHandle,
                                                  HIP_ARRAY3D_DESCRIPTOR* pMipmappedArrayDesc,
                                                  unsigned int numMipmapLevels) {
     return hipCUResultTohipError(cuMipmappedArrayCreate(pHandle, pMipmappedArrayDesc, numMipmapLevels));
 }
 
-inline static hipError_t hipMipmappedArrayDestroy(hipMipmappedArray_t hMipmappedArray) {
+inline static hipError_t hipMipmappedArrayDestroy(hipmipmappedArray hMipmappedArray) {
     return hipCUResultTohipError(cuMipmappedArrayDestroy(hMipmappedArray));
 }
 
 inline static hipError_t hipMipmappedArrayGetLevel(hipArray_t* pLevelArray,
-                                                   hipMipmappedArray_t hMipMappedArray,
+                                                   hipmipmappedArray hMipMappedArray,
                                                    unsigned int level) {
     return hipCUResultTohipError(cuMipmappedArrayGetLevel((CUarray*)pLevelArray, hMipMappedArray, level));
+}
+
+inline static hipError_t hipMallocMipmappedArray(hipMipmappedArray_t* pHandle,
+                                                 const hipChannelFormatDesc* desc, hipExtent extent,
+                                                 unsigned int numLevels, unsigned int flags __dparm(0)) {
+    return hipCUDAErrorTohipError(cudaMallocMipmappedArray(pHandle, desc, extent, numLevels, flags));
+}
+
+inline static hipError_t hipFreeMipmappedArray(hipMipmappedArray_t hMipmappedArray) {
+    return hipCUDAErrorTohipError(cudaFreeMipmappedArray(hMipmappedArray));
+}
+
+inline static hipError_t hipGetMipmappedArrayLevel(hipArray_t* pLevelArray,
+                                                   hipMipmappedArray_t hMipMappedArray,
+                                                   unsigned int level) {
+    return hipCUDAErrorTohipError(cudaGetMipmappedArrayLevel(pLevelArray, hMipMappedArray, level));
 }
 
 inline static hipError_t hipHostGetDevicePointer(void** devPtr, void* hostPtr, unsigned int flags) {
@@ -1375,7 +2077,6 @@ inline static hipError_t hipHostUnregister(void* ptr) {
     return hipCUDAErrorTohipError(cudaHostUnregister(ptr));
 }
 
-__HIP_DEPRECATED_MSG("use hipHostFree instead")
 inline static hipError_t hipFreeHost(void* ptr) {
     return hipCUDAErrorTohipError(cudaFreeHost(ptr));
 }
@@ -1506,12 +2207,48 @@ inline static hipError_t hipMemcpy2D(void* dst, size_t dpitch, const void* src, 
         cudaMemcpy2D(dst, dpitch, src, spitch, width, height, kind));
 }
 
+inline static hipMemoryType getHipMemoryType(CUmemorytype type) {
+    switch (type) {
+        case CU_MEMORYTYPE_HOST:
+            return hipMemoryTypeHost;
+        case CU_MEMORYTYPE_DEVICE:
+            return hipMemoryTypeDevice;
+        case CU_MEMORYTYPE_ARRAY:
+            return hipMemoryTypeArray;
+        case CU_MEMORYTYPE_UNIFIED:
+            return hipMemoryTypeUnified;
+    }
+    return hipMemoryTypeHost;
+}
+
 inline static hipError_t hipMemcpyParam2D(const hip_Memcpy2D* pCopy) {
-  return hipCUResultTohipError(cuMemcpy2D(pCopy));
+  if(pCopy == NULL) {
+    return hipCUResultTohipError(cuMemcpy2D(NULL));
+  } else {
+    CUDA_MEMCPY2D cudaCopy = {0};
+    hipMemcpy2DTocudaMemcpy2D(&cudaCopy, pCopy);
+    return hipCUResultTohipError(cuMemcpy2D((const CUDA_MEMCPY2D*)&cudaCopy));
+  }
 }
 
 inline static hipError_t hipMemcpyParam2DAsync(const hip_Memcpy2D* pCopy, hipStream_t stream __dparm(0)) {
-  return hipCUResultTohipError(cuMemcpy2DAsync(pCopy, stream));
+  if(pCopy == NULL) {
+    return hipCUResultTohipError(cuMemcpy2DAsync(NULL, stream));
+  } else {
+    CUDA_MEMCPY2D cudaCopy = {0};
+    hipMemcpy2DTocudaMemcpy2D(&cudaCopy, pCopy);
+    return hipCUResultTohipError(cuMemcpy2DAsync((const CUDA_MEMCPY2D*)&cudaCopy, stream));
+  }
+}
+
+inline static hipError_t hipDrvMemcpy2DUnaligned(const hip_Memcpy2D* pCopy) {
+  if(pCopy == NULL) {
+    return hipCUResultTohipError(cuMemcpy2DUnaligned(NULL));
+  } else {
+    CUDA_MEMCPY2D cudaCopy = {0};
+    hipMemcpy2DTocudaMemcpy2D(&cudaCopy, pCopy);
+    return hipCUResultTohipError(cuMemcpy2DUnaligned((const CUDA_MEMCPY2D*)&cudaCopy));
+  }
 }
 
 inline static hipError_t hipMemcpy3D(const struct hipMemcpy3DParms *p) {
@@ -1522,12 +2259,24 @@ inline static hipError_t hipMemcpy3DAsync(const struct hipMemcpy3DParms *p, hipS
     return hipCUDAErrorTohipError(cudaMemcpy3DAsync(p, stream));
 }
 
-inline static hipError_t hipDrvMemcpy3D(const HIP_MEMCPY3D* pCopy) {
-    return hipCUResultTohipError(cuMemcpy3D(pCopy));
+inline static hipError_t hipDrvMemcpy3D(const HIP_MEMCPY3D* pcopy) {
+    if(pcopy == NULL) {
+      return hipCUResultTohipError(cuMemcpy3D(NULL));
+    } else {
+      CUDA_MEMCPY3D cudaCopy = {0};
+      hipMemcpy3DTocudaMemcpy3D(&cudaCopy, pcopy);
+      return hipCUResultTohipError(cuMemcpy3D((const CUDA_MEMCPY3D*)&cudaCopy));
+    }
 }
 
-inline static hipError_t hipDrvMemcpy3DAsync(const HIP_MEMCPY3D* pCopy, hipStream_t stream) {
-    return hipCUResultTohipError(cuMemcpy3DAsync(pCopy, stream));
+inline static hipError_t hipDrvMemcpy3DAsync(const HIP_MEMCPY3D *pcopy, hipStream_t stream) {
+    if(pcopy == NULL) {
+      return hipCUResultTohipError(cuMemcpy3DAsync(NULL, stream));
+    } else {
+      CUDA_MEMCPY3D cudaCopy = {0};
+      hipMemcpy3DTocudaMemcpy3D(&cudaCopy, pcopy);
+      return hipCUResultTohipError(cuMemcpy3DAsync((const CUDA_MEMCPY3D*)&cudaCopy, stream));
+    }
 }
 
 inline static hipError_t hipMemcpy2DAsync(void* dst, size_t dpitch, const void* src, size_t spitch,
@@ -1537,7 +2286,7 @@ inline static hipError_t hipMemcpy2DAsync(void* dst, size_t dpitch, const void* 
                                                     kind, stream));
 }
 
-inline static hipError_t hipMemcpy2DFromArray(void* dst, size_t dpitch, hipArray* src,
+inline static hipError_t hipMemcpy2DFromArray(void* dst, size_t dpitch, hipArray_t src,
                                               size_t wOffset, size_t hOffset, size_t width,
                                               size_t height, hipMemcpyKind kind) {
     return hipCUDAErrorTohipError(cudaMemcpy2DFromArray(dst, dpitch, src, wOffset, hOffset, width,
@@ -1545,7 +2294,7 @@ inline static hipError_t hipMemcpy2DFromArray(void* dst, size_t dpitch, hipArray
                                                         kind));
 }
 
-inline static hipError_t hipMemcpy2DFromArrayAsync(void* dst, size_t dpitch, hipArray* src,
+inline static hipError_t hipMemcpy2DFromArrayAsync(void* dst, size_t dpitch, hipArray_t src,
                                                    size_t wOffset, size_t hOffset, size_t width,
                                                    size_t height, hipMemcpyKind kind,
                                                    hipStream_t stream) {
@@ -1555,14 +2304,14 @@ inline static hipError_t hipMemcpy2DFromArrayAsync(void* dst, size_t dpitch, hip
                                                              stream));
 }
 
-inline static hipError_t hipMemcpy2DToArray(hipArray* dst, size_t wOffset, size_t hOffset,
+inline static hipError_t hipMemcpy2DToArray(hipArray_t dst, size_t wOffset, size_t hOffset,
                                             const void* src, size_t spitch, size_t width,
                                             size_t height, hipMemcpyKind kind) {
     return hipCUDAErrorTohipError(cudaMemcpy2DToArray(dst, wOffset, hOffset, src, spitch, width,
                                                       height, kind));
 }
 
-inline static hipError_t hipMemcpy2DToArrayAsync(hipArray* dst, size_t wOffset, size_t hOffset,
+inline static hipError_t hipMemcpy2DToArrayAsync(hipArray_t dst, size_t wOffset, size_t hOffset,
                                                  const void* src, size_t spitch, size_t width,
                                                  size_t height, hipMemcpyKind kind,
                                                  hipStream_t stream) {
@@ -1572,7 +2321,7 @@ inline static hipError_t hipMemcpy2DToArrayAsync(hipArray* dst, size_t wOffset, 
                                                            stream));
 }
 
-__HIP_DEPRECATED inline static hipError_t hipMemcpyToArray(hipArray* dst, size_t wOffset,
+__HIP_DEPRECATED inline static hipError_t hipMemcpyToArray(hipArray_t dst, size_t wOffset,
                                                            size_t hOffset, const void* src,
                                                            size_t count, hipMemcpyKind kind) {
     return hipCUDAErrorTohipError(
@@ -1586,12 +2335,12 @@ __HIP_DEPRECATED inline static hipError_t hipMemcpyFromArray(void* dst, hipArray
                                                       kind));
 }
 
-inline static hipError_t hipMemcpyAtoH(void* dst, hipArray* srcArray, size_t srcOffset,
+inline static hipError_t hipMemcpyAtoH(void* dst, hipArray_t srcArray, size_t srcOffset,
                                        size_t count) {
     return hipCUResultTohipError(cuMemcpyAtoH(dst, (CUarray)srcArray, srcOffset, count));
 }
 
-inline static hipError_t hipMemcpyHtoA(hipArray* dstArray, size_t dstOffset, const void* srcHost,
+inline static hipError_t hipMemcpyHtoA(hipArray_t dstArray, size_t dstOffset, const void* srcHost,
                                        size_t count) {
     return hipCUResultTohipError(cuMemcpyHtoA((CUarray)dstArray, dstOffset, srcHost, count));
 }
@@ -1622,6 +2371,24 @@ inline static const char* hipGetErrorString(hipError_t error) {
 
 inline static const char* hipGetErrorName(hipError_t error) {
     return cudaGetErrorName(hipErrorToCudaError(error));
+}
+
+inline static hipError_t hipDrvGetErrorString(hipError_t error, const char** errorString) {
+    CUresult err = hipErrorToCUResult(error);
+    if( err == CUDA_ERROR_UNKNOWN ) {
+       return hipCUResultTohipError(cuGetErrorString((CUresult)error, errorString));
+    } else {
+       return hipCUResultTohipError(cuGetErrorString(err, errorString));
+    }
+}
+
+inline static hipError_t hipDrvGetErrorName(hipError_t error, const char** errorString) {
+    CUresult err = hipErrorToCUResult(error);
+    if( err == CUDA_ERROR_UNKNOWN ) {
+       return hipCUResultTohipError(cuGetErrorName((CUresult)error, errorString));
+    } else {
+       return hipCUResultTohipError(cuGetErrorName(err, errorString));
+    }
 }
 
 inline static hipError_t hipGetDeviceCount(int* count) {
@@ -1706,87 +2473,143 @@ inline static hipError_t hipMemset3DAsync(hipPitchedPtr pitchedDevPtr, int  valu
 }
 
 inline static hipError_t hipGetDeviceProperties(hipDeviceProp_t* p_prop, int device) {
-
     if (p_prop == NULL) {
-      return hipErrorInvalidValue;
+       return hipErrorInvalidValue;
     }
 
     struct cudaDeviceProp cdprop;
-    cudaError_t cerror;
-    cerror = cudaGetDeviceProperties(&cdprop, device);
+    hipError_t error = hipCUDAErrorTohipError(cudaGetDeviceProperties(&cdprop, device));
+
+    if (error != hipSuccess) {
+       return error;
+    }
 
     strncpy(p_prop->name, cdprop.name, 256);
+    strncpy(p_prop->uuid.bytes, cdprop.uuid.bytes, 16);
+    strncpy(p_prop->luid, cdprop.luid, 8);
+    p_prop->luidDeviceNodeMask = cdprop.luidDeviceNodeMask;
     p_prop->totalGlobalMem = cdprop.totalGlobalMem;
     p_prop->sharedMemPerBlock = cdprop.sharedMemPerBlock;
     p_prop->regsPerBlock = cdprop.regsPerBlock;
-    p_prop->warpSize = cdprop.warpSize;
+    p_prop->memPitch = cdprop.memPitch;
     p_prop->maxThreadsPerBlock = cdprop.maxThreadsPerBlock;
-    for (int i = 0; i < 3; i++) {
-        p_prop->maxThreadsDim[i] = cdprop.maxThreadsDim[i];
-        p_prop->maxGridSize[i] = cdprop.maxGridSize[i];
-    }
+    p_prop->maxThreadsDim[0] = cdprop.maxThreadsDim[0];
+    p_prop->maxThreadsDim[1] = cdprop.maxThreadsDim[1];
+    p_prop->maxThreadsDim[2] = cdprop.maxThreadsDim[2];
+    p_prop->maxGridSize[0] = cdprop.maxGridSize[0];
+    p_prop->maxGridSize[1] = cdprop.maxGridSize[1];
+    p_prop->maxGridSize[2] = cdprop.maxGridSize[2];
     p_prop->clockRate = cdprop.clockRate;
-    p_prop->memoryClockRate = cdprop.memoryClockRate;
-    p_prop->memoryBusWidth = cdprop.memoryBusWidth;
     p_prop->totalConstMem = cdprop.totalConstMem;
     p_prop->major = cdprop.major;
     p_prop->minor = cdprop.minor;
+    p_prop->textureAlignment = cdprop.textureAlignment;
+    p_prop->texturePitchAlignment = cdprop.texturePitchAlignment;
+    p_prop->deviceOverlap = cdprop.deviceOverlap;
     p_prop->multiProcessorCount = cdprop.multiProcessorCount;
-    p_prop->l2CacheSize = cdprop.l2CacheSize;
-    p_prop->maxThreadsPerMultiProcessor = cdprop.maxThreadsPerMultiProcessor;
-    p_prop->computeMode = cdprop.computeMode;
-    p_prop->clockInstructionRate = cdprop.clockRate; // Same as clock-rate:
-
-    int ccVers = p_prop->major * 100 + p_prop->minor * 10;
-    p_prop->arch.hasGlobalInt32Atomics = (ccVers >= 110);
-    p_prop->arch.hasGlobalFloatAtomicExch = (ccVers >= 110);
-    p_prop->arch.hasSharedInt32Atomics = (ccVers >= 120);
-    p_prop->arch.hasSharedFloatAtomicExch = (ccVers >= 120);
-    p_prop->arch.hasFloatAtomicAdd = (ccVers >= 200);
-    p_prop->arch.hasGlobalInt64Atomics = (ccVers >= 120);
-    p_prop->arch.hasSharedInt64Atomics = (ccVers >= 110);
-    p_prop->arch.hasDoubles = (ccVers >= 130);
-    p_prop->arch.hasWarpVote = (ccVers >= 120);
-    p_prop->arch.hasWarpBallot = (ccVers >= 200);
-    p_prop->arch.hasWarpShuffle = (ccVers >= 300);
-    p_prop->arch.hasFunnelShift = (ccVers >= 350);
-    p_prop->arch.hasThreadFenceSystem = (ccVers >= 200);
-    p_prop->arch.hasSyncThreadsExt = (ccVers >= 200);
-    p_prop->arch.hasSurfaceFuncs = (ccVers >= 200);
-    p_prop->arch.has3dGrid = (ccVers >= 200);
-    p_prop->arch.hasDynamicParallelism = (ccVers >= 350);
-
-    p_prop->concurrentKernels = cdprop.concurrentKernels;
-    p_prop->pciDomainID = cdprop.pciDomainID;
-    p_prop->pciBusID = cdprop.pciBusID;
-    p_prop->pciDeviceID = cdprop.pciDeviceID;
-    p_prop->maxSharedMemoryPerMultiProcessor = cdprop.sharedMemPerMultiprocessor;
-    p_prop->isMultiGpuBoard = cdprop.isMultiGpuBoard;
-    p_prop->canMapHostMemory = cdprop.canMapHostMemory;
-    p_prop->gcnArch = 0; // Not a GCN arch
+    p_prop->kernelExecTimeoutEnabled = cdprop.kernelExecTimeoutEnabled;
     p_prop->integrated = cdprop.integrated;
-    p_prop->cooperativeLaunch = cdprop.cooperativeLaunch;
-    p_prop->cooperativeMultiDeviceLaunch = cdprop.cooperativeMultiDeviceLaunch;
-    p_prop->cooperativeMultiDeviceUnmatchedFunc = 0;
-    p_prop->cooperativeMultiDeviceUnmatchedGridDim = 0;
-    p_prop->cooperativeMultiDeviceUnmatchedBlockDim = 0;
-    p_prop->cooperativeMultiDeviceUnmatchedSharedMem = 0;
-
-    p_prop->maxTexture1D    = cdprop.maxTexture1D;
+    p_prop->canMapHostMemory = cdprop.canMapHostMemory;
+    p_prop->computeMode = cdprop.computeMode;
+    p_prop->maxTexture1D = cdprop.maxTexture1D;
+    p_prop->maxTexture1DMipmap = cdprop.maxTexture1DMipmap;
+    p_prop->maxTexture1DLinear = cdprop.maxTexture1DLinear;
     p_prop->maxTexture2D[0] = cdprop.maxTexture2D[0];
     p_prop->maxTexture2D[1] = cdprop.maxTexture2D[1];
+    p_prop->maxTexture2DMipmap[0] = cdprop.maxTexture2DMipmap[0];
+    p_prop->maxTexture2DMipmap[1] = cdprop.maxTexture2DMipmap[1];
+    p_prop->maxTexture2DLinear[0] = cdprop.maxTexture2DLinear[0];
+    p_prop->maxTexture2DLinear[1] = cdprop.maxTexture2DLinear[1];
+    p_prop->maxTexture2DLinear[2] = cdprop.maxTexture2DLinear[2];
+    p_prop->maxTexture2DGather[0] = cdprop.maxTexture2DGather[0];
+    p_prop->maxTexture2DGather[1] = cdprop.maxTexture2DGather[1];
     p_prop->maxTexture3D[0] = cdprop.maxTexture3D[0];
     p_prop->maxTexture3D[1] = cdprop.maxTexture3D[1];
     p_prop->maxTexture3D[2] = cdprop.maxTexture3D[2];
+    p_prop->maxTexture3DAlt[0] = cdprop.maxTexture3DAlt[0];
+    p_prop->maxTexture3DAlt[1] = cdprop.maxTexture3DAlt[1];
+    p_prop->maxTexture3DAlt[2] = cdprop.maxTexture3DAlt[2];
+    p_prop->maxTextureCubemap = cdprop.maxTextureCubemap;
+    p_prop->maxTexture1DLayered[0] = cdprop.maxTexture1DLayered[0];
+    p_prop->maxTexture1DLayered[1] = cdprop.maxTexture1DLayered[1];
+    p_prop->maxTexture2DLayered[0] = cdprop.maxTexture2DLayered[0];
+    p_prop->maxTexture2DLayered[1] = cdprop.maxTexture2DLayered[1];
+    p_prop->maxTexture2DLayered[2] = cdprop.maxTexture2DLayered[2];
+    p_prop->maxTextureCubemapLayered[0] = cdprop.maxTextureCubemapLayered[0];
+    p_prop->maxTextureCubemapLayered[1] = cdprop.maxTextureCubemapLayered[1];
+    p_prop->maxSurface1D = cdprop.maxSurface1D;
+    p_prop->maxSurface2D[0] = cdprop.maxSurface2D[0];
+    p_prop->maxSurface2D[1] = cdprop.maxSurface2D[1];
+    p_prop->maxSurface3D[0] = cdprop.maxSurface3D[0];
+    p_prop->maxSurface3D[1] = cdprop.maxSurface3D[1];
+    p_prop->maxSurface3D[2] = cdprop.maxSurface3D[2];
+    p_prop->maxSurface1DLayered[0] = cdprop.maxSurface1DLayered[0];
+    p_prop->maxSurface1DLayered[1] = cdprop.maxSurface1DLayered[1];
+    p_prop->maxSurface2DLayered[0] = cdprop.maxSurface2DLayered[0];
+    p_prop->maxSurface2DLayered[1] = cdprop.maxSurface2DLayered[1];
+    p_prop->maxSurface2DLayered[2] = cdprop.maxSurface2DLayered[2];
+    p_prop->maxSurfaceCubemap = cdprop.maxSurfaceCubemap;
+    p_prop->maxSurfaceCubemapLayered[0] = cdprop.maxSurfaceCubemapLayered[0];
+    p_prop->maxSurfaceCubemapLayered[1] = cdprop.maxSurfaceCubemapLayered[1];
+    p_prop->surfaceAlignment = cdprop.surfaceAlignment;
+    p_prop->concurrentKernels = cdprop.concurrentKernels;
+    p_prop->ECCEnabled = cdprop.ECCEnabled;
+    p_prop->pciBusID = cdprop.pciBusID;
+    p_prop->pciDeviceID = cdprop.pciDeviceID;
+    p_prop->pciDomainID = cdprop.pciDomainID;
+    p_prop->tccDriver = cdprop.tccDriver;
+    p_prop->asyncEngineCount = cdprop.asyncEngineCount;
+    p_prop->unifiedAddressing = cdprop.unifiedAddressing;
+    p_prop->memoryClockRate = cdprop.memoryClockRate;
+    p_prop->memoryBusWidth = cdprop.memoryBusWidth;
+    p_prop->l2CacheSize = cdprop.l2CacheSize;
+    p_prop->maxThreadsPerMultiProcessor = cdprop.maxThreadsPerMultiProcessor;
+    p_prop->streamPrioritiesSupported = cdprop.streamPrioritiesSupported;
+    p_prop->globalL1CacheSupported = cdprop.globalL1CacheSupported;
+    p_prop->localL1CacheSupported = cdprop.localL1CacheSupported;
+    p_prop->sharedMemPerMultiprocessor = cdprop.sharedMemPerMultiprocessor;
+    p_prop->regsPerMultiprocessor = cdprop.regsPerMultiprocessor;
+    p_prop->managedMemory = cdprop.managedMemory;
+    p_prop->isMultiGpuBoard = cdprop.isMultiGpuBoard;
+    p_prop->multiGpuBoardGroupID = cdprop.multiGpuBoardGroupID;
+    p_prop->hostNativeAtomicSupported = cdprop.hostNativeAtomicSupported;
+    p_prop->singleToDoublePrecisionPerfRatio = cdprop.singleToDoublePrecisionPerfRatio;
+    p_prop->pageableMemoryAccess = cdprop.pageableMemoryAccess;
+    p_prop->concurrentManagedAccess = cdprop.concurrentManagedAccess;
+    p_prop->computePreemptionSupported = cdprop.computePreemptionSupported;
+    p_prop->canUseHostPointerForRegisteredMem = cdprop.canUseHostPointerForRegisteredMem;
+    p_prop->cooperativeLaunch = cdprop.cooperativeLaunch;
+    p_prop->cooperativeMultiDeviceLaunch = cdprop.cooperativeMultiDeviceLaunch;
+    p_prop->sharedMemPerBlockOptin = cdprop.sharedMemPerBlockOptin;
+    p_prop->pageableMemoryAccessUsesHostPageTables = cdprop.pageableMemoryAccessUsesHostPageTables;
+    p_prop->directManagedMemAccessFromHost = cdprop.directManagedMemAccessFromHost;
 
-    p_prop->memPitch                 = cdprop.memPitch;
-    p_prop->textureAlignment         = cdprop.textureAlignment;
-    p_prop->texturePitchAlignment    = cdprop.texturePitchAlignment;
-    p_prop->kernelExecTimeoutEnabled = cdprop.kernelExecTimeoutEnabled;
-    p_prop->ECCEnabled               = cdprop.ECCEnabled;
-    p_prop->tccDriver                = cdprop.tccDriver;
 
-    return hipCUDAErrorTohipError(cerror);
+#if CUDA_VERSION >= 11010
+    p_prop->accessPolicyMaxWindowSize = cdprop.accessPolicyMaxWindowSize;
+    p_prop->maxBlocksPerMultiProcessor = cdprop.maxBlocksPerMultiProcessor;
+    p_prop->persistingL2CacheMaxSize = cdprop.persistingL2CacheMaxSize;
+    p_prop->reservedSharedMemPerBlock = cdprop.reservedSharedMemPerBlock;
+    p_prop->warpSize = cdprop.warpSize;
+#endif
+
+#if CUDA_VERSION >= 12000
+    p_prop->clusterLaunch = cdprop.clusterLaunch;
+    p_prop->deferredMappingHipArraySupported = cdprop.deferredMappingCudaArraySupported;
+    p_prop->gpuDirectRDMAFlushWritesOptions = cdprop.gpuDirectRDMAFlushWritesOptions;
+    p_prop->gpuDirectRDMASupported = cdprop.gpuDirectRDMASupported;
+    p_prop->gpuDirectRDMAWritesOrdering = cdprop.gpuDirectRDMAWritesOrdering;
+    p_prop->hostRegisterReadOnlySupported = cdprop.hostRegisterReadOnlySupported;
+    p_prop->hostRegisterSupported = cdprop.hostRegisterSupported;
+    p_prop->ipcEventSupported = cdprop.ipcEventSupported;
+    p_prop->memoryPoolSupportedHandleTypes = cdprop.memoryPoolSupportedHandleTypes;
+    p_prop->memoryPoolsSupported = cdprop.memoryPoolsSupported;
+    p_prop->sparseHipArraySupported = cdprop.sparseCudaArraySupported;
+    p_prop->timelineSemaphoreInteropSupported = cdprop.timelineSemaphoreInteropSupported;
+    p_prop->unifiedFunctionPointers = cdprop.unifiedFunctionPointers;
+#endif
+
+    return error;
 }
 
 inline static hipError_t hipDeviceGetAttribute(int* pi, hipDeviceAttribute_t attr, int device) {
@@ -1914,6 +2737,9 @@ inline static hipError_t hipDeviceGetAttribute(int* pi, hipDeviceAttribute_t att
         case hipDeviceAttributeCooperativeMultiDeviceLaunch:
             cdattr = cudaDevAttrCooperativeMultiDeviceLaunch;
             break;
+        case hipDeviceAttributeHostRegisterSupported:
+            cdattr = cudaDevAttrHostRegisterSupported;
+            break;
         case hipDeviceAttributeConcurrentManagedAccess:
             cdattr = cudaDevAttrConcurrentManagedAccess;
             break;
@@ -1929,6 +2755,33 @@ inline static hipError_t hipDeviceGetAttribute(int* pi, hipDeviceAttribute_t att
         case hipDeviceAttributeDirectManagedMemAccessFromHost:
             cdattr = cudaDevAttrDirectManagedMemAccessFromHost;
             break;
+        case hipDeviceAttributeGlobalL1CacheSupported:
+            cdattr = cudaDevAttrGlobalL1CacheSupported;
+            break;
+        case hipDeviceAttributeMaxBlocksPerMultiProcessor:
+            cdattr = cudaDevAttrMaxBlocksPerMultiprocessor;
+            break;
+        case hipDeviceAttributeMultiGpuBoardGroupID:
+            cdattr = cudaDevAttrMultiGpuBoardGroupID;
+            break;
+        case hipDeviceAttributeReservedSharedMemPerBlock:
+            cdattr = cudaDevAttrReservedSharedMemoryPerBlock;
+            break;
+        case hipDeviceAttributeSingleToDoublePrecisionPerfRatio:
+            cdattr = cudaDevAttrSingleToDoublePrecisionPerfRatio;
+            break;
+        case hipDeviceAttributeStreamPrioritiesSupported:
+            cdattr = cudaDevAttrStreamPrioritiesSupported;
+            break;
+        case hipDeviceAttributeSurfaceAlignment:
+            cdattr = cudaDevAttrSurfaceAlignment;
+            break;
+        case hipDeviceAttributeTccDriver:
+            cdattr = cudaDevAttrTccDriver;
+            break;
+        case hipDeviceAttributeUnifiedAddressing:
+            cdattr = cudaDevAttrUnifiedAddressing;
+            break;
 #if CUDA_VERSION >= CUDA_11020
         case hipDeviceAttributeMemoryPoolsSupported:
             cdattr = cudaDevAttrMemoryPoolsSupported;
@@ -1938,6 +2791,60 @@ inline static hipError_t hipDeviceGetAttribute(int* pi, hipDeviceAttribute_t att
             return hipCUResultTohipError(cuDeviceGetAttribute(pi,
                                                               CU_DEVICE_ATTRIBUTE_VIRTUAL_MEMORY_MANAGEMENT_SUPPORTED,
                                                               device));
+        case hipDeviceAttributeAccessPolicyMaxWindowSize:
+            cdattr = cudaDevAttrMaxAccessPolicyWindowSize;
+            break;
+        case hipDeviceAttributeAsyncEngineCount:
+            cdattr = cudaDevAttrAsyncEngineCount;
+            break;
+        case hipDeviceAttributeCanUseHostPointerForRegisteredMem:
+            cdattr = cudaDevAttrCanUseHostPointerForRegisteredMem;
+            break;
+        case hipDeviceAttributeCanUseStreamWaitValue:
+            cdattr = cudaDevAttrReserved92;
+            break;
+        case hipDeviceAttributeComputePreemptionSupported:
+            cdattr = cudaDevAttrComputePreemptionSupported;
+            break;
+        case hipDeviceAttributeHostNativeAtomicSupported:
+            cdattr = cudaDevAttrHostNativeAtomicSupported;
+            break;
+        case hipDeviceAttributeDeviceOverlap:
+            cdattr = cudaDevAttrGpuOverlap;
+            break;
+        case hipDeviceAttributeLocalL1CacheSupported:
+            cdattr = cudaDevAttrLocalL1CacheSupported;
+            break;
+        case hipDeviceAttributeMaxSurface1D:
+            cdattr = cudaDevAttrMaxSurface1DWidth;
+            break;
+        case hipDeviceAttributeMaxTexture1DLinear:
+            cdattr = cudaDevAttrMaxTexture1DLinearWidth;
+            break;
+        case hipDeviceAttributeMaxTexture1DMipmap:
+            cdattr = cudaDevAttrMaxTexture1DMipmappedWidth;
+            break;
+        case hipDeviceAttributeMaxTextureCubemap:
+            cdattr = cudaDevAttrMaxTextureCubemapWidth;
+            break;
+        case hipDeviceAttributePciDomainID:
+            cdattr = cudaDevAttrPciDomainId;
+            break;
+        case hipDeviceAttributePersistingL2CacheMaxSize:
+            cdattr = cudaDevAttrMaxPersistingL2CacheSize;
+            break;
+        case hipDeviceAttributeMaxRegistersPerMultiprocessor:
+            cdattr = cudaDevAttrMaxRegistersPerMultiprocessor;
+            break;
+        case hipDeviceAttributeSharedMemPerBlockOptin:
+            cdattr = cudaDevAttrMaxSharedMemoryPerBlockOptin;
+            break;
+        case hipDeviceAttributeSharedMemPerMultiprocessor:
+            cdattr = cudaDevAttrMaxSharedMemoryPerMultiprocessor;
+            break;
+        case hipDeviceAttributeMemoryPoolSupportedHandleTypes:
+            cdattr = cudaDevAttrMemoryPoolSupportedHandleTypes;
+            break;
         default:
             return hipCUDAErrorTohipError(cudaErrorInvalidValue);
     }
@@ -1948,7 +2855,7 @@ inline static hipError_t hipDeviceGetAttribute(int* pi, hipDeviceAttribute_t att
 inline static CUmemAllocationProp hipMemAllocationPropToCUmemAllocationProp(const hipMemAllocationProp* prop) {
     CUmemAllocationProp cuProp;
     cuProp.type = (CUmemAllocationType)prop->type;
-    cuProp.requestedHandleTypes = (CUmemAllocationHandleType)prop->requestedHandleTypes;
+    cuProp.requestedHandleTypes = (CUmemAllocationHandleType)prop->requestedHandleType;
     cuProp.location.type = (CUmemLocationType)prop->location.type;
     cuProp.location.id = prop->location.id;
     cuProp.win32HandleMetaData = prop->win32HandleMetaData;
@@ -1960,6 +2867,22 @@ inline static CUmemAllocationProp hipMemAllocationPropToCUmemAllocationProp(cons
     cuProp.allocFlags.reserved[2] = prop->allocFlags.reserved[2];
     cuProp.allocFlags.reserved[3] = prop->allocFlags.reserved[3];
     return cuProp;
+}
+inline static hipMemAllocationProp CUmemAllocationPropToHipMemAllocationProp(const CUmemAllocationProp* prop) {
+  hipMemAllocationProp hipProp;
+  hipProp.type = (hipMemAllocationType)prop->type;
+  hipProp.requestedHandleType = (hipMemAllocationHandleType)prop->requestedHandleTypes;
+  hipProp.location.type = (hipMemLocationType)prop->location.type;
+  hipProp.location.id = prop->location.id;
+  hipProp.win32HandleMetaData = prop->win32HandleMetaData;
+  hipProp.allocFlags.compressionType = prop->allocFlags.compressionType;
+  hipProp.allocFlags.gpuDirectRDMACapable = prop->allocFlags.gpuDirectRDMACapable;
+  hipProp.allocFlags.usage = prop->allocFlags.usage;
+  hipProp.allocFlags.reserved[0] = prop->allocFlags.reserved[0];
+  hipProp.allocFlags.reserved[1] = prop->allocFlags.reserved[1];
+  hipProp.allocFlags.reserved[2] = prop->allocFlags.reserved[2];
+  hipProp.allocFlags.reserved[3] = prop->allocFlags.reserved[3];
+  return hipProp;
 }
 inline static CUmemLocation hipMemLocationToCUmemLocation(const hipMemLocation* loc) {
     CUmemLocation cuLoc;
@@ -2014,8 +2937,10 @@ inline static hipError_t hipMemGetAccess(unsigned long long* flags,
 }
 inline static hipError_t hipMemGetAllocationPropertiesFromHandle(hipMemAllocationProp* prop,
                                                                  hipMemGenericAllocationHandle_t handle) {
-    CUmemAllocationProp cuProp = hipMemAllocationPropToCUmemAllocationProp(prop);
-    return hipCUResultTohipError(cuMemGetAllocationPropertiesFromHandle(&cuProp, handle));
+    CUmemAllocationProp cuProp;
+    auto err = cuMemGetAllocationPropertiesFromHandle(&cuProp, handle);
+    *prop = CUmemAllocationPropToHipMemAllocationProp(&cuProp);
+    return hipCUResultTohipError(err);
 }
 inline static hipError_t hipMemImportFromShareableHandle(hipMemGenericAllocationHandle_t* handle,
                                                          void* osHandle,
@@ -2064,7 +2989,7 @@ inline static hipError_t hipOccupancyMaxActiveBlocksPerMultiprocessorWithFlags(i
                                                       blockSize, dynamicSMemSize, flags));
 }
 
-inline static hipError_t hipModuleOccupancyMaxActiveBlocksPerMultiprocessor(int* numBlocks, 
+inline static hipError_t hipModuleOccupancyMaxActiveBlocksPerMultiprocessor(int* numBlocks,
                                                                  hipFunction_t f,
                                                                  int  blockSize,
                                                                  size_t dynamicSMemSize ){
@@ -2108,13 +3033,13 @@ inline static hipError_t hipPointerGetAttributes(hipPointerAttribute_t* attribut
 #endif
         switch (memType) {
             case cudaMemoryTypeDevice:
-                attributes->memoryType = hipMemoryTypeDevice;
+                attributes->type = hipMemoryTypeDevice;
                 break;
             case cudaMemoryTypeHost:
-                attributes->memoryType = hipMemoryTypeHost;
+                attributes->type = hipMemoryTypeHost;
                 break;
             case cudaMemoryTypeManaged:
-                attributes->memoryType = hipMemoryTypeManaged;
+                attributes->type = hipMemoryTypeManaged;
                 break;
             default:
                 return hipErrorInvalidValue;
@@ -2130,13 +3055,28 @@ inline static hipError_t hipPointerGetAttributes(hipPointerAttribute_t* attribut
 
 inline static hipError_t hipPointerGetAttribute(void* data, hipPointer_attribute attribute,
                                                 hipDeviceptr_t ptr) {
-    return hipCUResultTohipError(cuPointerGetAttribute(data, attribute, ptr));
+    hipError_t err = hipCUResultTohipError(cuPointerGetAttribute(data, attribute, ptr));
+    if (err == hipSuccess &&
+        attribute == HIP_POINTER_ATTRIBUTE_MEMORY_TYPE &&
+        data != NULL) {
+        *(uint32_t*) data = getHipMemoryType(*(CUmemorytype*) data);
+    }
+    return err;
 }
 
 inline static hipError_t hipDrvPointerGetAttributes(unsigned int numAttributes,
                                                     hipPointer_attribute* attributes,
                                                     void** data, hipDeviceptr_t ptr) {
-    return hipCUResultTohipError(cuPointerGetAttributes(numAttributes, attributes, data, ptr));
+    hipError_t err = hipCUResultTohipError(cuPointerGetAttributes(numAttributes, attributes, data, ptr));
+    if (err == hipSuccess && attributes != NULL) {
+        for(int i = 0; i < numAttributes; i++) {
+          if(attributes[i] == HIP_POINTER_ATTRIBUTE_MEMORY_TYPE) {
+            *((uint32_t**) data)[i] = getHipMemoryType(*((CUmemorytype**) data)[i]);
+            break;
+          }
+        }
+    }
+    return err;
 }
 
 inline static hipError_t hipMemGetInfo(size_t* free, size_t* total) {
@@ -2149,6 +3089,11 @@ inline static hipError_t hipEventCreate(hipEvent_t* event) {
 
 inline static hipError_t hipEventRecord(hipEvent_t event, hipStream_t stream __dparm(NULL)) {
     return hipCUDAErrorTohipError(cudaEventRecord(event, stream));
+}
+
+inline static hipError_t hipEventRecordWithFlags(hipEvent_t event, hipStream_t stream __dparm(0),
+                                                 unsigned int flags __dparm(0)) {
+    return hipCUDAErrorTohipError(cudaEventRecordWithFlags(event, stream, flags));
 }
 
 inline static hipError_t hipEventSynchronize(hipEvent_t event) {
@@ -2208,6 +3153,20 @@ inline static hipError_t hipStreamAddCallback(hipStream_t stream, hipStreamCallb
                                               void* userData, unsigned int flags) {
     return hipCUDAErrorTohipError(
         cudaStreamAddCallback(stream, (cudaStreamCallback_t)callback, userData, flags));
+}
+
+inline static hipError_t hipStreamGetDevice(hipStream_t stream, hipDevice_t* device) {
+    hipCtx_t context;
+    auto err = hipCUResultTohipError(cuStreamGetCtx(stream, &context));
+    if (err != hipSuccess) return err;
+
+    err = hipCUResultTohipError(cuCtxPushCurrent(context));
+    if (err != hipSuccess) return err;
+
+    err = hipCUResultTohipError(cuCtxGetDevice(device));
+    if (err != hipSuccess) return err;
+
+    return hipCUResultTohipError(cuCtxPopCurrent(&context));
 }
 
 inline static hipError_t hipDriverGetVersion(int* driverVersion) {
@@ -2414,6 +3373,34 @@ inline static hipError_t hipDeviceTotalMem(size_t* bytes, hipDevice_t device) {
     return hipCUResultTohipError(cuDeviceTotalMem(bytes, device));
 }
 
+inline static hipError_t hipLinkAddData(hipLinkState_t state, hipJitInputType type, void* data,
+                                        size_t size, const char* name, unsigned int numOptions,
+                                        hipJitOption* options, void** optionValues) {
+    return hipCUResultTohipError(
+            cuLinkAddData(state, type, data, size, name, numOptions, options, optionValues));
+}
+
+inline static hipError_t hipLinkAddFile(hipLinkState_t state, hipJitInputType type,
+                                        const char* path, unsigned int numOptions,
+                                        hipJitOption* options, void** optionValues) {
+    return hipCUResultTohipError(
+            cuLinkAddFile(state, type, path, numOptions, options, optionValues));
+}
+
+inline static hipError_t hipLinkComplete(hipLinkState_t state, void** hipBinOut, size_t* sizeOut) {
+    return hipCUResultTohipError(cuLinkComplete(state, hipBinOut, sizeOut));
+}
+
+inline static hipError_t hipLinkCreate(unsigned int numOptions, hipJitOption* options,
+                                       void** optionValues, hipLinkState_t* stateOut) {
+    return hipCUResultTohipError(cuLinkCreate(numOptions, options, optionValues, stateOut));
+}
+
+inline static hipError_t hipLinkDestroy(hipLinkState_t state) {
+    return hipCUResultTohipError(cuLinkDestroy(state));
+}
+
+
 inline static hipError_t hipModuleLoad(hipModule_t* module, const char* fname) {
     return hipCUResultTohipError(cuModuleLoad(module, fname));
 }
@@ -2447,7 +3434,13 @@ inline static hipError_t hipModuleGetGlobal(hipDeviceptr_t* dptr, size_t* bytes,
 inline static hipError_t hipModuleLoadData(hipModule_t* module, const void* image) {
     return hipCUResultTohipError(cuModuleLoadData(module, image));
 }
-
+#if CUDA_VERSION >= CUDA_12000
+inline static hipError_t hipGetProcAddress(const char* symbol, void** pfn, int version,
+                                           uint64_t flags, hipDriverProcAddressQueryResult* symbolStatus) {
+    return hipCUResultTohipError(cuGetProcAddress(symbol, pfn, version, flags,
+                                                  (CUdriverProcAddressQueryResult*)symbolStatus));
+}
+#endif
 inline static hipError_t hipModuleLoadDataEx(hipModule_t* module, const void* image,
                                              unsigned int numOptions, hipJitOption* options,
                                              void** optionValues) {
@@ -2477,6 +3470,7 @@ inline static hipError_t hipFuncSetCacheConfig(const void* func, hipFuncCache_t 
     return hipCUDAErrorTohipError(cudaFuncSetCacheConfig(func, cacheConfig));
 }
 
+#if CUDA_VERSION < CUDA_12000
 __HIP_DEPRECATED inline static hipError_t hipBindTexture(size_t* offset,
                                                          struct textureReference* tex,
                                                          const void* devPtr,
@@ -2490,10 +3484,32 @@ __HIP_DEPRECATED inline static hipError_t hipBindTexture2D(
     const hipChannelFormatDesc* desc, size_t width, size_t height, size_t pitch) {
     return hipCUDAErrorTohipError(cudaBindTexture2D(offset, tex, devPtr, desc, width, height, pitch));
 }
+#endif // CUDA_VERSION < CUDA_12000
+
 
 inline static hipChannelFormatDesc hipCreateChannelDesc(int x, int y, int z, int w,
                                                         hipChannelFormatKind f) {
     return cudaCreateChannelDesc(x, y, z, w, hipChannelFormatKindToCudaChannelFormatKind(f));
+}
+
+inline static hipChannelFormatDesc hipCreateChannelDescHalf() {
+    int e = (int)sizeof(unsigned short) * 8;
+    return cudaCreateChannelDesc(e, 0, 0, 0, cudaChannelFormatKindFloat);
+}
+
+inline static hipChannelFormatDesc hipCreateChannelDescHalf1() {
+    int e = (int)sizeof(unsigned short) * 8;
+    return cudaCreateChannelDesc(e, 0, 0, 0, cudaChannelFormatKindFloat);
+}
+
+inline static hipChannelFormatDesc hipCreateChannelDescHalf2() {
+    int e = (int)sizeof(unsigned short) * 8;
+    return cudaCreateChannelDesc(e, e, 0, 0, cudaChannelFormatKindFloat);
+}
+
+inline static hipChannelFormatDesc hipCreateChannelDescHalf4() {
+    int e = (int)sizeof(unsigned short) * 8;
+    return cudaCreateChannelDesc(e, e, e, e, cudaChannelFormatKindFloat);
 }
 
 inline static hipError_t hipCreateTextureObject(hipTextureObject_t* pTexObject,
@@ -2522,10 +3538,23 @@ inline static hipError_t hipGetTextureObjectResourceDesc(hipResourceDesc* pResDe
     return hipCUDAErrorTohipError(cudaGetTextureObjectResourceDesc( pResDesc, textureObject));
 }
 
+#if CUDA_VERSION < CUDA_12000
+__HIP_DEPRECATED inline static hipError_t hipGetTextureReference(const struct textureReference** texref,
+                                                                 const void* symbol) {
+    return hipCUDAErrorTohipError(cudaGetTextureReference(texref, symbol));
+}
+
 __HIP_DEPRECATED inline static hipError_t hipGetTextureAlignmentOffset(
     size_t* offset, const struct textureReference* texref) {
     return hipCUDAErrorTohipError(cudaGetTextureAlignmentOffset(offset,texref));
 }
+#endif
+
+#if CUDA_VERSION >= CUDA_11010
+inline static hipError_t hipGetFuncBySymbol(hipFunction_t* functionPtr, const void* symbolPtr) {
+    return hipCUDAErrorTohipError(cudaGetFuncBySymbol(functionPtr, symbolPtr));
+}
+#endif
 
 inline static hipError_t hipGetChannelDesc(hipChannelFormatDesc* desc, hipArray_const_t array)
 {
@@ -2539,9 +3568,88 @@ inline static hipError_t hipLaunchCooperativeKernel(const void* f, dim3 gridDim,
             cudaLaunchCooperativeKernel(f, gridDim, blockDim, kernelParams, sharedMemBytes, stream));
 }
 
+inline static hipError_t hipModuleLaunchCooperativeKernel(hipFunction_t f, unsigned int gridDimX,
+                                            unsigned int gridDimY, unsigned int gridDimZ,
+                                            unsigned int blockDimX, unsigned int blockDimY,
+                                            unsigned int blockDimZ, unsigned int sharedMemBytes,
+                                            hipStream_t stream, void** kernelParams) {
+    return hipCUResultTohipError(cuLaunchCooperativeKernel(f, gridDimX, gridDimY, gridDimZ,
+                                                           blockDimX, blockDimY, blockDimZ,
+                                                           sharedMemBytes, stream,kernelParams));
+}
+
 inline static hipError_t hipLaunchCooperativeKernelMultiDevice(hipLaunchParams* launchParamsList,
                                                  int  numDevices, unsigned int  flags) {
     return hipCUDAErrorTohipError(cudaLaunchCooperativeKernelMultiDevice(launchParamsList, numDevices, flags));
+}
+
+inline static hipError_t hipModuleLaunchCooperativeKernelMultiDevice(
+                                                       hipFunctionLaunchParams* launchParamsList,
+                                                       unsigned int  numDevices,
+                                                       unsigned int  flags) {
+    return hipCUResultTohipError(cuLaunchCooperativeKernelMultiDevice(launchParamsList,
+                                                                      numDevices, flags));
+}
+
+inline static hipError_t hipImportExternalSemaphore(hipExternalSemaphore_t* extSem_out,
+                                      const hipExternalSemaphoreHandleDesc* semHandleDesc) {
+  return hipCUDAErrorTohipError(cudaImportExternalSemaphore(extSem_out,(const struct cudaExternalSemaphoreHandleDesc*)semHandleDesc));
+}
+
+inline static hipError_t hipSignalExternalSemaphoresAsync(const hipExternalSemaphore_t* extSemArray,
+                                            const hipExternalSemaphoreSignalParams* paramsArray,
+                                            unsigned int numExtSems, hipStream_t stream) {
+  return hipCUDAErrorTohipError(cudaSignalExternalSemaphoresAsync(extSemArray, (const struct cudaExternalSemaphoreSignalParams*)paramsArray, numExtSems, stream));
+}
+inline static hipError_t hipWaitExternalSemaphoresAsync(const hipExternalSemaphore_t* extSemArray,
+                                              const hipExternalSemaphoreWaitParams* paramsArray,
+                                              unsigned int numExtSems, hipStream_t stream) {
+  return hipCUDAErrorTohipError(cudaWaitExternalSemaphoresAsync(extSemArray, (const struct cudaExternalSemaphoreWaitParams*)paramsArray, numExtSems, stream));
+}
+
+inline static hipError_t hipDestroyExternalSemaphore(hipExternalSemaphore_t extSem) {
+  return hipCUDAErrorTohipError(cudaDestroyExternalSemaphore(extSem));
+}
+
+inline static hipError_t hipImportExternalMemory(hipExternalMemory_t* extMem_out, const hipExternalMemoryHandleDesc* memHandleDesc) {
+  return hipCUDAErrorTohipError(cudaImportExternalMemory(extMem_out, (const struct cudaExternalMemoryHandleDesc*)memHandleDesc));
+}
+
+inline static hipError_t hipExternalMemoryGetMappedBuffer(void **devPtr, hipExternalMemory_t extMem, const hipExternalMemoryBufferDesc *bufferDesc) {
+  return hipCUDAErrorTohipError(cudaExternalMemoryGetMappedBuffer(devPtr, extMem, (const struct cudaExternalMemoryBufferDesc*)bufferDesc));
+}
+
+inline static hipError_t hipExternalMemoryGetMappedMipmappedArray(
+    hipMipmappedArray_t* mipmap, hipExternalMemory_t extMem,
+    const hipExternalMemoryMipmappedArrayDesc* mipmapDesc) {
+  return hipCUDAErrorTohipError(cudaExternalMemoryGetMappedMipmappedArray(
+      (cudaMipmappedArray_t*)mipmap, (cudaExternalMemory_t)extMem,
+      (const struct cudaExternalMemoryMipmappedArrayDesc*)mipmapDesc));
+}
+
+inline static hipError_t hipDestroyExternalMemory(hipExternalMemory_t extMem) {
+  return hipCUDAErrorTohipError(cudaDestroyExternalMemory(extMem));
+}
+
+inline static hipError_t hipGraphicsMapResources(int count, hipGraphicsResource_t* resources, hipStream_t stream  __dparm(0)) {
+  return hipCUDAErrorTohipError(cudaGraphicsMapResources(count, resources, stream));
+}
+
+inline static hipError_t hipGraphicsSubResourceGetMappedArray(hipArray_t* array, hipGraphicsResource_t resource, unsigned int arrayIndex,
+                                                              unsigned int mipLevel) {
+  return hipCUDAErrorTohipError(cudaGraphicsSubResourceGetMappedArray(array, resource, arrayIndex, mipLevel));
+}
+
+inline static hipError_t hipGraphicsResourceGetMappedPointer(void** devPtr, size_t* size, hipGraphicsResource_t resource) {
+  return hipCUDAErrorTohipError(cudaGraphicsResourceGetMappedPointer(devPtr, size, resource));
+}
+
+inline static hipError_t hipGraphicsUnmapResources(int count, hipGraphicsResource_t* resources, hipStream_t stream  __dparm(0)) {
+  return hipCUDAErrorTohipError(cudaGraphicsUnmapResources(count, resources, stream));
+}
+
+inline static hipError_t hipGraphicsUnregisterResource(hipGraphicsResource_t resource) {
+  return hipCUDAErrorTohipError(cudaGraphicsUnregisterResource(resource));
 }
 
 #if CUDA_VERSION >= CUDA_11020
@@ -2661,6 +3769,17 @@ inline static hipError_t hipOccupancyMaxPotentialBlockSize(int* minGridSize, int
                                                            dynamicSMemSize, blockSizeLimit));
 }
 
+template <typename UnaryFunction, class T>
+inline static hipError_t hipOccupancyMaxPotentialBlockSizeVariableSMemWithFlags(int* min_grid_size,
+                                                                                int* block_size,
+                                                                                T func,
+                                                                                UnaryFunction block_size_to_dynamic_smem_size,
+                                                                                int block_size_limit = 0,
+                                                                                unsigned int flags = 0) {
+    return hipCUDAErrorTohipError(cudaOccupancyMaxPotentialBlockSizeVariableSMemWithFlags(min_grid_size, block_size, func,
+                                                    block_size_to_dynamic_smem_size, block_size_limit,flags));
+}
+
 template <class T>
 inline static hipError_t hipOccupancyMaxPotentialBlockSizeWithFlags(int* minGridSize, int* blockSize, T func,
                                                            size_t dynamicSMemSize = 0,
@@ -2676,6 +3795,7 @@ inline static hipError_t hipOccupancyMaxActiveBlocksPerMultiprocessorWithFlags( 
                                                                  blockSize, dynamicSMemSize, flags));
 }
 
+#if CUDA_VERSION < CUDA_12000
 template <class T, int dim, enum cudaTextureReadMode readMode>
 inline static hipError_t hipBindTexture(size_t* offset, const struct texture<T, dim, readMode>& tex,
                                         const void* devPtr, size_t size = UINT_MAX) {
@@ -2718,6 +3838,7 @@ __HIP_DEPRECATED inline static hipError_t hipBindTextureToArray(
     struct texture<T, dim, readMode>& tex, hipArray_const_t array) {
     return hipCUDAErrorTohipError(cudaBindTextureToArray(tex, array));
 }
+#endif   // CUDA_VERSION < CUDA_12000
 
 template <class T>
 inline static hipChannelFormatDesc hipCreateChannelDesc() {
@@ -2735,7 +3856,7 @@ inline static hipError_t hipTexObjectCreate(hipTextureObject_t* pTexObject,
                                             const HIP_RESOURCE_DESC* pResDesc,
                                             const HIP_TEXTURE_DESC* pTexDesc,
                                             const HIP_RESOURCE_VIEW_DESC* pResViewDesc) {
-    return hipCUResultTohipError(cuTexObjectCreate((CUtexObject*)pTexObject, pResDesc, pTexDesc, pResViewDesc));
+    return hipCUResultTohipError(cuTexObjectCreate((CUtexObject*)pTexObject,(CUDA_RESOURCE_DESC*)pResDesc, pTexDesc, pResViewDesc));
 }
 
 inline static hipError_t hipTexObjectDestroy(hipTextureObject_t texObject) {
@@ -2743,7 +3864,7 @@ inline static hipError_t hipTexObjectDestroy(hipTextureObject_t texObject) {
 }
 
 inline static hipError_t hipTexObjectGetResourceDesc(HIP_RESOURCE_DESC* pResDesc, hipTextureObject_t texObject) {
-    return hipCUResultTohipError(cuTexObjectGetResourceDesc(pResDesc, (CUtexObject)texObject));
+    return hipCUResultTohipError(cuTexObjectGetResourceDesc((CUDA_RESOURCE_DESC*)pResDesc, (CUtexObject)texObject));
 }
 
 inline static hipError_t hipTexObjectGetResourceViewDesc(HIP_RESOURCE_VIEW_DESC* pResViewDesc, hipTextureObject_t texObject) {
@@ -2754,12 +3875,32 @@ inline static hipError_t hipTexObjectGetTextureDesc(HIP_TEXTURE_DESC* pTexDesc, 
     return hipCUResultTohipError(cuTexObjectGetTextureDesc(pTexDesc, (CUtexObject)texObject));
 }
 
-__HIP_DEPRECATED inline static hipError_t hipTexRefSetAddressMode(hipTexRef hTexRef, int dim, hipAddress_mode am){
+__HIP_DEPRECATED inline static hipError_t hipTexRefGetArray(hipArray_t* pArray, hipTexRef texRef) {
+    return hipCUResultTohipError(cuTexRefGetArray((CUarray*)pArray, texRef));
+}
+
+__HIP_DEPRECATED inline static hipError_t hipTexRefGetAddressMode(HIPaddress_mode *pam, hipTexRef hTexRef, int dim){
+    return hipCUResultTohipError(cuTexRefGetAddressMode(pam, hTexRef, dim));
+}
+
+__HIP_DEPRECATED inline static hipError_t hipTexRefSetAddressMode(hipTexRef hTexRef, int dim, HIPaddress_mode am){
     return hipCUResultTohipError(cuTexRefSetAddressMode(hTexRef,dim,am));
 }
 
 __HIP_DEPRECATED inline static hipError_t hipTexRefSetFilterMode(hipTexRef hTexRef, hipFilter_mode fm){
     return hipCUResultTohipError(cuTexRefSetFilterMode(hTexRef,fm));
+}
+
+__HIP_DEPRECATED inline static hipError_t hipTexRefGetBorderColor(float* pBorderColor, hipTexRef hTexRef){
+    return hipCUResultTohipError(cuTexRefGetBorderColor(pBorderColor, hTexRef));
+}
+
+__HIP_DEPRECATED inline static hipError_t hipTexRefSetBorderColor(hipTexRef hTexRef, float* pBorderColor){
+    return hipCUResultTohipError(cuTexRefSetBorderColor(hTexRef, pBorderColor));
+}
+
+inline static hipError_t hipTexRefGetAddress(hipDeviceptr_t* dev_ptr, hipTexRef texRef) {
+    return hipCUResultTohipError(cuTexRefGetAddress(dev_ptr, texRef));
 }
 
 inline static hipError_t hipTexRefSetAddress(size_t *ByteOffset, hipTexRef hTexRef, hipDeviceptr_t dptr, size_t bytes){
@@ -2770,35 +3911,82 @@ inline static hipError_t hipTexRefSetAddress2D(hipTexRef hTexRef, const CUDA_ARR
     return hipCUResultTohipError(cuTexRefSetAddress2D(hTexRef,desc,dptr,Pitch));
 }
 
+__HIP_DEPRECATED inline static hipError_t hipTexRefGetFormat(hipArray_Format *fmt, int *NumPackedComponents, hipTexRef hTexRef){
+    return hipCUResultTohipError(cuTexRefGetFormat(fmt, NumPackedComponents, hTexRef));
+}
+
 __HIP_DEPRECATED inline static hipError_t hipTexRefSetFormat(hipTexRef hTexRef, hipArray_Format fmt, int NumPackedComponents){
     return hipCUResultTohipError(cuTexRefSetFormat(hTexRef,fmt,NumPackedComponents));
+}
+
+__HIP_DEPRECATED inline static hipError_t hipTexRefGetFlags(unsigned int *pFlags, hipTexRef hTexRef){
+    return hipCUResultTohipError(cuTexRefGetFlags(pFlags, hTexRef));
 }
 
 __HIP_DEPRECATED inline static hipError_t hipTexRefSetFlags(hipTexRef hTexRef, unsigned int Flags){
     return hipCUResultTohipError(cuTexRefSetFlags(hTexRef,Flags));
 }
 
-__HIP_DEPRECATED inline static hipError_t hipTexRefSetArray(hipTexRef hTexRef, hiparray hArray, unsigned int Flags){
-    return hipCUResultTohipError(cuTexRefSetArray(hTexRef,hArray,Flags));
+__HIP_DEPRECATED inline static hipError_t hipTexRefSetArray(hipTexRef hTexRef, hipArray_t hArray, unsigned int Flags){
+    return hipCUResultTohipError(cuTexRefSetArray(hTexRef,(CUarray)hArray,Flags));
 }
 
-inline static hipError_t hipArrayCreate(hiparray* pHandle, const HIP_ARRAY_DESCRIPTOR* pAllocateArray){
-    return hipCUResultTohipError(cuArrayCreate(pHandle, pAllocateArray));
+__HIP_DEPRECATED inline static hipError_t hipTexRefGetMaxAnisotropy(int* pmaxAniso, hipTexRef hTexRef) {
+    return hipCUResultTohipError(cuTexRefGetMaxAnisotropy(pmaxAniso, hTexRef));
 }
 
-inline static hipError_t hipArrayDestroy(hiparray hArray){
-    return hipCUResultTohipError(cuArrayDestroy(hArray));
+__HIP_DEPRECATED inline static hipError_t hipTexRefSetMaxAnisotropy(hipTexRef hTexRef, unsigned int maxAniso) {
+    return hipCUResultTohipError(cuTexRefSetMaxAnisotropy(hTexRef, maxAniso));
 }
 
-inline static hipError_t hipArray3DCreate(hiparray* pHandle,
+inline static hipError_t hipArrayCreate(hipArray_t* pHandle, const HIP_ARRAY_DESCRIPTOR* pAllocateArray){
+    return hipCUResultTohipError(cuArrayCreate((CUarray*)pHandle, pAllocateArray));
+}
+
+inline static hipError_t hipArrayDestroy(hipArray_t hArray){
+    return hipCUResultTohipError(cuArrayDestroy((CUarray)hArray));
+}
+
+inline static hipError_t hipArray3DCreate(hipArray_t* pHandle,
                                           const HIP_ARRAY3D_DESCRIPTOR* pAllocateArray){
-    return hipCUResultTohipError(cuArray3DCreate(pHandle, pAllocateArray));
+    return hipCUResultTohipError(cuArray3DCreate((CUarray*)pHandle, pAllocateArray));
+}
+
+inline static hipError_t hipArrayGetInfo(hipChannelFormatDesc* desc, hipExtent* extent,
+                                          unsigned int* flags, hipArray_t array) {
+    return hipCUDAErrorTohipError(cudaArrayGetInfo(desc, extent, flags, array));
+}
+
+inline static hipError_t hipArrayGetDescriptor(HIP_ARRAY_DESCRIPTOR* pArrayDescriptor,
+                                               hipArray_t array) {
+    return hipCUResultTohipError(cuArrayGetDescriptor(pArrayDescriptor, (CUarray)array));
+}
+
+inline static hipError_t hipArray3DGetDescriptor(HIP_ARRAY3D_DESCRIPTOR* pArrayDescriptor,
+                                                 hipArray_t array) {
+    return hipCUResultTohipError(cuArray3DGetDescriptor(pArrayDescriptor, (CUarray)array));
 }
 
 inline static hipError_t hipStreamBeginCapture(hipStream_t stream, hipStreamCaptureMode mode) {
     return hipCUDAErrorTohipError(cudaStreamBeginCapture(stream, mode));
 }
+#if CUDA_VERSION >= CUDA_12030
+inline static hipError_t hipStreamBeginCaptureToGraph(hipStream_t stream, hipGraph_t graph,
+                                        const hipGraphNode_t *dependencies,
+                                        const hipGraphEdgeData *dependencyData,
+                                        size_t numDependencies, hipStreamCaptureMode mode) {
+    return hipCUDAErrorTohipError(cudaStreamBeginCaptureToGraph(
+        stream, graph, dependencies, dependencyData, numDependencies, mode));
+}
 
+inline static hipError_t hipGraphNodeGetDependentNodes_v2(hipGraphNode_t node,
+                                                          hipGraphNode_t* pDependentNodes,
+                                                          hipGraphEdgeData* edgeData,
+                                                          size_t* pNumDependentNodes) {
+    return hipCUDAErrorTohipError(
+        cudaGraphNodeGetDependentNodes_v2(node, pDependentNodes, edgeData, pNumDependentNodes));
+}
+#endif
 inline static hipError_t hipStreamEndCapture(hipStream_t stream, hipGraph_t* pGraph) {
     return hipCUDAErrorTohipError(cudaStreamEndCapture(stream, pGraph));
 }
@@ -2822,10 +4010,47 @@ inline static hipError_t hipGraphInstantiate(hipGraphExec_t* pGraphExec, hipGrap
         cudaGraphInstantiate(pGraphExec, graph, pErrorNode, pLogBuffer, bufferSize));
 }
 
+#if CUDA_VERSION >= CUDA_12000
+inline static hipError_t hipGraphInstantiateWithParams(hipGraphExec_t* pGraphExec, hipGraph_t graph,
+                                                       hipGraphInstantiateParams *instantiateParams)
+                                                       {
+    return hipCUDAErrorTohipError(cudaGraphInstantiateWithParams(pGraphExec, graph,
+                                                                 instantiateParams));
+}
+
+inline static hipError_t hipGraphExecGetFlags(hipGraphExec_t graphExec, unsigned long long* flags) {
+    return hipCUDAErrorTohipError(cudaGraphExecGetFlags(graphExec, flags));
+}
+#endif
+
 #if CUDA_VERSION >= CUDA_11040
 inline static hipError_t hipGraphInstantiateWithFlags(hipGraphExec_t* pGraphExec, hipGraph_t graph,
                                                       unsigned long long flags) {
     return hipCUDAErrorTohipError(cudaGraphInstantiateWithFlags(pGraphExec, graph, flags));
+}
+
+inline hipError_t hipGraphAddMemAllocNode(hipGraphNode_t* pGraphNode, hipGraph_t graph,
+                                          const hipGraphNode_t* pDependencies,
+                                          size_t numDependencies,
+                                          hipMemAllocNodeParams* pNodeParams) {
+    return hipCUDAErrorTohipError(cudaGraphAddMemAllocNode(
+        pGraphNode, graph, pDependencies, numDependencies, pNodeParams));
+}
+
+inline hipError_t hipGraphMemAllocNodeGetParams(hipGraphNode_t node,
+                                                hipMemAllocNodeParams* pNodeParams) {
+    return hipCUDAErrorTohipError(cudaGraphMemAllocNodeGetParams(node, pNodeParams));
+}
+
+inline hipError_t hipGraphAddMemFreeNode(hipGraphNode_t* pGraphNode, hipGraph_t graph,
+                                         const hipGraphNode_t* pDependencies,
+                                         size_t numDependencies, void* dev_ptr) {
+    return hipCUDAErrorTohipError(cudaGraphAddMemFreeNode(
+        pGraphNode, graph, pDependencies, numDependencies, dev_ptr));
+}
+
+inline hipError_t hipGraphMemFreeNodeGetParams(hipGraphNode_t node, void* dev_ptr) {
+    return hipCUDAErrorTohipError(cudaGraphMemFreeNodeGetParams(node, dev_ptr));
 }
 #endif
 inline static hipError_t hipGraphLaunch(hipGraphExec_t graphExec, hipStream_t stream) {
@@ -2981,6 +4206,67 @@ inline static hipError_t hipStreamWaitValue64(hipStream_t stream, void* ptr, int
                                                      static_cast<cuuint64_t>(value), flags));
 }
 
+inline static hipError_t hipStreamBatchMemOp(hipStream_t stream, unsigned int count,
+                                             hipStreamBatchMemOpParams* paramArray,
+                                             unsigned int flags) {
+    CUstreamBatchMemOpParams* cuParamArray = new CUstreamBatchMemOpParams[count];
+    hipBatchMemOpParamsTocudaBatchMemOpParams(cuParamArray, paramArray, count);
+    return hipCUResultTohipError(cuStreamBatchMemOp(stream, count, cuParamArray, flags));
+}
+
+inline static hipError_t hipGraphAddBatchMemOpNode(hipGraphNode_t* phGraphNode, hipGraph_t hGraph,
+                                                   const hipGraphNode_t* dependencies,
+                                                   size_t numDependencies,
+                                                   const hipBatchMemOpNodeParams* nodeParams) {
+    CUDA_BATCH_MEM_OP_NODE_PARAMS cuBatchMemOpNodeParams;
+    CUstreamBatchMemOpParams* cuParamArray = new CUstreamBatchMemOpParams[nodeParams->count];
+    hipBatchMemOpParamsTocudaBatchMemOpParams(
+        cuParamArray, nodeParams->paramArray, nodeParams->count);
+    cuBatchMemOpNodeParams.ctx = (CUcontext)nodeParams->ctx;
+    cuBatchMemOpNodeParams.count = nodeParams->count;
+    cuBatchMemOpNodeParams.paramArray = cuParamArray;
+    cuBatchMemOpNodeParams.flags = nodeParams->flags;
+    return hipCUResultTohipError(cuGraphAddBatchMemOpNode(phGraphNode, hGraph, dependencies,
+                                                          numDependencies,
+                                                          &cuBatchMemOpNodeParams));
+    delete[] cuParamArray;
+}
+
+inline static hipError_t hipGraphBatchMemOpNodeGetParams(hipGraphNode_t hNode,
+                                                         hipBatchMemOpNodeParams* nodeParams_out) {
+    return hipCUResultTohipError(cuGraphBatchMemOpNodeGetParams(
+        hNode, (CUDA_BATCH_MEM_OP_NODE_PARAMS *)nodeParams_out));
+}
+
+inline static hipError_t hipGraphBatchMemOpNodeSetParams(hipGraphNode_t hNode,
+                                                         hipBatchMemOpNodeParams* nodeParams) {
+    CUstreamBatchMemOpParams* cuParamArray = new CUstreamBatchMemOpParams[nodeParams->count];
+    hipBatchMemOpParamsTocudaBatchMemOpParams(
+        cuParamArray, nodeParams->paramArray, nodeParams->count);
+    CUDA_BATCH_MEM_OP_NODE_PARAMS cuBatchMemOpNodeParams;
+    cuBatchMemOpNodeParams.ctx = (CUcontext)nodeParams->ctx;
+    cuBatchMemOpNodeParams.count = nodeParams->count;
+    cuBatchMemOpNodeParams.paramArray = cuParamArray;
+    cuBatchMemOpNodeParams.flags = nodeParams->flags;
+    return hipCUResultTohipError(cuGraphBatchMemOpNodeSetParams(hNode, &cuBatchMemOpNodeParams));
+    delete[] cuParamArray;
+}
+
+inline static hipError_t hipGraphExecBatchMemOpNodeSetParams(
+    hipGraphExec_t hGraphExec, hipGraphNode_t hNode, const hipBatchMemOpNodeParams* nodeParams) {
+    CUstreamBatchMemOpParams* cuParamArray = new CUstreamBatchMemOpParams[nodeParams->count];
+    hipBatchMemOpParamsTocudaBatchMemOpParams(
+        cuParamArray, nodeParams->paramArray, nodeParams->count);
+    CUDA_BATCH_MEM_OP_NODE_PARAMS cuBatchMemOpNodeParams;
+    cuBatchMemOpNodeParams.ctx = (CUcontext)nodeParams->ctx;
+    cuBatchMemOpNodeParams.count = nodeParams->count;
+    cuBatchMemOpNodeParams.paramArray = cuParamArray;
+    cuBatchMemOpNodeParams.flags = nodeParams->flags;
+    return hipCUResultTohipError(cuGraphExecBatchMemOpNodeSetParams(hGraphExec, hNode,
+                                                                    &cuBatchMemOpNodeParams));
+    delete[] cuParamArray;
+}
+
 inline static hipError_t hipGraphRemoveDependencies(hipGraph_t graph, const hipGraphNode_t* from,
                                                     const hipGraphNode_t* to,
                                                     size_t numDependencies) {
@@ -3050,13 +4336,15 @@ inline static hipError_t hipStreamGetCaptureInfo(hipStream_t stream,
     return hipCUDAErrorTohipError(cudaStreamGetCaptureInfo(stream, pCaptureStatus, pId));
 }
 
-#if CUDA_VERSION >= CUDA_11030
+#if CUDA_VERSION >= CUDA_11030 || defined(__CUDA_API_VERSION_INTERNAL)
 inline static hipError_t hipStreamGetCaptureInfo_v2(
     hipStream_t stream, hipStreamCaptureStatus* captureStatus_out,
     unsigned long long* id_out __dparm(0), hipGraph_t* graph_out __dparm(0),
     const hipGraphNode_t** dependencies_out __dparm(0), size_t* numDependencies_out __dparm(0)) {
-    return hipCUDAErrorTohipError(cudaStreamGetCaptureInfo_v2(
-        stream, captureStatus_out, id_out, graph_out, dependencies_out, numDependencies_out));
+    return hipCUResultTohipError(cuStreamGetCaptureInfo_v2(
+        stream, reinterpret_cast<CUstreamCaptureStatus *>(captureStatus_out),
+        reinterpret_cast<cuuint64_t *>(id_out), graph_out,
+        dependencies_out, numDependencies_out));
 }
 #endif
 
@@ -3210,6 +4498,74 @@ inline static hipError_t hipGraphHostNodeGetParams(hipGraphNode_t node,
     return hipCUDAErrorTohipError(cudaGraphHostNodeGetParams(node, pNodeParams));
 }
 
+inline static hipError_t hipGraphExecExternalSemaphoresSignalNodeSetParams(
+    hipGraphExec_t hGraphExec, hipGraphNode_t hNode,
+    const hipExternalSemaphoreSignalNodeParams* nodeParams) {
+    return hipCUDAErrorTohipError(
+        cudaGraphExecExternalSemaphoresSignalNodeSetParams(hGraphExec, hNode, nodeParams));
+}
+
+inline static hipError_t hipGraphExecExternalSemaphoresWaitNodeSetParams(
+    hipGraphExec_t hGraphExec, hipGraphNode_t hNode,
+    const hipExternalSemaphoreWaitNodeParams* nodeParams) {
+    return hipCUDAErrorTohipError(
+        cudaGraphExecExternalSemaphoresWaitNodeSetParams(hGraphExec, hNode, nodeParams));
+}
+
+inline static hipError_t hipGraphAddExternalSemaphoresSignalNode(
+    hipGraphNode_t* pGraphNode, hipGraph_t graph, const hipGraphNode_t* pDependencies,
+    size_t numDependencies, const hipExternalSemaphoreSignalNodeParams* nodeParams) {
+    return hipCUDAErrorTohipError(cudaGraphAddExternalSemaphoresSignalNode(
+        pGraphNode, graph, pDependencies, numDependencies, nodeParams));
+}
+
+inline static hipError_t hipGraphAddExternalSemaphoresWaitNode(
+    hipGraphNode_t* pGraphNode, hipGraph_t graph, const hipGraphNode_t* pDependencies,
+    size_t numDependencies, const hipExternalSemaphoreWaitNodeParams* nodeParams) {
+    return hipCUDAErrorTohipError(cudaGraphAddExternalSemaphoresWaitNode(
+        pGraphNode, graph, pDependencies, numDependencies, nodeParams));
+}
+
+inline static hipError_t hipGraphExternalSemaphoresSignalNodeSetParams(
+    hipGraphNode_t hNode, const hipExternalSemaphoreSignalNodeParams* nodeParams) {
+    return hipCUDAErrorTohipError(
+        cudaGraphExternalSemaphoresSignalNodeSetParams(hNode, nodeParams));
+}
+
+inline static hipError_t hipGraphExternalSemaphoresWaitNodeGetParams(
+    hipGraphNode_t hNode, hipExternalSemaphoreWaitNodeParams* paramsOut) {
+    return hipCUDAErrorTohipError(cudaGraphExternalSemaphoresWaitNodeGetParams(hNode, paramsOut));
+}
+
+inline static hipError_t hipGraphExternalSemaphoresWaitNodeSetParams(
+    hipGraphNode_t hNode, const hipExternalSemaphoreWaitNodeParams* nodeParams) {
+    return hipCUDAErrorTohipError(cudaGraphExternalSemaphoresWaitNodeSetParams(hNode, nodeParams));
+}
+
+inline static hipError_t hipGraphExternalSemaphoresSignalNodeGetParams(
+    hipGraphNode_t hNode, hipExternalSemaphoreSignalNodeParams* paramsOut) {
+    return hipCUDAErrorTohipError(cudaGraphExternalSemaphoresSignalNodeGetParams(hNode, paramsOut));
+}
+
+#if CUDA_VERSION >= CUDA_12020
+inline static hipError_t hipGraphAddNode(hipGraphNode_t* pGraphNode, hipGraph_t graph,
+                                         const hipGraphNode_t* pDependencies,
+                                         size_t numDependencies, hipGraphNodeParams* nodeParams) {
+    return hipCUDAErrorTohipError(
+        cudaGraphAddNode(pGraphNode, graph, pDependencies, numDependencies, nodeParams));
+}
+
+inline static hipError_t hipGraphExecNodeSetParams(hipGraphExec_t graphExec, hipGraphNode_t node,
+                                                   hipGraphNodeParams* nodeParams) {
+    return hipCUDAErrorTohipError(cudaGraphExecNodeSetParams(graphExec, node, nodeParams));
+}
+
+inline static hipError_t hipGraphNodeSetParams(hipGraphNode_t node,
+                                               hipGraphNodeParams* nodeParams) {
+    return hipCUDAErrorTohipError(cudaGraphNodeSetParams(node, nodeParams));
+}
+#endif
+
 #if CUDA_VERSION >= CUDA_11010
 inline static hipError_t hipGraphMemcpyNodeSetParams1D(hipGraphNode_t node, void* dst,
                                                        const void* src, size_t count,
@@ -3232,12 +4588,24 @@ inline static hipError_t hipDeviceGetGraphMemAttribute(int device, hipGraphMemAt
     return hipCUDAErrorTohipError(cudaDeviceGetGraphMemAttribute(device, attr, value));
 }
 
+inline static hipError_t hipDeviceGetTexture1DLinearMaxWidth(size_t* maxWidthInElements,
+                                                             const hipChannelFormatDesc* fmtDesc,
+                                                             int device) {
+    return hipCUDAErrorTohipError(cudaDeviceGetTexture1DLinearMaxWidth(maxWidthInElements,
+                                                                       fmtDesc,
+                                                                       device));
+}
+
 inline static hipError_t hipDeviceSetGraphMemAttribute(int device, hipGraphMemAttributeType attr, void* value) {
     return hipCUDAErrorTohipError(cudaDeviceSetGraphMemAttribute(device, attr, value));
 }
 
 inline static hipError_t hipDeviceGraphMemTrim(int device) {
     return hipCUDAErrorTohipError(cudaDeviceGraphMemTrim(device));
+}
+
+inline static hipError_t hipLaunchHostFunc(hipStream_t stream, hipHostFn_t fn, void* userData) {
+    return hipCUDAErrorTohipError(cudaLaunchHostFunc(stream, fn, userData));
 }
 
 inline static hipError_t hipUserObjectCreate(hipUserObject_t* object_out, void* ptr, hipHostFn_t destroy,
@@ -3268,7 +4636,148 @@ inline static hipError_t hipGraphHostNodeSetParams(hipGraphNode_t node,
                                                    const hipHostNodeParams* pNodeParams) {
     return hipCUDAErrorTohipError(cudaGraphHostNodeSetParams(node, pNodeParams));
 }
+#if CUDA_VERSION >= CUDA_11030
+inline static hipError_t hipGraphDebugDotPrint(hipGraph_t graph, const char* path,
+                                               unsigned int flags) {
+    return hipCUDAErrorTohipError(cudaGraphDebugDotPrint(graph, path, flags));
+}
+#endif
+#if CUDA_VERSION >= CUDA_11000
+inline static hipError_t hipGraphKernelNodeCopyAttributes(hipGraphNode_t hSrc,
+                                                          hipGraphNode_t hDst) {
+    return hipCUDAErrorTohipError(cudaGraphKernelNodeCopyAttributes(hSrc, hDst));
+}
+#endif
+#if CUDA_VERSION >= CUDA_11060
+inline static hipError_t hipGraphNodeSetEnabled(hipGraphExec_t hGraphExec, hipGraphNode_t hNode,
+                                                unsigned int isEnabled) {
+    return hipCUDAErrorTohipError(cudaGraphNodeSetEnabled(hGraphExec, hNode, isEnabled));
+}
 
+inline static hipError_t hipGraphNodeGetEnabled(hipGraphExec_t hGraphExec, hipGraphNode_t hNode,
+                                                unsigned int* isEnabled) {
+    return hipCUDAErrorTohipError(cudaGraphNodeGetEnabled(hGraphExec, hNode, isEnabled));
+}
+
+inline static hipError_t hipDrvGraphAddMemsetNode(hipGraphNode_t* phGraphNode, hipGraph_t hGraph,
+                                 const hipGraphNode_t* dependencies, size_t numDependencies,
+                                 const HIP_MEMSET_NODE_PARAMS* memsetParams, hipCtx_t ctx) {
+    return hipCUResultTohipError(cuGraphAddMemsetNode(phGraphNode, hGraph, dependencies, numDependencies,
+                                    memsetParams, ctx));
+}
+
+inline static hipError_t hipDrvGraphAddMemcpyNode(hipGraphNode_t* phGraphNode, hipGraph_t hGraph,
+                                    const hipGraphNode_t* dependencies, size_t numDependencies,
+                                    const HIP_MEMCPY3D* copyParams, hipCtx_t ctx) {
+    if(copyParams == NULL) {
+      return hipCUResultTohipError((cuGraphAddMemcpyNode(phGraphNode, hGraph, dependencies,
+                                    numDependencies, NULL, ctx)));
+    } else {
+      CUDA_MEMCPY3D cudaCopy = {0};
+      hipMemcpy3DTocudaMemcpy3D(&cudaCopy, copyParams);
+      return hipCUResultTohipError((cuGraphAddMemcpyNode(phGraphNode, hGraph, dependencies,
+                                    numDependencies, (const CUDA_MEMCPY3D*)&cudaCopy, ctx)));
+    }
+}
+
+#if CUDA_VERSION >= CUDA_10000
+inline static hipError_t hipDrvGraphMemcpyNodeGetParams(hipGraphNode_t hNode,
+                                                        HIP_MEMCPY3D* nodeParams) {
+  if (nodeParams == nullptr) {
+    return hipCUResultTohipError(cuGraphMemcpyNodeGetParams(hNode, nullptr));
+  } else {
+    CUDA_MEMCPY3D cudaCopy = {0};
+    hipError_t err =
+        hipCUResultTohipError(cuGraphMemcpyNodeGetParams(hNode, (CUDA_MEMCPY3D*)&cudaCopy));
+    cudaMemcpy3DToHipMemcpy3D(nodeParams, &cudaCopy);
+    return err;
+  }
+}
+
+inline static hipError_t hipDrvGraphMemcpyNodeSetParams(hipGraphNode_t hNode,
+                                                        HIP_MEMCPY3D* nodeParams) {
+  if (nodeParams == nullptr) {
+    return hipCUResultTohipError(cuGraphMemcpyNodeSetParams(hNode, nullptr));
+  } else {
+    CUDA_MEMCPY3D cudaCopy = {0};
+    hipMemcpy3DTocudaMemcpy3D(&cudaCopy, nodeParams);
+    return hipCUResultTohipError(cuGraphMemcpyNodeSetParams(hNode, (CUDA_MEMCPY3D*)&cudaCopy));
+  }
+}
+#endif
+
+#if CUDA_VERSION >= CUDA_10020
+inline static hipError_t hipDrvGraphExecMemcpyNodeSetParams(hipGraphExec_t hGraphExec,
+                                                            hipGraphNode_t hNode,
+                                                            const HIP_MEMCPY3D* copyParams,
+                                                            hipCtx_t ctx) {
+  if (copyParams == nullptr) {
+    return hipCUResultTohipError(cuGraphExecMemcpyNodeSetParams(hGraphExec, hNode, nullptr, ctx));
+  } else {
+    CUDA_MEMCPY3D cudaCopy = {0};
+    hipMemcpy3DTocudaMemcpy3D(&cudaCopy, copyParams);
+    return hipCUResultTohipError(
+        cuGraphExecMemcpyNodeSetParams(hGraphExec, hNode, (CUDA_MEMCPY3D*)&cudaCopy, ctx));
+  }
+}
+
+inline static hipError_t hipDrvGraphExecMemsetNodeSetParams(
+    hipGraphExec_t hGraphExec, hipGraphNode_t hNode, const HIP_MEMSET_NODE_PARAMS* memsetParams,
+    hipCtx_t ctx) {
+  return hipCUResultTohipError(
+      cuGraphExecMemsetNodeSetParams(hGraphExec, hNode, memsetParams, ctx));
+}
+#endif
+
+#if CUDA_VERSION >= CUDA_11040
+inline static hipError_t hipDrvGraphAddMemFreeNode(hipGraphNode_t* phGraphNode, hipGraph_t hGraph,
+                                                   const hipGraphNode_t* dependencies,
+                                                   size_t numDependencies, hipDeviceptr_t dptr) {
+  return hipCUResultTohipError(
+      cuGraphAddMemFreeNode(phGraphNode, hGraph, dependencies, numDependencies, dptr));
+}
+#endif
+
+#endif
+#if CUDA_VERSION >= CUDA_11010
+inline static hipError_t hipGraphUpload(hipGraphExec_t graphExec, hipStream_t stream) {
+    return hipCUDAErrorTohipError(cudaGraphUpload(graphExec, stream));
+}
+#endif
+inline static hipError_t hipMemcpyAtoD(hipDeviceptr_t dstDevice, hipArray_t srcArray,
+                                       size_t srcOffset, size_t ByteCount) {
+    return hipCUResultTohipError(cuMemcpyAtoD(dstDevice, (CUarray)srcArray, srcOffset, ByteCount));
+}
+inline static hipError_t hipMemcpyDtoA(hipArray_t dstArray, size_t dstOffset,
+                                       hipDeviceptr_t srcDevice, size_t ByteCount) {
+    return hipCUResultTohipError(cuMemcpyDtoA((CUarray)dstArray, dstOffset, srcDevice, ByteCount));
+}
+inline static hipError_t hipMemcpyAtoA(hipArray_t dstArray, size_t dstOffset, hipArray_t srcArray,
+                                       size_t srcOffset, size_t ByteCount) {
+    return hipCUResultTohipError(
+      cuMemcpyAtoA((CUarray)dstArray, dstOffset, (CUarray)srcArray, srcOffset, ByteCount));
+}
+inline static hipError_t hipMemcpyAtoHAsync(void* dstHost, hipArray_t srcArray, size_t srcOffset,
+                                            size_t ByteCount, hipStream_t stream) {
+    return hipCUResultTohipError(
+      cuMemcpyAtoHAsync(dstHost, (CUarray)srcArray, srcOffset, ByteCount, stream));
+}
+inline static hipError_t hipMemcpyHtoAAsync(hipArray_t dstArray, size_t dstOffset,
+                                            const void* srcHost, size_t ByteCount,
+                                            hipStream_t stream) {
+    return hipCUResultTohipError(
+      cuMemcpyHtoAAsync((CUarray)dstArray, dstOffset, srcHost, ByteCount, stream));
+}
+inline static hipError_t hipMemcpy2DArrayToArray(hipArray_t dst, size_t wOffsetDst,
+                                                 size_t hOffsetDst, hipArray_const_t src,
+                                                 size_t wOffsetSrc, size_t hOffsetSrc, size_t width,
+                                                 size_t height, hipMemcpyKind kind) {
+    return hipCUDAErrorTohipError(cudaMemcpy2DArrayToArray(
+      dst, wOffsetDst, hOffsetDst, src, wOffsetSrc, hOffsetSrc, width, height, kind));
+}
+inline static hipError_t hipSetValidDevices(int* device_arr, int len) {
+    return hipCUDAErrorTohipError(cudaSetValidDevices(device_arr, len));
+}
 #endif  //__CUDACC__
 
 #endif  // HIP_INCLUDE_HIP_NVIDIA_DETAIL_HIP_RUNTIME_API_H

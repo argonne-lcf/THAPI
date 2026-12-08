@@ -8,75 +8,88 @@ else
 endif
 
 HIP_HDR = \
-	$(srcdir)/include/hip/hip_runtime_api.h \
-	$(srcdir)/include/hip/hip_cooperative_groups.h \
-	$(srcdir)/include/hip/device_functions.h \
-	$(srcdir)/include/hip/driver_types.h \
-	$(srcdir)/include/hip/hip_math_constants.h \
-	$(srcdir)/include/hip/texture_types.h \
-	$(srcdir)/include/hip/math_functions.h \
-	$(srcdir)/include/hip/hip_vector_types.h \
-	$(srcdir)/include/hip/hip_fp16.h \
-	$(srcdir)/include/hip/hip_complex.h \
-	$(srcdir)/include/hip/hip_hcc.h \
-	$(srcdir)/include/hip/surface_types.h \
-	$(srcdir)/include/hip/library_types.h \
-	$(srcdir)/include/hip/hip_bfloat16.h \
-	$(srcdir)/include/hip/amd_detail/amd_warp_functions.h \
+	$(srcdir)/include/hip/amd_detail/amd_channel_descriptor.h \
+	$(srcdir)/include/hip/amd_detail/amd_device_functions.h \
+	$(srcdir)/include/hip/amd_detail/amd_hip_atomic.h \
+	$(srcdir)/include/hip/amd_detail/amd_hip_bf16.h \
+	$(srcdir)/include/hip/amd_detail/amd_hip_bfloat16.h \
+	$(srcdir)/include/hip/amd_detail/amd_hip_common.h \
+	$(srcdir)/include/hip/amd_detail/amd_hip_complex.h \
+	$(srcdir)/include/hip/amd_detail/amd_hip_cooperative_groups.h \
+	$(srcdir)/include/hip/amd_detail/amd_hip_fp16.h \
+	$(srcdir)/include/hip/amd_detail/amd_hip_fp8.h \
+	$(srcdir)/include/hip/amd_detail/amd_hip_gl_interop.h \
+	$(srcdir)/include/hip/amd_detail/amd_hip_math_constants.h \
+	$(srcdir)/include/hip/amd_detail/amd_hip_runtime.h \
+	$(srcdir)/include/hip/amd_detail/amd_hip_runtime_pt_api.h \
+	$(srcdir)/include/hip/amd_detail/amd_hip_unsafe_atomics.h \
 	$(srcdir)/include/hip/amd_detail/amd_hip_vector_types.h \
 	$(srcdir)/include/hip/amd_detail/amd_math_functions.h \
-	$(srcdir)/include/hip/amd_detail/amd_device_functions.h \
-	$(srcdir)/include/hip/amd_detail/hip_runtime_prof.h \
-	$(srcdir)/include/hip/amd_detail/concepts.hpp \
-	$(srcdir)/include/hip/amd_detail/amd_hip_math_constants.h \
-	$(srcdir)/include/hip/amd_detail/amd_hip_runtime_pt_api.h \
-	$(srcdir)/include/hip/amd_detail/grid_launch.hpp \
-	$(srcdir)/include/hip/amd_detail/texture_fetch_functions.h \
-	$(srcdir)/include/hip/amd_detail/llvm_intrinsics.h \
 	$(srcdir)/include/hip/amd_detail/amd_surface_functions.h \
-	$(srcdir)/include/hip/amd_detail/grid_launch_GGL.hpp \
-	$(srcdir)/include/hip/amd_detail/hip_ldg.h \
-	$(srcdir)/include/hip/amd_detail/host_defines.h \
-	$(srcdir)/include/hip/amd_detail/hip_cooperative_groups_helper.h \
-	$(srcdir)/include/hip/amd_detail/amd_hip_cooperative_groups.h \
-	$(srcdir)/include/hip/amd_detail/amd_hip_complex.h \
-	$(srcdir)/include/hip/amd_detail/texture_indirect_functions.h \
-	$(srcdir)/include/hip/amd_detail/math_fwd.h \
+	$(srcdir)/include/hip/amd_detail/amd_warp_functions.h \
+	$(srcdir)/include/hip/amd_detail/amd_warp_sync_functions.h \
+	$(srcdir)/include/hip/amd_detail/concepts.hpp \
 	$(srcdir)/include/hip/amd_detail/device_library_decls.h \
-	$(srcdir)/include/hip/amd_detail/grid_launch.h \
 	$(srcdir)/include/hip/amd_detail/functional_grid_launch.hpp \
-	$(srcdir)/include/hip/amd_detail/macro_based_grid_launch.hpp \
-	$(srcdir)/include/hip/amd_detail/hip_fp16_math_fwd.h \
+	$(srcdir)/include/hip/amd_detail/grid_launch.h \
+	$(srcdir)/include/hip/amd_detail/grid_launch.hpp \
+	$(srcdir)/include/hip/amd_detail/grid_launch_GGL.hpp \
 	$(srcdir)/include/hip/amd_detail/helpers.hpp \
-	$(srcdir)/include/hip/amd_detail/amd_hip_fp16.h \
-	$(srcdir)/include/hip/amd_detail/hsa_helpers.hpp \
+	$(srcdir)/include/hip/amd_detail/hip_api_trace.hpp \
+	$(srcdir)/include/hip/amd_detail/hip_assert.h \
+	$(srcdir)/include/hip/amd_detail/hip_cooperative_groups_helper.h \
 	$(srcdir)/include/hip/amd_detail/hip_fp16_gcc.h \
-	$(srcdir)/include/hip/amd_detail/amd_hip_atomic.h \
-	$(srcdir)/include/hip/amd_detail/amd_hip_unsafe_atomics.h \
-	$(srcdir)/include/hip/amd_detail/amd_hip_runtime.h \
+	$(srcdir)/include/hip/amd_detail/hip_fp16_math_fwd.h \
+	$(srcdir)/include/hip/amd_detail/hip_ldg.h \
 	$(srcdir)/include/hip/amd_detail/hip_prof_str.h \
-	$(srcdir)/include/hip/amd_detail/amd_hip_common.h \
-	$(srcdir)/include/hip/amd_detail/program_state.hpp \
-	$(srcdir)/include/hip/amd_detail/amd_channel_descriptor.h \
+	$(srcdir)/include/hip/amd_detail/hip_runtime_prof.h \
+	$(srcdir)/include/hip/amd_detail/host_defines.h \
+	$(srcdir)/include/hip/amd_detail/hsa_helpers.hpp \
+	$(srcdir)/include/hip/amd_detail/macro_based_grid_launch.hpp \
+	$(srcdir)/include/hip/amd_detail/math_fwd.h \
 	$(srcdir)/include/hip/amd_detail/ockl_image.h \
-	$(srcdir)/include/hip/nvidia_detail/nvidia_hiprtc.h \
-	$(srcdir)/include/hip/nvidia_detail/nvidia_hip_math_constants.h \
-	$(srcdir)/include/hip/nvidia_detail/nvidia_hip_atomics.h \
-	$(srcdir)/include/hip/nvidia_detail/nvidia_hip_runtime_api.h \
-	$(srcdir)/include/hip/nvidia_detail/nvidia_hip_cooperative_groups.h \
-	$(srcdir)/include/hip/nvidia_detail/nvidia_channel_descriptor.h \
-	$(srcdir)/include/hip/nvidia_detail/nvidia_hip_unsafe_atomics.h \
-	$(srcdir)/include/hip/nvidia_detail/nvidia_hip_complex.h \
-	$(srcdir)/include/hip/nvidia_detail/nvidia_hip_runtime.h \
-	$(srcdir)/include/hip/nvidia_detail/nvidia_hip_texture_types.h \
-	$(srcdir)/include/hip/hip_profile.h \
-	$(srcdir)/include/hip/hip_texture_types.h \
-	$(srcdir)/include/hip/hip_common.h \
-	$(srcdir)/include/hip/hip_runtime.h \
-	$(srcdir)/include/hip/hip_ext.h \
-	$(srcdir)/include/hip/hiprtc.h \
+	$(srcdir)/include/hip/amd_detail/program_state.hpp \
+	$(srcdir)/include/hip/amd_detail/texture_fetch_functions.h \
+	$(srcdir)/include/hip/amd_detail/texture_indirect_functions.h \
 	$(srcdir)/include/hip/channel_descriptor.h \
-	$(srcdir)/include/hip/hip_version.h
+	$(srcdir)/include/hip/device_functions.h \
+	$(srcdir)/include/hip/driver_types.h \
+	$(srcdir)/include/hip/hip_bf16.h \
+	$(srcdir)/include/hip/hip_bfloat16.h \
+	$(srcdir)/include/hip/hip_common.h \
+	$(srcdir)/include/hip/hip_complex.h \
+	$(srcdir)/include/hip/hip_cooperative_groups.h \
+	$(srcdir)/include/hip/hip_deprecated.h \
+	$(srcdir)/include/hip/hip_ext.h \
+	$(srcdir)/include/hip/hip_fp16.h \
+	$(srcdir)/include/hip/hip_fp8.h \
+	$(srcdir)/include/hip/hip_gl_interop.h \
+	$(srcdir)/include/hip/hip_hcc.h \
+	$(srcdir)/include/hip/hip_math_constants.h \
+	$(srcdir)/include/hip/hip_profile.h \
+	$(srcdir)/include/hip/hip_runtime.h \
+	$(srcdir)/include/hip/hip_runtime_api.h \
+	$(srcdir)/include/hip/hip_texture_types.h \
+	$(srcdir)/include/hip/hip_vector_types.h \
+	$(srcdir)/include/hip/hip_version.h \
+	$(srcdir)/include/hip/hiprtc.h \
+	$(srcdir)/include/hip/library_types.h \
+	$(srcdir)/include/hip/linker_types.h \
+	$(srcdir)/include/hip/math_functions.h \
+	$(srcdir)/include/hip/nvidia_detail/nvidia_channel_descriptor.h \
+	$(srcdir)/include/hip/nvidia_detail/nvidia_hip_atomics.h \
+	$(srcdir)/include/hip/nvidia_detail/nvidia_hip_bf16.h \
+	$(srcdir)/include/hip/nvidia_detail/nvidia_hip_complex.h \
+	$(srcdir)/include/hip/nvidia_detail/nvidia_hip_cooperative_groups.h \
+	$(srcdir)/include/hip/nvidia_detail/nvidia_hip_gl_interop.h \
+	$(srcdir)/include/hip/nvidia_detail/nvidia_hip_math_constants.h \
+	$(srcdir)/include/hip/nvidia_detail/nvidia_hip_runtime.h \
+	$(srcdir)/include/hip/nvidia_detail/nvidia_hip_runtime_api.h \
+	$(srcdir)/include/hip/nvidia_detail/nvidia_hip_texture_types.h \
+	$(srcdir)/include/hip/nvidia_detail/nvidia_hip_unsafe_atomics.h \
+	$(srcdir)/include/hip/nvidia_detail/nvidia_hiprtc.h \
+	$(srcdir)/include/hip/surface_types.h \
+	$(srcdir)/include/hip/texture_types.h
 
 MODIFIED_HIP_HDR = \
 	modified_include/hip/hip_runtime_api.h \
