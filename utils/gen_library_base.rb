@@ -124,8 +124,11 @@ end
 # emitted as an opaque pointer rather than a layout, so it is asked about
 # before the pointer case that would otherwise claim it.
 #
+# An integer or a float, also when spelled through another typedef
+# (opencl's `typedef cl_uint cl_device_info`), is a scalar.
+#
 # A kind this returns nil for is one no backend emits from the typedef itself:
-# an alias of another typedef, a bare function type, a void.
+# an alias of a layout or a handle, a bare function type, a void.
 def typedef_kind(api, t)
   return :object if api.object?(t.name)
 
@@ -134,7 +137,10 @@ def typedef_kind(api, t)
   when YAMLCAst::Struct then :struct
   when YAMLCAst::Union then :union
   when YAMLCAst::Pointer then t.type.type.is_a?(YAMLCAst::Function) ? :function_pointer : :pointer
-  when YAMLCAst::Int, YAMLCAst::Char then :integer
+  when YAMLCAst::Int, YAMLCAst::Char, YAMLCAst::Float then :scalar
+  when YAMLCAst::CustomType
+    classes = api.type_classes
+    :scalar if classes.integers.include?(t.type.name) || classes.floats.include?(t.type.name)
   end
 end
 
@@ -156,9 +162,9 @@ def print_typedefs(naming, api: naming.api, types: api.types,
                    union: ->(name, t) { print_union_with_namespace(naming, name, api.union(t.type)) },
                    function_pointer: ->(name, t) { print_function_pointer_type(naming, name, t.type.type) },
                    pointer: ->(name, _t) { print_pointer_type(name) },
-                   integer: ->(name, t) { print_int_type(name, t.type.name) })
+                   scalar: ->(name, t) { print_scalar_type(name, t.type.name) })
   printers = { enum: enum, object: object, struct: struct, union: union,
-               function_pointer: function_pointer, pointer: pointer, integer: integer }
+               function_pointer: function_pointer, pointer: pointer, scalar: scalar }
   types.each do |t|
     printer = printers[typedef_kind(api, t)]
     printer&.call(t.name, t)
@@ -451,10 +457,15 @@ def print_ffi_library_module(namespace)
   puts <<EOF
   module Library
     def #{namespace.downcase}bitmask(*args)
-      generic_enum(FFI::#{namespace}Bitmask, *args)
+      generic_enum(FFI::#{namespace}Bitmask, *typed(args))
     end
     def #{namespace.downcase}enum(*args)
-      generic_enum(FFI::#{namespace}Enum, *args)
+      generic_enum(FFI::#{namespace}Enum, *typed(args))
+    end
+    # An enum named after an integer typedef reads that integer.
+    def typed(args)
+      type = @ffi_typedefs&.[](args.first)
+      type.is_a?(FFI::Type::Builtin) ? [type, *args] : args
     end
   end
 EOF
@@ -534,10 +545,20 @@ def print_pointer_type(name)
 EOF
 end
 
-def print_int_type(name, t_name)
+def print_scalar_type(name, t_name)
   puts <<EOF
   typedef #{to_ffi_name(t_name)}, #{to_ffi_name(name)}
 EOF
+end
+
+# Every scalar typedef of the API, in the order the headers declare them, for
+# a backend that has to name them all before its enums and layouts: an enum
+# class then takes over the name of the integer it gives values to.
+# `skip` drops a name the backend declares some other way.
+def print_scalar_typedefs(api, skip: ->(_name) { false })
+  api.types.each do |t|
+    print_scalar_type(t.name, t.type.name) if typedef_kind(api, t) == :scalar && !skip.call(t.name)
+  end
 end
 
 def print_function_pointer_type(naming, name, func)

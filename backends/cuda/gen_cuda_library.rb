@@ -52,7 +52,7 @@ print_typedefs(
   enum: ->(name, t) { print_enum(NAMING, name, API.enum(t.type, opaque_ok: true) || t.type) },
   struct: ->(name, t) { print_struct_prepending_uuid(NAMING, name, API.struct(t.type)) },
   pointer: nil,
-  integer: nil
+  scalar: nil
 )
 
 puts <<~EOF

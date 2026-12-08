@@ -5,17 +5,8 @@ OPENCL_XML = yaml_load_file_cached('opencl_xml.yaml')
 
 # The headers #define the values of OpenCL's enums and flags, so no typedef
 # says it is one: the registry does, by grouping the constants each type takes.
-class OpenCLApi < ApiModel
-  def enum_names
-    OPENCL_XML['enums'].keys
-  end
-
-  def bitfield_names
-    OPENCL_XML['bitfields'].keys
-  end
-end
-
-API = OpenCLApi.load_file('opencl_api.yaml').register_ffi_types
+API = ApiModel.load_file('opencl_api.yaml', enum_names: OPENCL_XML['enums'].keys,
+                                            bitfield_names: OPENCL_XML['bitfields'].keys).register_ffi_types
 
 # What a call's return value is recorded as: the error code, or the object it
 # creates, named after its type.
@@ -30,7 +21,6 @@ end
 
 CONTEXT = BackendContext.for(
   API, result_name: method(:opencl_result_name),
-       pointer_type_suffix: '_ptr_t',
        init_functions: /clGetPlatformIDs|clGetPlatformInfo|clGetDeviceIDs|clCreateContext|clCreateContextFromType|clUnloadPlatformCompiler|clGetExtensionFunctionAddressForPlatform|clGetExtensionFunctionAddress|clGetGLContextInfoKHR/
 )
 

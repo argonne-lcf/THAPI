@@ -21,7 +21,7 @@ EOF
 print_typedefs(NAMING,
                enum: ->(name, t) { print_enum(name, API.enum(t.type)) },
                object: nil, struct: nil, union: nil,
-               function_pointer: nil, pointer: nil, integer: nil)
+               function_pointer: nil, pointer: nil, scalar: nil)
 
 puts <<~EOF
   end

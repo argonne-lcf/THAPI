@@ -234,15 +234,15 @@ jobs:
       working-directory: base_branch/build
       run: &build-commands |
         make -C utils lttng/tracepoint_gen.h
-        make -C backends/mpi tracer_mpi.c mpi_library.rb btx_mpi_model.yaml libmpi.la
-        make -C backends/omp tracer_ompt.c omp_library.rb btx_omp_model.yaml
-        make -C backends/hip tracer_hip.c hip_library.rb btx_hip_model.yaml libamdhip64.la
-        make -C backends/cuda tracer_cuda.c cuda_library.rb btx_cuda_model.yaml libcuda.la
+        make -C backends/mpi tracer_mpi.c mpi_library.rb btx_mpi_model.yaml babeltrace_mpi_lib.rb libmpi.la
+        make -C backends/omp tracer_ompt.c omp_library.rb btx_omp_model.yaml babeltrace_omp_lib.rb
+        make -C backends/hip tracer_hip.c hip_library.rb btx_hip_model.yaml babeltrace_hip_lib.rb libamdhip64.la
+        make -C backends/cuda tracer_cuda.c cuda_library.rb btx_cuda_model.yaml babeltrace_cuda_lib.rb libcuda.la
         make -C backends/cuda tracer_cudart.c libcudart.la
-        make -C backends/ze tracer_ze.c ze_library.rb btx_ze_model.yaml libze_loader.la
-        make -C backends/opencl cl_library.rb btx_cl_model.yaml libOpenCL.la
+        make -C backends/ze tracer_ze.c ze_library.rb btx_ze_model.yaml babeltrace_ze_lib.rb libze_loader.la
+        make -C backends/opencl cl_library.rb btx_cl_model.yaml babeltrace_opencl_lib.rb libOpenCL.la
         make -C backends/cxi cxi_sampling.tp
-        make -C backends/itt tracer_itt.c itt_library.rb btx_itt_model.yaml libittnotify.la
+        make -C backends/itt tracer_itt.c itt_library.rb btx_itt_model.yaml babeltrace_itt_lib.rb libittnotify.la
         make -C backends/opencl opencl_profiling.tp
         make -C sampling sampling.tp
     # Chekout, Configure and build PR branch files
