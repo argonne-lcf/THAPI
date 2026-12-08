@@ -1,0 +1,32 @@
+# The type of the value each key selects, for the keyed values
+# (OutKeyedBlob, OutKeyedBy in hip_meta_parameters.yaml). A key that is not
+# here is not recorded: HIP does not support it, or returns no value.
+# MEMORY_TYPE is a plain number: ROCm 6 renumbered hipMemoryType, and the
+# headers here are HIP 5.4.
+hipPointer_attribute:
+  hip:
+  - name: HIP_POINTER_ATTRIBUTE_MEMORY_TYPE
+    type: unsigned int
+  - name: HIP_POINTER_ATTRIBUTE_DEVICE_POINTER
+    type: hipDeviceptr_t
+    pointer: true
+  - name: HIP_POINTER_ATTRIBUTE_HOST_POINTER
+    type: void *
+    pointer: true
+  - name: HIP_POINTER_ATTRIBUTE_SYNC_MEMOPS
+    type: int
+  - name: HIP_POINTER_ATTRIBUTE_BUFFER_ID
+    type: unsigned long long
+  - name: HIP_POINTER_ATTRIBUTE_IS_MANAGED
+    type: int
+  - name: HIP_POINTER_ATTRIBUTE_DEVICE_ORDINAL
+    type: int
+  - name: HIP_POINTER_ATTRIBUTE_RANGE_START_ADDR
+    type: void *
+    pointer: true
+  - name: HIP_POINTER_ATTRIBUTE_RANGE_SIZE
+    type: size_t
+  - name: HIP_POINTER_ATTRIBUTE_MAPPED
+    type: int
+  - name: HIP_POINTER_ATTRIBUTE_ACCESS_FLAGS
+    type: hipMemAccessFlags

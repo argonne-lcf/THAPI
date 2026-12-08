@@ -402,6 +402,17 @@ class InKeyedBy < MetaParameter
   end
 end
 
+# A keyed output whose size the call does not give (hipPointerGetAttribute's
+# data): recorded as large as the type its key names in `table`, the
+# backend's keyed table (print_keyed_table).
+class OutKeyedBlob < OutLTTng
+  def initialize(command, name, key, table)
+    rows = yaml_load_file_cached(File.join(SRC_DIR, table)).fetch(command[key].type.to_s).values.flatten
+    size = "#{rows.map { |r| "#{key} == #{r['name']} ? sizeof(#{r['type']}) : " }.join}0"
+    super(command, name, 'lttng_ust_field_variable_length_blob', "#{name}_val", name, 'size_t', size)
+  end
+end
+
 # The key of an output value is recorded again at exit, next to the value.
 class OutKeyedBy < LTTngMetaParameter
   prepend Out

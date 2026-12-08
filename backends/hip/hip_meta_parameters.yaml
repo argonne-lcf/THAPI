@@ -93,24 +93,8 @@ meta_parameters:
   hipPointerGetAttributes:
     - [OutScalar, attributes]
   hipPointerGetAttribute:
-    - [OutLTTng, data, lttng_ust_field_variable_length_blob, data_val, data, size_t, "\
-      attribute == HIP_POINTER_ATTRIBUTE_CONTEXT ? 0 : \
-      attribute == HIP_POINTER_ATTRIBUTE_MEMORY_TYPE ? sizeof(unsigned int) : \
-      attribute == HIP_POINTER_ATTRIBUTE_DEVICE_POINTER ? sizeof(hipDeviceptr_t) : \
-      attribute == HIP_POINTER_ATTRIBUTE_HOST_POINTER ? sizeof(void *) : \
-      attribute == HIP_POINTER_ATTRIBUTE_P2P_TOKENS ? 0 : \
-      attribute == HIP_POINTER_ATTRIBUTE_SYNC_MEMOPS ? sizeof(int) : \
-      attribute == HIP_POINTER_ATTRIBUTE_BUFFER_ID ? sizeof(unsigned long long) : \
-      attribute == HIP_POINTER_ATTRIBUTE_IS_MANAGED ? sizeof(int) : \
-      attribute == HIP_POINTER_ATTRIBUTE_DEVICE_ORDINAL ? sizeof(int) : \
-      attribute == HIP_POINTER_ATTRIBUTE_IS_LEGACY_HIP_IPC_CAPABLE ? 0 : \
-      attribute == HIP_POINTER_ATTRIBUTE_RANGE_START_ADDR ? sizeof(void *) : \
-      attribute == HIP_POINTER_ATTRIBUTE_RANGE_SIZE ? sizeof(size_t) : \
-      attribute == HIP_POINTER_ATTRIBUTE_MAPPED ? sizeof(int) : \
-      attribute == HIP_POINTER_ATTRIBUTE_ALLOWED_HANDLE_TYPES ? 0 : \
-      attribute == HIP_POINTER_ATTRIBUTE_IS_GPU_DIRECT_RDMA_CAPABLE ? 0 : \
-      attribute == HIP_POINTER_ATTRIBUTE_ACCESS_FLAGS ? sizeof(hipMemAccessFlags) : \
-      attribute == HIP_POINTER_ATTRIBUTE_MEMPOOL_HANDLE ? 0 : 0"]
+    - [OutKeyedBlob, data, attribute, hip_keyed.yaml]
+    - [OutKeyedBy, data, attribute]
   hipImportExternalSemaphore:
     - [InScalar, semHandleDesc]
     - [OutScalar, extSem_out]

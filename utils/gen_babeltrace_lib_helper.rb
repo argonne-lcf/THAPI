@@ -140,8 +140,10 @@ end
 # key, and the code that reads them. `path` lists, for each key type, the rows
 # of its keys grouped by version or extension: `name`, `type`, and `array`,
 # `string`, `pointer` or `kind` when they apply. `value_of` gives the integer
-# of a key's name. A table is by value: two names of one key read the same.
-def print_keyed_table(naming, path, value_of:)
+# of a key's name, by default the key's enum class reads it when it loads. A
+# table is by value: two names of one key read the same.
+def print_keyed_table(naming, path, value_of: nil)
+  value_of ||= ->(type, name) { "#{naming.scoped_class_name(type)}[#{name.to_sym.inspect}]" }
   mod = naming.module_name
   puts "#{mod}::KEYED = {"
   yaml_load_file_cached(path).each do |type, groups|
