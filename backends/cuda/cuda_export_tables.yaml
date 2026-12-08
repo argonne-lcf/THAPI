@@ -81,15 +81,24 @@
     declaration: "CUresult cuexpContext_kvstore_get(void **value, CUcontext hContext, void *handle)"
 - uuid: [0x6b, 0xd5, 0xfb, 0x6c, 0x5b, 0xf4, 0xe7, 0x4a, 0x89, 0x87, 0xd9, 0x39, 0x12, 0xfd, 0x9d, 0xf9]
   functions:
+  - offset: 0x8
+    name: cuexp_get_module_from_cubin
+    declaration: "CUresult cuexp_get_module_from_cubin(CUmodule *phModule, void *fatbincWrapper)"
   - offset: 0x10
     name: cuexp_get_primary_context
     declaration: "CUresult cuexp_get_primary_context(CUcontext *phContext, unsigned int ordinal)"
+  - offset: 0x20
+    name: cuexp_primary_ctx_retain_with_flags
+    declaration: "CUresult cuexp_primary_ctx_retain_with_flags(CUdevice device, unsigned int flags)"
   - offset: 0x30
     name: cuexp_register_module
     declaration: "CUresult cuexp_register_module(CUmodule* phModule, int* fatBinary, void *a, void *b, unsigned int ordinal)"
   - offset: 0x38
     name: cuexp_unregister_module
     declaration: "void cuexp_unregister_module(int *fatBinary)"
+  - offset: 0x40
+    name: cuexp_get_module_from_cubin_ext2
+    declaration: "CUresult cuexp_get_module_from_cubin_ext2(void *fatbinHeader, CUmodule *phModule, void *a, void *b, unsigned int c)"
   - offset: 0x60
     name: cuexp_load_compilers
     declaration: "CUresult cuexp_load_compilers(void)"

@@ -34,7 +34,11 @@ meta_parameters:
     - [OutScalar, value]
   cuexp_get_primary_context:
     - [OutScalar, phContext]
+  cuexp_get_module_from_cubin:
+    - [OutScalar, phModule]
   cuexp_register_module:
+    - [OutScalar, phModule]
+  cuexp_get_module_from_cubin_ext2:
     - [OutScalar, phModule]
   cuexp_integrity_check:
     - [OutScalar, pHash]
