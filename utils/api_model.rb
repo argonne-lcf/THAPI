@@ -15,11 +15,16 @@ class ApiModel
   #
   # `hex_ints` names integer typedefs this API logs in hex: an address carried
   # in an integer reads as a decimal that means nothing to anyone.
-  def self.load_file(path, hex_ints: [])
+  #
+  # `enum_names` and `bitfield_names` name integer typedefs that take named
+  # values although the headers declare them as plain integers (opencl's come
+  # from its registry). They add to the ones the headers declare as enums.
+  def self.load_file(path, hex_ints: [], enum_names: [], bitfield_names: [])
     lists = YAMLCAst.load_file(path)
     new(types: lists.fetch('typedefs', []), structs: lists.fetch('structs', []),
         unions: lists.fetch('unions', []), enums: lists.fetch('enums', []),
-        functions: lists.fetch('functions', []), hex_ints: hex_ints)
+        functions: lists.fetch('functions', []), hex_ints: hex_ints,
+        enum_names: enum_names, bitfield_names: bitfield_names)
   end
 
   # The five lists are what the YAML said, so they are frozen: a generator that
@@ -27,13 +32,15 @@ class ApiModel
   # freeze turns that into a FrozenError at the site instead of a puzzle later.
   # It is shallow -- it guards the lists, not the AST nodes in them -- and `+`
   # builds new lists, so composing models still works.
-  def initialize(types: [], structs: [], unions: [], enums: [], functions: [], hex_ints: [])
+  def initialize(types: [], structs: [], unions: [], enums: [], functions: [], hex_ints: [],
+                 enum_names: [], bitfield_names: [])
     @types = types.freeze
     @structs = structs.freeze
     @unions = unions.freeze
     @enums = enums.freeze
     @functions = functions.freeze
     @hex_ints = hex_ints.freeze
+    @named_ints = { enum: enum_names, bitfield: bitfield_names }.freeze
   end
 
   # Grow the shared INT_*/FFI_* maps with this API's typedefs. Every generator
@@ -48,7 +55,9 @@ class ApiModel
     ApiModel.new(types: types + other.types, structs: structs + other.structs,
                  unions: unions + other.unions, enums: enums + other.enums,
                  functions: functions + other.functions,
-                 hex_ints: @hex_ints | other.hex_ints)
+                 hex_ints: @hex_ints | other.hex_ints,
+                 enum_names: @named_ints[:enum] | other.named_ints[:enum],
+                 bitfield_names: @named_ints[:bitfield] | other.named_ints[:bitfield])
   end
 
   # How each typedef in this API is classified: objects, integers, pointers,
@@ -130,6 +139,10 @@ class ApiModel
     @types.select { |t| t.type.is_a?(YAMLCAst::CustomType) && t.type.name == name }
   end
 
+  protected
+
+  attr_reader :named_ints
+
   private
 
   def lookup(definitions, type, kind, opaque_ok)
@@ -146,12 +159,12 @@ class ApiModel
   # enum whose underlying enum name ends in `flag_t` is a bitfield (OR-able
   # flags); every other enum is a plain enum. Each `_flag_t` bitfield
   # additionally aliases the `_flags_t` name the headers use for the OR'd
-  # value.
+  # value. The named integers the backend gave come first.
   def classify
     return if @enum_names
 
-    @enum_names = []
-    @bitfield_names = []
+    @enum_names = @named_ints[:enum].dup
+    @bitfield_names = @named_ints[:bitfield].dup
     @struct_names = []
     @types.each do |t|
       case t.type
