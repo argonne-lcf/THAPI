@@ -136,7 +136,7 @@
  */
 
 /** CUDA Runtime API Version */
-#define CUDART_VERSION  13000
+#define CUDART_VERSION  13010
 
 #if defined(__CUDA_API_VER_MAJOR__) && defined(__CUDA_API_VER_MINOR__)
 # define __CUDART_API_VERSION ((__CUDA_API_VER_MAJOR__ * 1000) + (__CUDA_API_VER_MINOR__ * 10))
@@ -163,6 +163,9 @@
     #define __CUDART_API_PTDS(api) api
     #define __CUDART_API_PTSZ(api) api
 #endif
+
+
+
 
 #if defined(__CUDART_API_PER_THREAD_DEFAULT_STREAM)
     #define cudaMemcpy                     __CUDART_API_PTDS(cudaMemcpy)
@@ -206,6 +209,7 @@
     #define cudaMemset3DAsync              __CUDART_API_PTSZ(cudaMemset3DAsync)
     #define cudaStreamQuery                __CUDART_API_PTSZ(cudaStreamQuery)
     #define cudaStreamGetDevice            __CUDART_API_PTSZ(cudaStreamGetDevice)
+    #define cudaStreamGetDevResource       __CUDART_API_PTSZ(cudaStreamGetDevResource)
     #define cudaStreamGetFlags             __CUDART_API_PTSZ(cudaStreamGetFlags)
     #define cudaStreamGetId                __CUDART_API_PTSZ(cudaStreamGetId)
     #define cudaStreamGetPriority          __CUDART_API_PTSZ(cudaStreamGetPriority)
@@ -339,7 +343,8 @@ extern __host__ cudaError_t CUDARTAPI cudaDeviceReset(void);
  * its work.
  *
  * \return
- * ::cudaSuccess
+ * ::cudaSuccess,
+ * ::cudaErrorStreamCaptureUnsupported
  * \note_device_sync_deprecated
  * \notefnerr
  * \note_init_rt
@@ -1101,6 +1106,7 @@ extern __CUDA_DEPRECATED __host__ __cudart_builtin__ cudaError_t CUDARTAPI cudaD
 extern __CUDA_DEPRECATED __host__ cudaError_t CUDARTAPI cudaDeviceSetSharedMemConfig(enum cudaSharedMemConfig config);
 /** @} */ /* END CUDART_DEVICE_DEPRECATED */
 
+
 /**
  * \defgroup CUDART_ERROR Error Handling
  *
@@ -1860,6 +1866,7 @@ extern __host__ cudaError_t CUDARTAPI cudaGetDeviceFlags( unsigned int *flags );
  * ::cudaStreamGetPriority,
  * ::cudaStreamGetFlags,
  * ::cudaStreamGetDevice,
+ * ::cudaStreamGetDevResource,
  * ::cudaStreamQuery,
  * ::cudaStreamSynchronize,
  * ::cudaStreamWaitEvent,
@@ -1896,6 +1903,7 @@ extern __host__ cudaError_t CUDARTAPI cudaStreamCreate(cudaStream_t *pStream);
  * ::cudaStreamCreateWithPriority,
  * ::cudaStreamGetFlags,
  * ::cudaStreamGetDevice,
+ * ::cudaStreamGetDevResource,
  * ::cudaStreamQuery,
  * ::cudaStreamSynchronize,
  * ::cudaStreamWaitEvent,
@@ -1982,6 +1990,7 @@ extern __host__ __cudart_builtin__ cudaError_t CUDARTAPI cudaStreamCreateWithPri
  * ::cudaDeviceGetStreamPriorityRange,
  * ::cudaStreamGetFlags,
  * ::cudaStreamGetDevice,
+ * ::cudaStreamGetDevResource,
  * ::cuStreamGetPriority
  */
 extern __host__ __cudart_builtin__ cudaError_t CUDARTAPI cudaStreamGetPriority(cudaStream_t hStream, int *priority);
@@ -2626,6 +2635,7 @@ extern __host__ cudaError_t CUDARTAPI cudaStreamEndCapture(cudaStream_t stream, 
  */
 extern __host__ cudaError_t CUDARTAPI cudaStreamIsCapturing(cudaStream_t stream, enum cudaStreamCaptureStatus *pCaptureStatus);
 
+
 /**
  * \brief Query a stream's capture state
  *
@@ -2687,6 +2697,7 @@ extern __host__ cudaError_t CUDARTAPI cudaStreamGetCaptureInfo(cudaStream_t stre
     enum cudaStreamCaptureStatus *captureStatus_out, unsigned long long *id_out __dv(0),
     cudaGraph_t *graph_out __dv(0), const cudaGraphNode_t **dependencies_out __dv(0),
     const cudaGraphEdgeData **edgeData_out __dv(0), size_t *numDependencies_out __dv(0));
+
 
 /**
  * \brief Update the set of dependencies in a capturing stream
@@ -4077,6 +4088,7 @@ extern __host__ __cudart_builtin__ cudaError_t CUDARTAPI cudaFuncGetName(const c
  * \note_cudaKernel_t
  */
 extern __host__ __cudart_builtin__ cudaError_t CUDARTAPI cudaFuncGetParamInfo(const void *func, size_t paramIndex, size_t *paramOffset, size_t *paramSize);
+
 
 /**
  * \brief Enqueues a host function call in a stream
@@ -7071,6 +7083,7 @@ extern __host__ cudaError_t CUDARTAPI cudaGetSymbolAddress(void **devPtr, const 
  */
 extern __host__ cudaError_t CUDARTAPI cudaGetSymbolSize(size_t *size, const void *symbol);
 
+
 /**
  * \brief Prefetches memory to the specified destination location
  *
@@ -7079,6 +7092,7 @@ extern __host__ cudaError_t CUDARTAPI cudaGetSymbolSize(size_t *size, const void
  * destination location. \p count specifies the number of bytes to copy. \p stream
  * is the stream in which the operation is enqueued. The memory range must refer
  * to managed memory allocated via ::cudaMallocManaged or declared via __managed__ variables, 
+ * or it may also refer to memory allocated from a managed memory pool,
  * or it may also refer to system-allocated memory on systems with non-zero
  * cudaDevAttrPageableMemoryAccess.
  * 
@@ -7274,6 +7288,7 @@ extern __host__ cudaError_t CUDARTAPI cudaMemDiscardBatchAsync(void **dptrs, siz
 extern __host__ cudaError_t CUDARTAPI cudaMemDiscardAndPrefetchBatchAsync(void **dptrs, size_t *sizes, size_t count,
                                                               struct cudaMemLocation *prefetchLocs, size_t *prefetchLocIdxs, size_t numPrefetchLocs,
                                                               unsigned long long flags, cudaStream_t stream);
+
 
 /**
  * \brief Advise about the usage of a given memory range
@@ -8048,7 +8063,15 @@ extern __host__ cudaError_t CUDARTAPI cudaMemPoolGetAccess(enum cudaMemAccessFla
  * native calls like mknod on Linux. For example: To create channel0 with the major number from /proc/devices
  * users can execute the following command: `mknod /dev/nvidia-caps-imex-channels/channel0 c <major number> 0`
  *
- * \note Specifying cudaMemHandleTypeNone creates a memory pool that will not support IPC.
+ * To create a managed memory pool, applications must set ::cudaMemPoolProps:cudaMemAllocationType to ::cudaMemAllocationTypeManaged.
+ * ::cudaMemPoolProps::cudaMemAllocationHandleType must also be set to ::cudaMemHandleTypeNone since IPC is not supported.
+ * For managed memory pools, ::cudaMemPoolProps::cudaMemLocation will be treated as the preferred location for all allocations created from the pool.
+ * An application can also set ::cudaMemLocationTypeNone to indicate no preferred location.
+ * ::cudaMemPoolProps::maxSize must be set to zero for managed memory pools. 
+ * ::cudaMemPoolProps::usage should be zero as decompress for managed memory is not supported.
+ * For managed memory pools, all devices on the system must have non-zero ::concurrentManagedAccess. If not, this call returns ::cudaErrorNotSupported
+ *
+ * \note Specifying ::cudaMemHandleTypeNone creates a memory pool that will not support IPC.
  *
  * \returns
  * ::cudaSuccess,
@@ -8083,73 +8106,72 @@ extern __host__ cudaError_t CUDARTAPI cudaMemPoolCreate(cudaMemPool_t *memPool, 
 extern __host__ cudaError_t CUDARTAPI cudaMemPoolDestroy(cudaMemPool_t memPool);
 
 /**
- * \brief Returns the default memory pool for a given location and allocation type
- * 
- * The memory location can be of one of ::cudaMemLocationTypeDevice, ::cudaMemLocationTypeHost or
- * ::cudaMemLocationTypeHostNuma. The allocation type can be one of ::cudaMemAllocationTypePinned or 
- * ::cudaMemAllocationTypeManaged. When the allocation type is ::cudaMemAllocationTypeManaged, 
- * the location type can also be ::cudaMemLocationTypeNone to indicate no preferred location
- * for the managed memory pool. In all other cases, the call return ::cudaErrorInvalidValue
- *
- * \return
- * ::cudaSuccess,
- * ::cudaErrorInvalidValue,
- * ::cudaErrorNotSupported,
- * \notefnerr
- *
- * \sa ::cuMemAllocAsync, ::cuMemPoolTrimTo, ::cuMemPoolGetAttribute, ::cuMemPoolSetAttribute, cuMemPoolSetAccess, ::cuMemGetMemPool, ::cuMemPoolCreate
- */
+ * \brief Returns the default memory pool for a given location and allocation type 
+ *
+ * The memory location can be of one of ::cudaMemLocationTypeDevice, ::cudaMemLocationTypeHost or
+ * ::cudaMemLocationTypeHostNuma. The allocation type can be one of ::cudaMemAllocationTypePinned or
+ * ::cudaMemAllocationTypeManaged. When the allocation type is ::cudaMemAllocationTypeManaged,
+ * the location type can also be ::cudaMemLocationTypeNone to indicate no preferred location
+ * for the managed memory pool. In all other cases, the call return ::cudaErrorInvalidValue
+ *
+ * \returns
+ * ::cudaSuccess,
+ * ::cudaErrorInvalidValue,
+ * ::cudaErrorNotSupported,
+ *
+ * \sa ::cuMemAllocAsync, ::cuMemPoolTrimTo, ::cuMemPoolGetAttribute, ::cuMemPoolSetAttribute, cuMemPoolSetAccess, ::cuMemGetMemPool, ::cuMemPoolCreate
+ */
 extern __host__ cudaError_t CUDARTAPI cudaMemGetDefaultMemPool(cudaMemPool_t *memPool, struct cudaMemLocation *location, enum cudaMemAllocationType type);
 
 /**
- * \brief Gets the current memory pool for a given memory location and allocation type
- * 
- * The memory location can be of one of ::cudaMemLocationTypeDevice, ::cudaMemLocationTypeHost or
- * ::cudaMemLocationTypeHostNuma. The allocation type can be one of ::cudaMemAllocationTypePinned or 
- * ::cudaMemAllocationTypeManaged. When the allocation type is ::cudaMemAllocationTypeManaged, 
- * the location type can also be ::cudaMemLocationTypeNone to indicate no preferred location
- * for the managed memory pool. In all other cases, the call return ::cudaErrorInvalidValue
- *
- * Returns the last pool provided to ::cudaMemSetMemPool or ::cudaDeviceSetMemPool for this location and allocation type
- * or the location's default memory pool if ::cudaMemSetMemPool or ::cudaDeviceSetMemPool for that allocType and location 
- * has never been called. 
- * By default the current mempool of a location is the default mempool for a device that can be obtained via cudaMemGetDefaultMemPool
- * Otherwise the returned pool must have been set with ::cudaDeviceSetMemPool.
- *
- * \returns
- * ::cudaSuccess,
- * ::cudaErrorInvalidValue
- *
- * \sa ::cuDeviceGetDefaultMemPool, ::cuMemPoolCreate, ::cuDeviceSetMemPool, ::cuMemSetMemPool
- */
+ * \brief Gets the current memory pool for a given memory location and allocation type
+ * 
+ * The memory location can be of one of ::cudaMemLocationTypeDevice, ::cudaMemLocationTypeHost or
+ * ::cudaMemLocationTypeHostNuma. The allocation type can be one of ::cudaMemAllocationTypePinned or 
+ * ::cudaMemAllocationTypeManaged. When the allocation type is ::cudaMemAllocationTypeManaged, 
+ * the location type can also be ::cudaMemLocationTypeNone to indicate no preferred location
+ * for the managed memory pool. In all other cases, the call return ::cudaErrorInvalidValue
+ *
+ * Returns the last pool provided to ::cudaMemSetMemPool or ::cudaDeviceSetMemPool for this location and allocation type
+ * or the location's default memory pool if ::cudaMemSetMemPool or ::cudaDeviceSetMemPool for that allocType and location 
+ * has never been called. 
+ * By default the current mempool of a location is the default mempool for a device that can be obtained via cudaMemGetDefaultMemPool
+ * Otherwise the returned pool must have been set with ::cudaDeviceSetMemPool.
+ *
+ * \returns
+ * ::cudaSuccess,
+ * ::cudaErrorInvalidValue
+ *
+ * \sa ::cuDeviceGetDefaultMemPool, ::cuMemPoolCreate, ::cuDeviceSetMemPool, ::cuMemSetMemPool
+ */
 extern __host__ cudaError_t CUDARTAPI cudaMemGetMemPool(cudaMemPool_t *memPool, struct cudaMemLocation *location, enum cudaMemAllocationType type);
 
 /**
- * \brief Sets the current memory pool for a memory location and allocation type
- *
- * The memory location can be of one of ::cudaMemLocationTypeDevice, ::cudaMemLocationTypeHost or
- * ::cudaMemLocationTypeHostNuma. The allocation type can be one of ::cudaMemAllocationTypePinned or 
- * ::cudaMemAllocationTypeManaged. When the allocation type is ::cudaMemAllocationTypeManaged, 
- * the location type can also be ::cudaMemLocationTypeNone to indicate no preferred location
- * for the managed memory pool. In all other cases, the call return ::cudaErrorInvalidValue
- *
- * When a memory pool is set as the current memory pool, the location parameter should be the same as the location of the pool.
- * If the location type or index don't match, the call returns ::cudaErrorInvalidValue.
- * The type of memory pool should also match the parameter allocType. Else the call returns ::cudaErrorInvalidValue.  
- * By default, a memory location's current memory pool is its default memory pool.
- * If the location type is ::cudaMemLocationTypeDevice and the allocation type is ::cudaMemAllocationTypePinned, then 
- * this API is the equivalent of calling ::cudaDeviceSetMemPool with the location id as the device. 
- * For further details on the implications, please refer to the documentation for ::cudaDeviceSetMemPool.
- * 
- * \note Use ::cudaMallocFromPoolAsync to specify asynchronous allocations from a device different
- * than the one the stream runs on.
- *
- * \returns
- * ::cudaSuccess,
- * ::cudaErrorInvalidValue
- *
- * \sa ::cuDeviceGetDefaultMemPool, ::cuDeviceGetMemPool, ::cuMemGetMemPool, ::cuMemPoolCreate, ::cuMemPoolDestroy, ::cuMemAllocFromPoolAsync
- */
+ * \brief Sets the current memory pool for a memory location and allocation type
+ *
+ * The memory location can be of one of ::cudaMemLocationTypeDevice, ::cudaMemLocationTypeHost or
+ * ::cudaMemLocationTypeHostNuma. The allocation type can be one of ::cudaMemAllocationTypePinned or 
+ * ::cudaMemAllocationTypeManaged. When the allocation type is ::cudaMemAllocationTypeManaged, 
+ * the location type can also be ::cudaMemLocationTypeNone to indicate no preferred location
+ * for the managed memory pool. In all other cases, the call return ::cudaErrorInvalidValue
+ *
+ * When a memory pool is set as the current memory pool, the location parameter should be the same as the location of the pool.
+ * If the location type or index don't match, the call returns ::cudaErrorInvalidValue.
+ * The type of memory pool should also match the parameter allocType. Else the call returns ::cudaErrorInvalidValue.  
+ * By default, a memory location's current memory pool is its default memory pool.
+ * If the location type is ::cudaMemLocationTypeDevice and the allocation type is ::cudaMemAllocationTypePinned, then 
+ * this API is the equivalent of calling ::cudaDeviceSetMemPool with the location id as the device. 
+ * For further details on the implications, please refer to the documentation for ::cudaDeviceSetMemPool.
+ * 
+ * \note Use ::cudaMallocFromPoolAsync to specify asynchronous allocations from a device different
+ * than the one the stream runs on.
+ *
+ * \returns
+ * ::cudaSuccess,
+ * ::cudaErrorInvalidValue
+ *
+ * \sa ::cuDeviceGetDefaultMemPool, ::cuDeviceGetMemPool, ::cuMemGetMemPool, ::cuMemPoolCreate, ::cuMemPoolDestroy, ::cuMemAllocFromPoolAsync
+ */
 extern __host__ cudaError_t CUDARTAPI cudaMemSetMemPool(struct cudaMemLocation *location, enum cudaMemAllocationType type, cudaMemPool_t memPool);
 
 /**
@@ -11264,6 +11286,115 @@ extern __host__ cudaError_t CUDARTAPI cudaGraphNodeFindInClone(cudaGraphNode_t *
 extern __host__ cudaError_t CUDARTAPI cudaGraphNodeGetType(cudaGraphNode_t node, enum cudaGraphNodeType *pType);
 
 /**
+ * \brief Returns the graph that contains a given graph node
+ *
+ * Returns the graph that contains \p hNode in \p *phGraph.
+ * If hNode is in a child graph, the child graph it is in is returned.
+ *
+ * \param hNode - Node to query
+ * \param phGraph - Pointer to return the containing graph
+ * \return
+ * ::cudaSuccess
+ * ::cudaErrorInvalidValue
+ *
+ * \sa
+ * ::cudaGraphGetNodes,
+ * ::cudaGraphDebugDotPrint
+ * ::cudaGraphNodeGetLocalId
+ * ::cudaGraphNodeGetToolsId
+ * ::cudaGraphGetId
+ * ::cudaGraphExecGetId
+ */
+extern __host__ cudaError_t CUDARTAPI cudaGraphNodeGetContainingGraph(cudaGraphNode_t hNode, cudaGraph_t *phGraph);
+
+/**
+ * \brief Returns the node id of a given graph node
+ *
+ * Returns the node id of \p hNode in \p *nodeId.
+ * The nodeId matches that referenced by ::cudaGraphDebugDotPrint.
+ * The local nodeId and graphId together can uniquely identify the node.
+ *
+ * \param hNode - Node to query
+ * \param nodeId - Pointer to return the nodeId 
+ * \return
+ * ::cudaSuccess
+ * ::cudaErrorInvalidValue
+ *
+ * \sa
+ * ::cudaGraphGetNodes,
+ * ::cudaGraphDebugDotPrint
+ * ::cudaGraphNodeGetContainingGraph
+ * ::cudaGraphNodeGetToolsId
+ * ::cudaGraphGetId
+ * ::cudaGraphExecGetId
+ */
+extern __host__ cudaError_t CUDARTAPI cudaGraphNodeGetLocalId(cudaGraphNode_t hNode, unsigned int *nodeId);
+
+/**
+ * \brief Returns an id used by tools to identify a given node 
+ *
+ * \param hNode - Node to query
+ * \param *toolsNodeId - Pointer to return the id used by tools 
+ * \return
+ * ::CUDA_SUCCESS
+ * ::cudaErrorInvalidValue
+ *
+ * \sa
+ * ::cudaGraphGetNodes,
+ * ::cudaGraphDebugDotPrint
+ * ::cudaGraphNodeGetContainingGraph
+ * ::cudaGraphNodeGetLocalId
+ * ::cudaGraphGetId
+ * ::cudaGraphExecGetId
+
+ */
+extern __host__ cudaError_t CUDARTAPI cudaGraphNodeGetToolsId(cudaGraphNode_t hNode, unsigned long long *toolsNodeId);
+
+/**
+ * \brief Returns the id of a given graph
+ *
+ * Returns the id of \p hGraph in \p *graphId.
+ * The value in \p *graphId matches that referenced by ::cudaGraphDebugDotPrint.
+ *
+ * \param hGraph - Graph to query
+ * \param graphId - Pointer to return the graphId 
+ * \return
+ * ::cudaSuccess,
+ * ::cudaErrorInvalidValue
+ *
+ * \sa
+ * ::cudaGraphGetNodes,
+ * ::cudaGraphDebugDotPrint
+ * ::cudaGraphNodeGetContainingGraph
+ * ::cudaGraphNodeGetLocalId
+ * ::cudaGraphNodeGetToolsId
+ * ::cudaGraphExecGetId
+ */
+extern __host__ cudaError_t CUDARTAPI cudaGraphGetId(cudaGraph_t hGraph, unsigned int *graphID);
+
+/**
+ * \brief Returns the id of a given graph exec
+ *
+ * Returns the id of \p hGraphExec in \p *graphId.
+ * The value in \p *graphId matches that referenced by ::cudaGraphDebugDotPrint.
+ *
+ * \param hGraphExec - Graph to query
+ * \param graphId - Pointer to return the graphId 
+ * \return
+ * ::cudaSuccess,
+ * ::cudaErrorInvalidValue
+ *
+ * \sa
+ * ::cudaGraphGetNodes,
+ * ::cudaGraphDebugDotPrint
+ * ::cudaGraphNodeGetContainingGraph
+ * ::cudaGraphNodeGetLocalId
+ * ::cudaGraphNodeGetToolsId
+ * ::cudaGraphGetId
+ */
+extern __host__ cudaError_t CUDARTAPI cudaGraphExecGetId(cudaGraphExec_t hGraphExec, unsigned int *graphID);
+
+/**
  * \brief Returns a graph's nodes
  *
  * Returns a list of \p graph's nodes. \p nodes may be NULL, in which case this
@@ -11325,6 +11456,7 @@ extern __host__ cudaError_t CUDARTAPI cudaGraphGetNodes(cudaGraph_t graph, cudaG
  */
 extern __host__ cudaError_t CUDARTAPI cudaGraphGetRootNodes(cudaGraph_t graph, cudaGraphNode_t *pRootNodes, size_t *pNumRootNodes);
 
+
 /**
  * \brief Returns a graph's dependency edges
  *
@@ -11365,6 +11497,7 @@ extern __host__ cudaError_t CUDARTAPI cudaGraphGetRootNodes(cudaGraph_t graph, c
  */
 extern __host__ cudaError_t CUDARTAPI cudaGraphGetEdges(cudaGraph_t graph, cudaGraphNode_t *from, cudaGraphNode_t *to, cudaGraphEdgeData *edgeData, size_t *numEdges);
 
+
 /**
  * \brief Returns a node's dependencies
  *
@@ -11401,6 +11534,7 @@ extern __host__ cudaError_t CUDARTAPI cudaGraphGetEdges(cudaGraph_t graph, cudaG
  * ::cudaGraphRemoveDependencies
  */
 extern __host__ cudaError_t CUDARTAPI cudaGraphNodeGetDependencies(cudaGraphNode_t node, cudaGraphNode_t *pDependencies, cudaGraphEdgeData *edgeData, size_t *pNumDependencies);
+
 
 /**
  * \brief Returns a node's dependent nodes
@@ -11440,6 +11574,7 @@ extern __host__ cudaError_t CUDARTAPI cudaGraphNodeGetDependencies(cudaGraphNode
  */
 extern __host__ cudaError_t CUDARTAPI cudaGraphNodeGetDependentNodes(cudaGraphNode_t node, cudaGraphNode_t *pDependentNodes, cudaGraphEdgeData *edgeData, size_t *pNumDependentNodes);
 
+
 /**
  * \brief Adds dependency edges to a graph.
  *
@@ -11471,6 +11606,7 @@ extern __host__ cudaError_t CUDARTAPI cudaGraphNodeGetDependentNodes(cudaGraphNo
  * ::cudaGraphNodeGetDependentNodes
  */
 extern __host__ cudaError_t CUDARTAPI cudaGraphAddDependencies(cudaGraph_t graph, const cudaGraphNode_t *from, const cudaGraphNode_t *to, const cudaGraphEdgeData *edgeData, size_t numDependencies);
+
 
 /**
  * \brief Removes dependency edges from a graph.
@@ -12863,6 +12999,7 @@ extern __host__ cudaError_t CUDARTAPI cudaGraphRetainUserObject(cudaGraph_t grap
  */
 extern __host__ cudaError_t CUDARTAPI cudaGraphReleaseUserObject(cudaGraph_t graph, cudaUserObject_t object, unsigned int count __dv(1));
 
+
 /**
  * \brief Adds a node of arbitrary type to a graph
  *
@@ -12995,7 +13132,7 @@ extern __host__ cudaError_t CUDARTAPI cudaGraphExecNodeSetParams(cudaGraphExec_t
  * Handles not associated with a conditional node may cause graph instantiation to fail. 
  *
  * \param pHandle_out        - Pointer used to return the handle to the caller.
- * \param hGraph             - Graph which will contain the conditional node using this handle.
+ * \param graph              - Graph which will contain the conditional node using this handle.
  * \param defaultLaunchValue - Optional initial value for the conditional variable.
  *                             Applied at the beginning of each graph execution if cudaGraphCondAssignDefault is set in \p flags.
  * \param flags              - Currently must be cudaGraphCondAssignDefault or 0.
@@ -13011,6 +13148,34 @@ extern __host__ cudaError_t CUDARTAPI cudaGraphExecNodeSetParams(cudaGraphExec_t
  * ::cuGraphAddNode,
  */
 extern __host__ cudaError_t CUDARTAPI cudaGraphConditionalHandleCreate(cudaGraphConditionalHandle *pHandle_out, cudaGraph_t graph, unsigned int defaultLaunchValue __dv(0), unsigned int flags __dv(0));
+
+/**
+ * \brief Create a conditional handle
+ *
+ * Creates a conditional handle associated with \p hGraph.
+ *
+ * The conditional handle must be associated with a conditional node in this graph or one of its children.
+ *  
+ * Handles not associated with a conditional node may cause graph instantiation to fail. 
+ *
+ * \param pHandle_out        - Pointer used to return the handle to the caller.
+ * \param graph              - Graph which will contain the conditional node using this handle.
+ * \param ctx                - Execution context for the handle and associated conditional node. If NULL, current context will be used.
+ * \param defaultLaunchValue - Optional initial value for the conditional variable.
+ *                             Applied at the beginning of each graph execution if cudaGraphCondAssignDefault is set in \p flags.
+ * \param flags              - Currently must be cudaGraphCondAssignDefault or 0.
+ *
+ * \return
+ * ::CUDA_SUCCESS,
+ * ::CUDA_ERROR_INVALID_VALUE,
+ * ::CUDA_ERROR_NOT_SUPPORTED
+ * \note_graph_thread_safety
+ * \notefnerr
+ *
+ * \sa
+ * ::cuGraphAddNode,
+ */
+extern __host__ cudaError_t CUDARTAPI cudaGraphConditionalHandleCreate_v2(cudaGraphConditionalHandle *pHandle_out, cudaGraph_t graph, cudaExecutionContext_t ctx __dv(NULL), unsigned int defaultLaunchValue __dv(0), unsigned int flags __dv(0));
 
 /** @} */ /* END CUDART_GRAPH */
 
@@ -13210,7 +13375,8 @@ extern __host__ cudaError_t CUDARTAPI cudaGetDriverEntryPointByVersion(const cha
  * "CUDA environment variables" section.
  *
  * The \p code may be a \e cubin or \e fatbin as output by \b nvcc,
- * or a NULL-terminated \e PTX, either as output by \b nvcc or hand-written.
+ * or a NULL-terminated \e PTX, either as output by \b nvcc
+ * or hand-written, or \e Tile IR data.
  * A fatbin should also contain relocatable code when doing separate compilation.
  * Please also see the documentation for nvrtc (https://docs.nvidia.com/cuda/nvrtc/index.html), 
  * nvjitlink (https://docs.nvidia.com/cuda/nvjitlink/index.html), and nvfatbin
@@ -13270,7 +13436,8 @@ extern __host__ cudaError_t CUDARTAPI cudaLibraryLoadData(cudaLibrary_t *library
  * "CUDA environment variables" section.
  *
  * The file should be a \e cubin file as output by \b nvcc, or a \e PTX file either
- * as output by \b nvcc or handwritten, or a \e fatbin file as output by \b nvcc.
+ * as output by \b nvcc or handwritten, or a \e fatbin file as output by \b nvcc
+ * or hand-written, or \e Tile IR file.
  * A fatbin should also contain relocatable code when doing separate compilation.
  * Please also see the documentation for nvrtc (https://docs.nvidia.com/cuda/nvrtc/index.html), 
  * nvjitlink (https://docs.nvidia.com/cuda/nvjitlink/index.html), and nvfatbin
@@ -13567,6 +13734,777 @@ extern __host__ cudaError_t CUDARTAPI cudaKernelSetAttributeForDevice(cudaKernel
 
 /** @} */ /* END CUDART_LIBRARY */
 
+/**
+ * \defgroup CUDART_EXECUTION_CONTEXT Execution Context Management
+ *
+ * ___MANBRIEF___ execution context management functions of the CUDA runtime API
+ * (___CURRENT_FILE___) ___ENDMANBRIEF___
+ *
+ * This section describes the execution context management functions of the CUDA runtime
+ * application programming interface.
+ *
+ * @{
+ *
+ * \section CUDART_EXECUTION_CONTEXT_overview Overview
+ *
+ * A CUDA execution context ::cudaExecutionContext_t serves as an abstraction for the contexts exposed by the CUDA Runtime,
+ * specifically green contexts and the primary context, and provides a unified programming model and API interface for contexts
+ * in the Runtime.
+ *
+ * There are two primary ways today to obtain an execution context:
+ * - ::cudaDeviceGetExecutionCtx: Returns the execution context that corresponds to the primary context of the specified device.
+ * - ::cudaGreenCtxCreate: Creates a green context with the specified resources and returns an execution context.
+ *
+ * Once you have an execution context at hand, you can perform context-level operations via the CUDA Runtime APIs. This includes:
+ * - Submitting work via streams created with ::cudaExecutionCtxStreamCreate.
+ * - Querying context via ::cudaExecutionCtxGetDevResource, ::cudaExecutionCtxGetDevice, etc.
+ * - Synchronizing and tracking context-level operations via ::cudaExecutionCtxSynchronize, ::cudaExecutionCtxRecordEvent, ::cudaExecutionCtxWaitEvent.
+ * - Performing context-level graph node operations via ::cudaGraphAddNode by specifying the context in \p nodeParams. Note that individual node creation APIs,
+ *   such as ::cudaGraphAddKernelNode, do not support specifying an execution context.
+ *
+ * Note: The above APIs take in an explicit cudaExecutionContext_t handle and ignores the context that is current to the calling thread.
+ * This enables explicit context-based programming without relying on thread-local state. If no context is specified,
+ * the APIs return ::cudaErrorInvalidValue.
+ *
+ * Note: Developers should treat ::cudaExecutionContext_t as an opaque handle and avoid assumptions
+ * about its underlying representation. The CUDA Runtime does not provide a way to convert this
+ * handle into driver-level contexts, such as ::CUcontext or ::CUgreenCtx.
+ *
+ * \section CUDART_EXECUTION_CONTEXT_lifetimeOfCUDAResources Lifetime of CUDA Resources
+ * The lifetime of CUDA resources (memory, streams, events, modules, etc) is not tied to the lifetime
+ * of the execution context. Their lifetime is tied to the device against which they were created.
+ * As such, usage of ::cudaDeviceReset() should be avoided to persist the lifetime of these resources.
+ *
+ * \section CUDART_EXECUTION_CONTEXT APIs Operating on Current Context
+ * The CUDA runtime does not provide a way to set an execution context as current. Since, the majority of
+ * the runtime APIs operate on the current context, we document below how the developer can work with
+ * these APIs.
+ *
+ * \subsection CUDART_EXECUTION_CONTEXT_currentContext_deviceResources APIs Operating on Device Resources
+ * To work with these APIs (for example, ::cudaMalloc, ::cudaEventCreate, etc), developers are expected
+ * to call ::cudaSetDevice() prior to invoking them. Doing so does not impact functional correctness as
+ * these APIs operate on resources that are device-wide. If users have a context handle at hand, they
+ * can get the device handle from the context handle using ::cudaExecutionCtxGetDevice().
+ *
+ * \subsection CUDART_EXECUTION_CONTEXT_currentContext_contextResources APIs Operating on Context Resources
+ * These APIs (for example, ::cudaLaunchKernel, ::cudaMemcpyAsync, ::cudaMemsetAsync, etc) take in
+ * a stream and resources are inferred from the context bound to the stream at creation. See ::cudaExecutionCtxStreamCreate
+ * for more details. Developers are expected to use the stream-based APIs for context awareness and
+ * always pass an explicit stream handle to ensure context-awareness, and avoid reliance on the default NULL stream,
+ * which implicitly binds to the current context.
+ *
+ * \section CUDART_CONTEXT_greencontexts Green Contexts
+ *
+ * Green contexts are a lightweight alternative to traditional contexts, that can be used to select
+ * a subset of device resources. This allows the developer to, for example, select SMs from distinct spatial
+ * partitions of the GPU and target them via CUDA stream operations, kernel launches, etc.
+ *
+ * Here are the broad initial steps to follow to get started:
+ * - (1) Start with an initial set of resources. For SM resources, they can be fetched via ::cudaDeviceGetDevResource.
+ *  In case of workqueues, a new configuration can be used or an existing one queried via the ::cudaDeviceGetDevResource API.
+ * - (2) Modify these resources by either partitioning them (in case of SMs) or changing the configuration (in case of workqueues).
+ *  To partition SMs, we recommend ::cudaDevSmResourceSplit. Changing the workqueue configuration can be done directly in place.
+ * - (3) Finalize the specification of resources by creating a descriptor via ::cudaDevResourceGenerateDesc.
+ * - (4) Create a green context via ::cudaGreenCtxCreate. This provisions the resource, such as workqueues
+ *  (until this step it was only a configuration specification).
+ * - (5) Create a stream via ::cudaExecutionCtxStreamCreate, and use it throughout your application.
+ *
+ * <b>SMs</b>
+ *
+ * There are two possible partition operations - with ::cudaDevSmResourceSplitByCount the partitions created have to follow default
+ * SM count granularity requirements, so it will often be rounded up and aligned to a default value. On the other hand,
+ * ::cudaDevSmResourceSplit is explicit and allows for creation of non-equal groups. It will not round up automatically - instead
+ * it is the developer’s responsibility to query and set the correct values.
+ * These requirements can be queried with ::cudaDeviceGetDevResource to determine the alignment granularity (sm.smCoscheduledAlignment).
+ * A general guideline on the default values for each compute architecture:
+ * - On Compute Architecture 7.X, 8.X, and all Tegra SoC:
+ *   - The smCount must be a multiple of 2.
+ *   - The alignment (and default value of coscheduledSmCount) is 2.
+ * - On Compute Architecture 9.0+:
+ *   - The smCount must be a multiple of 8, or coscheduledSmCount if provided.
+ *   - The alignment (and default value of coscheduledSmCount) is 8.
+ * While the maximum value for coscheduled SM count is 32 on all Compute Architecture 9.0+, it's recommended to follow cluster size requirements.
+ * The portable cluster size and the max cluster size should be used in order to benefit from this co-scheduling.
+ *
+ * <b>Workqueues</b>
+ *
+ * For \p cudaDevResourceTypeWorkqueueConfig, the resource specifies the expected maximum number of concurrent stream-ordered
+ * workloads via the \p wqConcurrencyLimit field. The \p sharingScope field determines how workqueue resources are shared:
+ * - \p cudaDevWorkqueueConfigScopeDeviceCtx: Use all shared workqueue resources across all contexts (default driver behavior).
+ * - \p cudaDevWorkqueueConfigScopeGreenCtxBalanced: When possible, use non-overlapping workqueue resources with other balanced green contexts.
+ *
+ * The maximum concurrency limit depends on ::CUDA_DEVICE_MAX_CONNECTIONS and can be queried from the device via ::cudaDeviceGetDevResource.
+ * Configurations may exceed this concurrency limit, but the driver will not guarantee that work submission remains non-overlapping.
+ *
+ * For \p cudaDevResourceTypeWorkqueue, the resource represents a pre-existing workqueue that can be retrieved from existing
+ * execution contexts. This allows reusing workqueue resources across different execution contexts.
+ *
+ * <b>On Concurrency</b>
+ *
+ * Even if the green contexts have disjoint SM partitions, it is not guaranteed that the kernels launched in them will run concurrently
+ * or have forward progress guarantees. This is due to other resources that could cause a dependency. Using a combination of disjoint SMs
+ * and \p cudaDevWorkqueueConfigScopeGreenCtxBalanced workqueue configurations can provide the best chance of avoiding interference.
+ * More resources will be added in the future to provide stronger guarantees.
+ *
+ * Additionally, there are two known scenarios, where its possible for the workload to run on more SMs than was provisioned (but never less).
+ *
+ * - On Volta+ MPS: When \p CUDA_MPS_ACTIVE_THREAD_PERCENTAGE is used,
+ * the set of SMs that are used for running kernels can be scaled up to the value of SMs used for the MPS client.
+ * - On Compute Architecture 9.x: When a module with dynamic parallelism (CDP) is loaded, all future
+ * kernels running under green contexts may use and share an additional set of 2 SMs.
+ */
+
+/**
+ * \brief Get device resources
+ *
+ * Get the \p type resources available to the \p device.
+ * This may often be the starting point for further partitioning or configuring
+ * of resources.
+ *
+ * Note: The API is not supported on 32-bit platforms.
+ *
+ * \param device - Device to get resource for
+ * \param resource - Output pointer to a cudaDevResource structure
+ * \param type - Type of resource to retrieve
+ *
+ * \return
+ * ::cudaSuccess,
+ * ::cudaErrorInvalidValue,
+ * ::cudaErrorNotPermitted,
+ * ::cudaErrorInvalidDevice,
+ * ::cudaErrorInvalidResourceType,
+ * ::cudaErrorNotSupported,
+ * ::cudaErrorCudartUnloading,
+ * ::cudaErrorInitializationError
+ * \note_callback
+ *
+ * \sa
+ * ::cuDeviceGetDevResource,
+ * ::cudaExecutionCtxGetDevResource,
+ * ::cudaDevSmResourceSplit,
+ * ::cudaDevResourceGenerateDesc
+ */
+extern __host__ cudaError_t CUDARTAPI cudaDeviceGetDevResource(int device, cudaDevResource *resource, enum cudaDevResourceType type);
+
+/**
+ * \brief Splits \p cudaDevResourceTypeSm resources.
+ *
+ * Splits \p cudaDevResourceTypeSm resources into \p nbGroups, adhering to the
+ * minimum SM count specified in \p minCount and the usage flags in \p flags.
+ * If \p result is NULL, the API simulates a split and provides the amount of groups that
+ * would be created in \p nbGroups. Otherwise, \p nbGroups must point to the amount of elements
+ * in \p result and on return, the API will overwrite \p nbGroups with the amount actually created.
+ * The groups are written to the array in \p result.
+ * \p nbGroups can be less than the total amount if a smaller number of groups is needed.
+ *
+ * This API is used to spatially partition the input resource. The input resource needs to come
+ * from one of ::cudaDeviceGetDevResource, or ::cudaExecutionCtxGetDevResource.
+ * A limitation of the API is that the output results cannot be split again without
+ * first creating a descriptor and a green context with that descriptor.
+ *
+ * When creating the groups, the API will take into account the performance and functional
+ * characteristics of the input resource, and guarantee a split that will create a disjoint
+ * set of symmetrical partitions. This may lead to fewer groups created than purely dividing
+ * the total SM count by the \p minCount due to cluster requirements or alignment and granularity
+ * requirements for the minCount.
+ * These requirements can be queried with ::cudaDeviceGetDevResource, or ::cudaExecutionCtxGetDevResource
+ * for ::cudaDevResourceTypeSm, using the \p minSmPartitionSize and \p smCoscheduledAlignment fields
+ * to determine minimum partition size and alignment granularity, respectively.
+ *
+ * The \p remainder set does not have the same functional or performance guarantees as the groups
+ * in \p result. Its use should be carefully planned and future partitions of the \p remainder set
+ * are discouraged.
+ *
+ * The following flags are supported:
+ * - \p cudaDevSmResourceSplitIgnoreSmCoscheduling : Lower the minimum SM count and alignment, and
+ *   treat each SM independent of its hierarchy. This allows more fine grained partitions but at the
+ *   cost of advanced features (such as large clusters on compute capability 9.0+).
+ * - \p cudaDevSmResourceSplitMaxPotentialClusterSize : Compute Capability 9.0+ only. Attempt to
+ *   create groups that may allow for maximally sized thread clusters. This can be queried post
+ *   green context creation using ::cudaOccupancyMaxPotentialClusterSize.
+ *
+ * A successful API call must either have:
+ * - A valid array of \p result pointers of size passed in \p nbGroups, with \p input of type
+ *   \p cudaDevResourceTypeSm. Value of \p minCount must be between 0 and the SM count specified
+ *   in \p input. \p remaining may be NULL.
+ * - NULL passed in for \p result, with a valid integer pointer in \p nbGroups and \p input of
+ *   type \p cudaDevResourceTypeSm. Value of \p minCount must be between 0 and the SM count
+ *   specified in \p input. \p remaining may be NULL. This queries the number of groups that
+ *   would be created by the API.
+ *
+ * Note: The API is not supported on 32-bit platforms.
+ *
+ * \param result - Output array of \p cudaDevResource resources. Can be NULL to query the
+ * number of groups.
+ * \param nbGroups - This is a pointer, specifying the number of groups that would be or
+ * should be created as described below.
+ * \param input - Input SM resource to be split. Must be a valid \p cudaDevSmResource resource.
+ * \param remaining - If the input resource cannot be cleanly split among \p nbGroups,
+ * the remaining is placed in here. Can be ommitted (NULL) if the user does not need the remaining set.
+ * \param flags - Flags specifying how these partitions are used or which constraints to abide by
+ * when splitting the input. Zero is valid for default behavior.
+ * \param minCount - Minimum number of SMs required
+ *
+ * \return
+ * ::cudaSuccess,
+ * ::cudaErrorInvalidValue,
+ * ::cudaErrorNotPermitted,
+ * ::cudaErrorInvalidResourceType,
+ * ::cudaErrorInvalidResourceConfiguration,
+ * ::cudaErrorNotSupported,
+ * ::cudaErrorCudartUnloading,
+ * ::cudaErrorInitializationError
+ * \note_callback
+ *
+ * \sa
+ * ::cuDevSmResourceSplitByCount,
+ * ::cudaDeviceGetDevResource,
+ * ::cudaExecutionCtxGetDevResource,
+ * ::cudaDevResourceGenerateDesc
+ */
+extern __host__ cudaError_t CUDARTAPI cudaDevSmResourceSplitByCount(
+    cudaDevResource *result, unsigned int *nbGroups, const cudaDevResource *input, cudaDevResource *remaining, unsigned int flags, unsigned int minCount);
+
+/**
+ * \brief Splits a \p cudaDevResourceTypeSm resource into structured groups.
+ *
+ * This API will split a resource of ::cudaDevResourceTypeSm into \p nbGroups structured device resource groups (the \p result array),
+ * as well as an optional \p remainder, according to a set of requirements specified in the \p groupParams array. The term “structured”
+ * is a trait that specifies the \p result has SMs that are co-scheduled together. This co-scheduling can be specified via the \p coscheduledSmCount
+ * field of the \p groupParams structure, while the \p smCount will specify how many SMs are required in total for that result.
+ * The remainder is always “unstructured”, it does not have any set guarantees with respect to co-scheduling and those properties will need to
+ * either be queried via the occupancy set of APIs or further split into structured groups by this API.
+ *
+ * The API has a discovery mode for use cases where it is difficult to know ahead of time what the SM count should be.
+ * Discovery happens when the \p smCount field of a given \p groupParams array entry is set to 0 - the smCount will be filled in by the API
+ * with the derived SM count according to the provided \p groupParams fields and constraints. Discovery can be used with both a valid result
+ * array and with a NULL \p result pointer value. The latter is useful in situations where the smCount will end up being zero, which is an invalid
+ * value to create a result entry with, but allowed for discovery purposes when the \p result is NULL.
+ *
+ * The \p groupParams array is evaluated from index 0 to \p nbGroups - 1. For each index in the \p groupParams array,
+ * the API will evaluate which SMs may be a good fit based on constraints and assign those SMs to \p result.
+ * This evaluation order is important to consider when using discovery mode, as it helps discover the remaining SMs.
+ *
+ * For a valid call:
+ * - \p result should point to a \p cudaDevResource array of size \p nbGroups, or alternatively, may be NULL, if the developer wishes for only the groupParams entries to be updated
+ *
+ * - \p input should be a valid ::cudaDevResourceTypeSm resource that originates from querying the execution context, or device.
+ *
+ * - The \p remainder group may be NULL.
+ *
+ * - There are no API \p flags at this time, so the value passed in should be 0.
+ *
+ * - A ::cudaDevSmResourceGroupParams array of size \p nbGroups. Each entry must be zero-initialized.
+ *     - \p smCount: must be either 0 or in the range of [2,inputSmCount] where inputSmCount is the amount of SMs the \p input resource has.
+ *     \p smCount must be a multiple of 2, as well as a multiple of \p coscheduledSmCount. When assigning SMs to a group (and if results are
+ *     expected by having the \p result parameter set), \p smCount cannot end up with 0 or a value less than \p coscheduledSmCount
+ *     otherwise ::cudaErrorInvalidResourceConfiguration will be returned.
+ *     - \p coscheduledSmCount: allows grouping SMs together in order to be able to launch clusters on Compute Architecture 9.0+.
+ *     The default value may be queried from the device’s ::cudaDevResourceTypeSm resource (8 on Compute Architecture 9.0+ and 2 otherwise).
+ *     The maximum is 32 on Compute Architecture 9.0+ and 2 otherwise.
+ *     - \p preferredCoscheduledSmCount: Attempts to merge \p coscheduledSmCount groups into larger groups,
+ *     in order to make use of \p preferredClusterDimensions on Compute Architecture 10.0+. The default value is set to \p coscheduledSmCount.
+ *     - \p flags:
+ *         - \p cudaDevSmResourceGroupBackfill: lets \p smCount be a non-multiple of \p coscheduledSmCount, filling the difference between SM count
+ *         and already assigned co-scheduled groupings with other SMs. This lets any resulting group behave similar to the \p remainder group for example.
+ *
+ * <b>Example params and their effect:</b>
+ *
+ * A groupParams array element is defined in the following order:
+ * \code
+ * { .smCount, .coscheduledSmCount, .preferredCoscheduledSmCount, .flags, \/\* .reserved \*\/ }
+ * \endcode
+ *
+ * \code
+// Example 1
+// Will discover how many SMs there are, that are co-scheduled in groups of smCoscheduledAlignment.
+// The rest is placed in the optional remainder.
+cudaDevSmResourceGroupParams params { 0, 0, 0, 0 };
+ * \endcode
+ * \code
+// Example 2
+// Assuming the device has 10+ SMs, the result will have 10 SMs that are co-scheduled in groups of 2 SMs.
+// The rest is placed in the optional remainder.
+cudaDevSmResourceGroupParams params { 10, 2, 0, 0};
+// Setting the coscheduledSmCount to 2 guarantees that we can always have a valid result
+// as long as the SM count is less than or equal to the input resource SM count.
+ * \endcode
+ * \code
+// Example 3
+// A single piece is split-off, but instead of assigning the rest to the remainder, a second group contains everything else
+// This assumes the device has 10+ SMs (8 of which are coscheduled in groups of 4),
+// otherwise the second group could end up with 0 SMs, which is not allowed.
+cudaDevSmResourceGroupParams params { {8, 4, 0, 0}, {0, 2, 0, cudaDevSmResourceGroupBackfill } }
+ * \endcode
+ *
+ * The difference between a catch-all param group as the last entry and the remainder is in two aspects:
+ * - The remainder may be NULL / _TYPE_INVALID (if there are no SMs remaining), while a result group must always be valid.
+ * - The remainder does not have a structure, while the result group will always need to adhere to a structure
+ * of coscheduledSmCount (even if its just 2), and therefore must always have enough coscheduled SMs to cover
+ * that requirement (even with the \p cudaDevSmResourceGroupBackfill flag enabled).
+ *
+ * Splitting an input into N groups, can be accomplished by repeatedly splitting off 1 group and re-splitting
+ * the remainder (a bisect operation). However, it's recommended to accomplish this with a single call wherever possible.
+ *
+ * \param result - Output array of \p cudaDevResource resources. Can be NULL, alongside an smCount of 0, for discovery purpose.
+ * \param nbGroups - Specifies the number of groups in \p result and \p groupParams
+ * \param input - Input SM resource to be split. Must be a valid \p cudaDevResourceTypeSm resource.
+ * \param remainder - If splitting the input resource leaves any SMs, the remainder is placed in here.
+ * \param flags - Flags specifying how the API should behave. The value should be 0 for now.
+ * \param groupParams - Description of how the SMs should be split and assigned to the corresponding result entry.
+ *
+ * \return
+ * ::cudaSuccess,
+ * ::cudaErrorInvalidValue,
+ * ::cudaErrorNotPermitted,
+ * ::cudaErrorInvalidResourceType,
+ * ::cudaErrorInvalidResourceConfiguration,
+ * ::cudaErrorNotSupported,
+ * ::cudaErrorCudartUnloading,
+ * ::cudaErrorInitializationError
+ * \note_callback
+ *
+ * \sa
+ * ::cuDevSmResourceSplit,
+ * ::cudaDeviceGetDevResource,
+ * ::cudaExecutionCtxGetDevResource,
+ * ::cudaDevResourceGenerateDesc
+ */
+extern __host__ cudaError_t CUDARTAPI cudaDevSmResourceSplit(
+    cudaDevResource* result, unsigned int nbGroups, const cudaDevResource* input, cudaDevResource* remainder, unsigned int flags, cudaDevSmResourceGroupParams* groupParams);
+
+/**
+ * \brief Generate a resource descriptor
+ *
+ * Generates a single resource descriptor with the set of resources specified in \p resources.
+ * The generated resource descriptor is necessary for the creation of green contexts via the
+ * ::cudaGreenCtxCreate API. Resources of the same type can be passed in, provided they meet
+ * the requirements as noted below.
+ *
+ * A successful API call must have:
+ * - A valid output pointer for the \p phDesc descriptor as well as a valid array of \p resources pointers,
+ * with the array size passed in \p nbResources.
+ * If multiple resources are provided in \p resources, the device they came from must be the same,
+ * otherwise ::cudaErrorInvalidResourceConfiguration is returned.
+ * If multiple resources are provided in \p resources and they are of type ::cudaDevResourceTypeSm,
+ * they must be outputs (whether \p result or \p remaining) from the same split API instance and have
+ * the same smCoscheduledAlignment values, otherwise ::cudaErrorInvalidResourceConfiguration is returned.
+ *
+ * Note: The API is not supported on 32-bit platforms.
+ *
+ * \param phDesc - Output descriptor
+ * \param resources - Array of resources to be included in the descriptor
+ * \param nbResources - Number of resources passed in \p resources
+ *
+ * \return
+ * ::cudaSuccess,
+ * ::cudaErrorInvalidValue,
+ * ::cudaErrorNotPermitted,
+ * ::cudaErrorInvalidResourceType,
+ * ::cudaErrorInvalidResourceConfiguration,
+ * ::cudaErrorNotSupported,
+ * ::cudaErrorOutOfMemory,
+ * ::cudaErrorCudartUnloading,
+ * ::cudaErrorInitializationError
+ * \note_callback
+ *
+ * \sa
+ * ::cuDevResourceGenerateDesc,
+ * ::cudaDeviceGetDevResource,
+ * ::cudaExecutionCtxGetDevResource,
+ * ::cudaDevSmResourceSplit,
+ * ::cudaGreenCtxCreate
+ */
+extern __host__ cudaError_t CUDARTAPI cudaDevResourceGenerateDesc(cudaDevResourceDesc_t *phDesc, cudaDevResource *resources, unsigned int nbResources);
+
+/**
+ * \brief Creates a green context with a specified set of resources.
+ *
+ * This API creates a green context with the resources specified in the descriptor \p desc and
+ * returns it in the handle represented by \p phCtx.
+ *
+ * This API retains the device’s primary context for the lifetime of the green context.
+ * The primary context will be released when the green context is destroyed. To avoid the
+ * overhead of repeated initialization and teardown, it is recommended to explicitly
+ * initialize the device's primary context ahead of time using ::cudaInitDevice. This
+ * ensures that the primary context remains initialized throughout the program’s lifetime,
+ * minimizing overhead during green context creation and destruction.
+ *
+ * The API does not create a default stream for the green context. Developers are expected
+ * to create streams explicitly using ::cudaExecutionCtxStreamCreate to submit work
+ * to the green context.
+ *
+ * Note: The API is not supported on 32-bit platforms.
+ *
+ * \param phCtx - Pointer for the output handle to the green context
+ * \param desc - Descriptor generated via ::cudaDevResourceGenerateDesc which contains the set of resources to be used
+ * \param device - Device on which to create the green context.
+ * \param flags - Green context creation flags. Must be 0, currently reserved for future use.
+ *
+ * \return
+ * ::cudaSuccess,
+ * ::cudaErrorInvalidValue,
+ * ::cudaErrorInvalidDevice,
+ * ::cudaErrorNotPermitted,
+ * ::cudaErrorNotSupported,
+ * ::cudaErrorOutOfMemory,
+ * ::cudaErrorCudartUnloading,
+ * ::cudaErrorInitializationError
+ * \note_callback
+ *
+ * \sa
+ * ::cudaDeviceGetDevResource,
+ * ::cudaDevSmResourceSplit,
+ * ::cudaDevResourceGenerateDesc,
+ * ::cudaExecutionCtxGetDevResource,
+ * ::cudaExecutionCtxDestroy,
+ * ::cudaInitDevice,
+ * ::cudaExecutionCtxStreamCreate
+ */
+extern __host__ cudaError_t CUDARTAPI cudaGreenCtxCreate(cudaExecutionContext_t *phCtx, cudaDevResourceDesc_t desc, int device, unsigned int flags);
+
+/**
+ * \brief Destroy a execution context
+ *
+ * Destroys the specified execution context \p ctx. It is the responsibility of the caller
+ * to ensure that no API call issues using \p ctx while ::cudaExecutionCtxDestroy() is executing or
+ * subsequently.
+ *
+ * If \p ctx is a green context, any resources provisioned for it (that were initially available via the resource descriptor)
+ * are released as well.
+ *
+ * The API does not destroy streams created via ::cudaExecutionCtxStreamCreate. Users are expected to
+ * destroy these streams explicitly using ::cudaStreamDestroy to avoid resource leaks. Once the
+ * execution context is destroyed, any subsequent API calls involving these streams will return
+ * ::cudaErrorStreamDetached with the exception of the following APIs:
+ * - ::cudaStreamDestroy. Note this is only supported on CUDA drivers 13.1 and above.
+ *
+ * Additionally, the API will invalidate all active captures on these streams.
+ *
+ * Passing in a \p ctx that was not explicitly created via CUDA Runtime APIs is not allowed and will
+ * result in undefined behavior.
+ *
+ * \param ctx - Execution context to destroy (required parameter, see note below)
+ *
+ * \return
+ * ::cudaSuccess,
+ * ::cudaErrorInvalidValue,
+ * ::cudaErrorNotPermitted,
+ * ::cudaErrorCudartUnloading,
+ * ::cudaErrorInitializationError
+ * \note_callback
+ * \note_cudaExecutionContext_t_required_param
+ *
+ * \sa
+ * ::cudaGreenCtxCreate
+ */
+extern __host__ cudaError_t CUDARTAPI cudaExecutionCtxDestroy(cudaExecutionContext_t ctx);
+
+/**
+ * \brief Get context resources
+ *
+ * Get the \p type resources available to context represented by \p ctx.
+ *
+ * Note: The API is not supported on 32-bit platforms.
+ *
+ * \param ctx - Execution context to get resource for (required parameter, see note below)
+ * \param resource - Output pointer to a cudaDevResource structure
+ * \param type - Type of resource to retrieve
+ *
+ * \return
+ * ::cudaSuccess,
+ * ::cudaErrorInvalidValue,
+ * ::cudaErrorNotSupported,
+ * ::cudaErrorNotPermitted,
+ * ::cudaErrorCudartUnloading,
+ * ::cudaErrorInitializationError
+ * \notefnerr
+ * \note_callback
+ * \note_cudaExecutionContext_t_required_param
+ *
+ * \sa
+ * ::cudaDeviceGetDevResource,
+ * ::cudaDevSmResourceSplit,
+ * ::cudaDevResourceGenerateDesc,
+ * ::cudaGreenCtxCreate
+ */
+extern __host__ cudaError_t CUDARTAPI cudaExecutionCtxGetDevResource(cudaExecutionContext_t ctx, cudaDevResource *resource, enum cudaDevResourceType type);
+
+/**
+ * \brief Returns the device handle for the execution context
+ *
+ * Returns in \p *device the handle of the specified execution context's device.
+ * The execution context should not be NULL.
+ *
+ * \param device - Returned device handle for the specified execution context
+ * \param ctx - Execution context for which to obtain the device (required parameter, see note below)
+ *
+ * \return
+ * ::cudaSuccess,
+ * ::cudaErrorCudartUnloading,
+ * ::cudaErrorInitializationError,
+ * ::cudaErrorInvalidValue,
+ * ::cudaErrorNotPermitted
+ * \notefnerr
+ * \note_callback
+ * \note_cudaExecutionContext_t_required_param
+ *
+ * \sa ::cudaGreenCtxCreate,
+ * ::cudaExecutionCtxDestroy,
+ * ::cuCtxGetDevice
+ */
+extern __host__ cudaError_t CUDARTAPI cudaExecutionCtxGetDevice(int *device, cudaExecutionContext_t ctx);
+
+/**
+ * \brief Returns the unique Id associated with the execution context supplied
+ *
+ * Returns in \p ctxId the unique Id which is associated with a given context.
+ * The Id is unique for the life of the program for this instance of CUDA.
+ * The execution context should not be NULL.
+ *
+ * \param ctx - Context for which to obtain the Id (required parameter, see note below)
+ * \param ctxId - Pointer to store the Id of the context
+ *
+ * \return
+ * ::cudaSuccess,
+ * ::cudaErrorCudartUnloading,
+ * ::cudaErrorInitializationError,
+ * ::cudaErrorInvalidValue,
+ * ::cudaErrorNotPermitted
+ * \notefnerr
+ * \note_callback
+ * \note_cudaExecutionContext_t_required_param
+ *
+ * \sa ::cudaGreenCtxCreate,
+ * ::cudaExecutionCtxDestroy,
+ * ::cudaExecutionCtxGetDevice,
+ * ::cuCtxGetId
+ */
+extern __host__ cudaError_t CUDARTAPI cudaExecutionCtxGetId(cudaExecutionContext_t ctx, unsigned long long *ctxId);
+
+/**
+ * \brief Creates a stream and initializes it for the given execution context.
+ *
+ * The API creates a CUDA stream with the specified \p flags and \p priority,
+ * initializing it with resources as defined at the time of creating the specified \p ctx.
+ * Additionally, the API also enables work submitted to to the stream to be tracked under \p ctx.
+ *
+ * The supported values for \p flags are:
+ * - ::cudaStreamDefault: Default stream creation flag. This would be ::cudaStreamNonBlocking for
+ *   streams created on a green context.
+ * - ::cudaStreamNonBlocking: Specifies that work running in the created stream may run concurrently
+ *   with work in stream 0 (the NULL stream), and that the created stream should perform no implicit
+ *   synchronization with stream 0
+ *
+ * Specifying \p priority affects the scheduling priority of work in the stream. Priorities provide a
+ * hint to preferentially run work with higher priority when possible, but do not preempt
+ * already-running work or provide any other functional guarantee on execution order.
+ * \p priority follows a convention where lower numbers represent higher priorities.
+ * '0' represents default priority. The range of meaningful numerical priorities can
+ * be queried using ::cudaDeviceGetStreamPriorityRange. If the specified priority is
+ * outside the numerical range returned by ::cudaDeviceGetStreamPriorityRange,
+ * it will automatically be clamped to the lowest or the highest number in the range.
+ *
+ * \param phStream - Returned stream handle
+ * \param ctx      - Execution context to initialize the stream with (required parameter, see note below)
+ * \param flags    - Flags for stream creation
+ * \param priority - Stream priority
+ *
+ * \return
+ * ::cudaSuccess,
+ * ::cudaErrorInvalidValue,
+ * ::cudaErrorNotPermitted,
+ * ::cudaErrorOutOfMemory,
+ * ::cudaErrorCudartUnloading,
+ * ::cudaErrorInitializationError
+ * \notefnerr
+ * \note_callback
+ * \note_cudaExecutionContext_t_required_param
+ *
+ * \note In the current implementation, only compute kernels launched in
+ * priority streams are affected by the stream's priority. Stream priorities have
+ * no effect on host-to-device and device-to-host memory operations.
+ *
+ * \sa ::cudaStreamDestroy,
+ * ::cudaGreenCtxCreate,
+ * ::cudaDeviceGetStreamPriorityRange,
+ * ::cudaStreamGetFlags,
+ * ::cudaStreamGetPriority,
+ * ::cudaStreamGetDevice,
+ * ::cudaStreamGetDevResource,
+ * ::cudaLaunchKernel,
+ * ::cudaEventRecord,
+ * ::cudaStreamWaitEvent,
+ * ::cudaStreamQuery,
+ * ::cudaStreamSynchronize,
+ * ::cudaStreamAddCallback
+ */
+extern __host__ cudaError_t CUDARTAPI cudaExecutionCtxStreamCreate(cudaStream_t *phStream, cudaExecutionContext_t ctx, unsigned int flags, int priority);
+
+/**
+ * \brief Block for the specified execution context's tasks to complete
+ *
+ * Blocks until the specified execution context has completed all preceding requested tasks.
+ * If the specified execution context is the device (primary) context obtained via ::cudaDeviceGetExecutionCtx,
+ * green contexts that have been created on the device will also be synchronized.
+ *
+ * The API returns an error if one of the preceding tasks failed.
+ *
+ * \param ctx - Execution context to synchronize (required parameter, see note below)
+ *
+ * \return
+ * ::cudaSuccess,
+ * ::cudaErrorCudartUnloading,
+ * ::cudaErrorDeviceUninitialized,
+ * ::cudaErrorInvalidValue
+ * \notefnerr
+ * \note_callback
+ * \note_cudaExecutionContext_t_required_param
+ *
+ * \sa
+ * ::cudaGreenCtxCreate,
+ * ::cudaExecutionCtxDestroy,
+ * ::cudaDeviceSynchronize,
+ * ::cuCtxSynchronize_v2
+ */
+extern __host__ cudaError_t CUDARTAPI cudaExecutionCtxSynchronize(cudaExecutionContext_t ctx);
+
+/**
+ * \brief Get stream resources
+ *
+ * Get the \p type resources available to the \p hStream and store them in \p resource.
+ *
+ * Note: The API will return ::cudaErrorInvalidResourceType is \p type is
+ * \p cudaDevResourceTypeWorkqueueConfig or \p cudaDevResourceTypeWorkqueue.
+ *
+ * \param hStream - Stream to get resource for
+ * \param resource - Output pointer to a cudaDevResource structure
+ * \param type - Type of resource to retrieve
+ *
+ * \return
+ * ::cudaSuccess,
+ * ::cudaErrorCudartUnloading,
+ * ::cudaErrorInitializationError,
+ * ::cudaErrorDeviceUninitialized,
+ * ::cudaErrorInvalidResourceType,
+ * ::cudaErrorInvalidValue,
+ * ::cudaErrorInvalidHandle,
+ * ::cudaErrorNotPermitted,
+ * ::cudaErrorCallRequiresNewerDriver,
+ * \notefnerr
+ * \note_callback
+ *
+ * \sa
+ * ::cudaGreenCtxCreate,
+ * ::cudaExecutionCtxStreamCreate,
+ * ::cudaStreamCreate,
+ * ::cudaDevSmResourceSplit,
+ * ::cudaDevResourceGenerateDesc,
+ * ::cuStreamGetDevResource
+ */
+extern __host__ cudaError_t CUDARTAPI cudaStreamGetDevResource(cudaStream_t hStream, cudaDevResource *resource, enum cudaDevResourceType type);
+
+/**
+ * \brief Records an event for the specified execution context
+ *
+ * Captures in \p event all the activities of the execution context \p ctx
+ * at the time of this call. \p event and \p ctx must be from the same
+ * CUDA device, otherwise ::cudaErrorInvalidHandle will be returned.
+ * Calls such as ::cudaEventQuery() or ::cudaExecutionCtxWaitEvent() will then examine
+ * or wait for completion of the work that was captured.
+ * Uses of \p ctx after this call do not modify \p event.
+ * If the execution context passed to \p ctx is the device (primary) context obtained via
+ * ::cudaDeviceGetExecutionCtx(), \p event will capture all the activities of the green
+ * contexts created on the device as well.
+ *
+ * \note The API will return ::cudaErrorStreamCaptureUnsupported if the
+ * specified execution context \p ctx has a stream in the capture mode. In such a case,
+ * the call will invalidate all the conflicting captures.
+ *
+ * \param ctx - Execution context to record event for (required parameter, see note below)
+ * \param event - Event to record
+ *
+ * \return
+ * ::cudaSuccess,
+ * ::cudaErrorCudartUnloading,
+ * ::cudaErrorInitializationError,
+ * ::cudaErrorInvalidHandle,
+ * ::cudaErrorStreamCaptureUnsupported
+ * \notefnerr
+ * \note_callback
+ * \note_cudaExecutionContext_t_required_param
+ *
+ * \sa
+ * ::cudaEventRecord,
+ * ::cudaExecutionCtxWaitEvent,
+ * ::cuCtxRecordEvent,
+ * ::cuGreenCtxRecordEvent
+ */
+extern __host__ cudaError_t CUDARTAPI cudaExecutionCtxRecordEvent(cudaExecutionContext_t ctx, cudaEvent_t event);
+
+/**
+ * \brief Make an execution context wait on an event
+ *
+ * Makes all future work submitted to execution context \p ctx wait for all work
+ * captured in \p event. The synchronization will be performed on the device
+ * and will not block the calling CPU thread. See ::cudaExecutionCtxRecordEvent()
+ * for details on what is captured by an event.
+ * If the execution context passed to \p ctx is the device (primary) context obtained via
+ * ::cudaDeviceGetExecutionCtx(), all green contexts created on the device will wait for
+ * \p event as well.
+ *
+ * \note \p event may be from a different execution context or device than \p ctx.
+ *
+ * \note The API will return ::cudaErrorStreamCaptureUnsupported and
+ * invalidate the capture if the specified event \p event is part of an ongoing
+ * capture sequence or if the specified execution context \p ctx has a stream in the capture mode.
+ *
+ * \param ctx    - Execution context to wait for (required parameter, see note below)
+ * \param event  - Event to wait on
+ *
+ * \return
+ * ::cudaSuccess,
+ * ::cudaErrorCudartUnloading,
+ * ::cudaErrorInitializationError,
+ * ::cudaErrorInvalidHandle,
+ * ::cudaErrorStreamCaptureUnsupported
+ * \notefnerr
+ * \note_callback
+ * \note_cudaExecutionContext_t_required_param
+ *
+ * \sa
+ * ::cudaExecutionCtxRecordEvent,
+ * ::cudaStreamWaitEvent,
+ * ::cuCtxWaitEvent,
+ * ::cuGreenCtxWaitEvent
+ */
+extern __host__ cudaError_t CUDARTAPI cudaExecutionCtxWaitEvent(cudaExecutionContext_t ctx, cudaEvent_t event);
+
+/**
+ * \brief Returns the execution context for a device
+ *
+ * Returns in \p ctx the execution context for the specified device. This is the device's primary context.
+ * The returned context can then be passed to APIs that take in a cudaExecutionContext_t enabling explicit
+ * context-based programming without relying on thread-local state.
+ *
+ * Passing the returned execution context to ::cudaExecutionCtxDestroy() is not allowed and will result in undefined behavior.
+ *
+ * \param ctx - Returns the device execution context
+ * \param device - Device to get the execution context for
+ *
+ * \return
+ * ::cudaSuccess,
+ * ::cudaErrorInvalidValue,
+ * ::cudaErrorInvalidDevice
+ *
+ * \sa
+ * cudaExecutionCtxGetDevice,
+ * cudaExecutionCtxGetId
+ */
+extern __host__ cudaError_t CUDARTAPI cudaDeviceGetExecutionCtx(cudaExecutionContext_t *ctx, int device);
+
+/** @} */ /* END CUDART_CONTEXT */
+
 /** \cond impl_private */
 extern __host__ cudaError_t CUDARTAPI cudaGetExportTable(const void **ppExportTable, const cudaUUID_t *pExportTableId);
 /** \endcond impl_private */
@@ -13594,33 +14532,39 @@ extern __host__ cudaError_t CUDARTAPI cudaGetExportTable(const void **ppExportTa
  *
  * @{
  *
- * \section CUDART_CUDA_primary Primary Contexts
+ * \section CUDART_CUDA_execution_context Execution Contexts
  *
- * There exists a one to one relationship between CUDA devices in the CUDA Runtime
- * API and ::CUcontext s in the CUDA Driver API within a process.  The specific
- * context which the CUDA Runtime API uses for a device is called the device's
- * primary context.  From the perspective of the CUDA Runtime API, a device and 
- * its primary context are synonymous.
+ * The CUDA Runtime provides ::cudaExecutionContext_t as an abstraction over
+ * driver-level contexts—specifically, green contexts and the primary context.
+ *
+ * There are two primary ways to obtain an execution context:
+ * - ::cudaDeviceGetExecutionCtx: Returns the execution context that corresponds to the primary context of the specified device.
+ * - ::cudaGreenCtxCreate: Creates a green context with the specified resources and returns an execution context.
+ *
+ * Note: Developers should treat ::cudaExecutionContext_t as an opaque handle and avoid assumptions
+ * about its underlying representation. The CUDA Runtime does not provide a way to convert this
+ * handle into a ::CUcontext or ::CUgreenCtx.
+ *
+ *
+ * \section CUDART_CUDA_primary Primary Context (aka Device Execution Context)
+ *
+ * The primary context is the default execution context associated with a device in the Runtime.
+ * It can be obtained via a call to ::cudaDeviceGetExecutionCtx(). There is a one-to-one mapping
+ * between CUDA devices in the runtime and their primary contexts within a process.
+ * 
+ * From the CUDA Runtime’s perspective, a device and its primary context are functionally synonymous.
+ *
+ * Unless explicitly overridden, either by making a different context current via the Driver API
+ * (e.g., ::cuCtxSetCurrent()) or by using an explicit execution context handle, the Runtime will
+ * implicitly initialize and use the primary context for API calls as needed.
  *
  * \section CUDART_CUDA_init Initialization and Tear-Down
  *
- * CUDA Runtime API calls operate on the CUDA Driver API ::CUcontext which is current to
- * to the calling host thread.
- * 
- * The function ::cudaInitDevice() ensures that the primary context is initialized
- * for the requested device but does not make it current to the calling thread. 
- *
- * The function ::cudaSetDevice() initializes the primary context for the
- * specified device and makes it current to the calling thread by calling ::cuCtxSetCurrent().
- *
- * The CUDA Runtime API will automatically initialize the primary context for
- * a device at the first CUDA Runtime API call which requires an active context.
- * If no ::CUcontext is current to the calling thread when a CUDA Runtime API call 
- * which requires an active context is made, then the primary context for a device 
- * will be selected, made current to the calling thread, and initialized.
- *
- * The context which the CUDA Runtime API initializes will be initialized using 
- * the parameters specified by the CUDA Runtime API functions
+ * Unless an explicit execution context is specified (see “Execution Context Management” for APIs),
+ * CUDA Runtime API calls operate on the CUDA Driver ::CUcontext which is current to the calling host thread.
+ * If no ::CUcontext is current to the calling thread when a CUDA Runtime API call which requires an active context is made,
+ * then the primary context (device execution context) for a device will be selected, made current to the calling thread, and initialized.
+ * The context will be initialized using the parameters specified by the CUDA Runtime API functions
  * ::cudaSetDeviceFlags(), 
  * ::cudaD3D9SetDirect3DDevice(), 
  * ::cudaD3D10SetDirect3DDevice(), 
@@ -13630,6 +14574,12 @@ extern __host__ cudaError_t CUDARTAPI cudaGetExportTable(const void **ppExportTa
  * Note that these functions will fail with ::cudaErrorSetOnActiveProcess if they are 
  * called when the primary context for the specified device has already been initialized,
  * except for ::cudaSetDeviceFlags() which will simply overwrite the previous settings.
+ *
+ * The function ::cudaInitDevice() ensures that the primary context is initialized
+ * for the requested device but does not make it current to the calling thread.
+ *
+ * The function ::cudaSetDevice() initializes the primary context for the
+ * specified device and makes it current to the calling thread by calling ::cuCtxSetCurrent().
  *
  * Primary contexts will remain active until they are explicitly deinitialized 
  * using ::cudaDeviceReset().  The function ::cudaDeviceReset() will deinitialize the 
@@ -13642,31 +14592,28 @@ extern __host__ cudaError_t CUDARTAPI cudaGetExportTable(const void **ppExportTa
  * the primary context not be reset except just before exit or to recover from an
  * unspecified launch failure.
  * 
- * \section CUDART_CUDA_context Context Interoperability
+ * \section CUDART_CUDA_CUcontext CUcontext Interoperability
  *
  * Note that the use of multiple ::CUcontext s per device within a single process 
  * will substantially degrade performance and is strongly discouraged.  Instead,
- * it is highly recommended that the implicit one-to-one device-to-context mapping
- * for the process provided by the CUDA Runtime API be used.
+ * it is highly recommended to either use execution contexts ::cudaExecutionContext_t or the implicit
+ * one-to-one device-to-primary context mapping for the process provided by the CUDA Runtime API.
  *
  * If a non-primary ::CUcontext created by the CUDA Driver API is current to a
  * thread then the CUDA Runtime API calls to that thread will operate on that 
  * ::CUcontext, with some exceptions listed below.  Interoperability between data
  * types is discussed in the following sections.
  *
- * The function ::cudaPointerGetAttributes() will return the error 
- * ::cudaErrorIncompatibleDriverContext if the pointer being queried was allocated by a 
- * non-primary context.  The function ::cudaDeviceEnablePeerAccess() and the rest of 
- * the peer access API may not be called when a non-primary ::CUcontext is current.  
- * To use the pointer query and peer access APIs with a context created using the 
- * CUDA Driver API, it is necessary that the CUDA Driver API be used to access
- * these features.
+ * The function cudaDeviceEnablePeerAccess() and the rest of the peer access API may not
+ * be called when a non-primary CUcontext is current. To use the peer access APIs with a
+ * context created using the CUDA Driver API, it is necessary that the CUDA Driver API
+ * be used to access these features.
  *
  * All CUDA Runtime API state (e.g, global variables' addresses and values) travels
  * with its underlying ::CUcontext.  In particular, if a ::CUcontext is moved from one 
  * thread to another then all CUDA Runtime API state will move to that thread as well.
  *
- * Please note that attaching to legacy contexts (those with a version of 3010 as returned
+ * Please note that attaching to legacy CUcontext (those with a version of 3010 as returned
  * by ::cuCtxGetApiVersion()) is not possible. The CUDA Runtime will return
  * ::cudaErrorIncompatibleDriverContext in such cases.
  *
@@ -13815,6 +14762,7 @@ extern __host__ cudaError_t CUDARTAPI cudaGetKernel(cudaKernel_t *kernelPtr, con
     #undef cudaMemset3DAsync
     #undef cudaStreamQuery
     #undef cudaStreamGetDevice
+    #undef cudaStreamGetDevResource
     #undef cudaStreamGetFlags
     #undef cudaStreamGetId
     #undef cudaStreamGetPriority
@@ -13852,6 +14800,7 @@ extern __host__ cudaError_t CUDARTAPI cudaGetKernel(cudaKernel_t *kernelPtr, con
     #undef cudaGetDriverEntryPoint
     #undef cudaGetDriverEntryPointByVersion
 
+
     extern __host__ cudaError_t CUDARTAPI cudaMemcpy(void *dst, const void *src, size_t count, enum cudaMemcpyKind kind);
     extern __host__ cudaError_t CUDARTAPI cudaMemcpyToSymbol(const void *symbol, const void *src, size_t count, size_t offset __dv(0), enum cudaMemcpyKind kind __dv(cudaMemcpyHostToDevice));
     extern __host__ cudaError_t CUDARTAPI cudaMemcpyFromSymbol(void *dst, const void *symbol, size_t count, size_t offset __dv(0), enum cudaMemcpyKind kind __dv(cudaMemcpyDeviceToHost));
@@ -13884,6 +14833,7 @@ extern __host__ cudaError_t CUDARTAPI cudaGetKernel(cudaKernel_t *kernelPtr, con
     extern __host__ __cudart_builtin__ cudaError_t CUDARTAPI cudaMemset3DAsync(struct cudaPitchedPtr pitchedDevPtr, int value, struct cudaExtent extent, cudaStream_t stream __dv(0));
     extern __host__ cudaError_t CUDARTAPI cudaStreamQuery(cudaStream_t stream);
     extern __host__ __cudart_builtin__ cudaError_t CUDARTAPI cudaStreamGetDevice(cudaStream_t hStream, int *device);
+    extern __host__ cudaError_t CUDARTAPI cudaStreamGetDevResource(cudaStream_t hStream, cudaDevResource *resource, enum cudaDevResourceType type);
     extern __host__ __cudart_builtin__ cudaError_t CUDARTAPI cudaStreamGetFlags(cudaStream_t hStream, unsigned int *flags);
     extern __host__ __cudart_builtin__ cudaError_t CUDARTAPI cudaStreamGetId(cudaStream_t hStream, unsigned long long *streamId);
     extern __host__ __cudart_builtin__ cudaError_t CUDARTAPI cudaStreamGetPriority(cudaStream_t hStream, int *priority);
@@ -13921,6 +14871,7 @@ extern __host__ cudaError_t CUDARTAPI cudaGetKernel(cudaKernel_t *kernelPtr, con
     extern __host__ cudaError_t CUDARTAPI cudaMallocFromPoolAsync(void **ptr, size_t size, cudaMemPool_t memPool, cudaStream_t stream);
     extern __host__ cudaError_t CUDARTAPI cudaGetDriverEntryPoint(const char *symbol, void **funcPtr, unsigned long long flags, enum cudaDriverEntryPointQueryResult *driverStatus);
     extern __host__ cudaError_t CUDARTAPI cudaGetDriverEntryPointByVersion(const char *symbol, void **funcPtr, unsigned int cudaVersion, unsigned long long flags, enum cudaDriverEntryPointQueryResult *driverStatus);
+
 
 #elif defined(__CUDART_API_PER_THREAD_DEFAULT_STREAM)
     // nvcc stubs reference the 'cudaLaunch'/'cudaLaunchKernel' identifier even if it was defined

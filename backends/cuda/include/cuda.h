@@ -198,6 +198,7 @@ typedef uint64_t cuuint64_t;
     #define cuStreamGetId                       __CUDA_API_PTSZ(cuStreamGetId)
     #define cuStreamGetFlags                    __CUDA_API_PTSZ(cuStreamGetFlags)
     #define cuStreamGetDevice                   __CUDA_API_PTSZ(cuStreamGetDevice)
+    #define cuStreamGetDevResource              __CUDA_API_PTSZ(cuStreamGetDevResource)
     #define cuStreamGetCtx                      __CUDA_API_PTSZ(cuStreamGetCtx)
     #define cuStreamGetCtx_v2                   __CUDA_API_PTSZ(cuStreamGetCtx_v2)
     #define cuStreamWaitEvent                   __CUDA_API_PTSZ(cuStreamWaitEvent)
@@ -260,7 +261,7 @@ typedef uint64_t cuuint64_t;
 /**
  * CUDA API version number
  */
-#define CUDA_VERSION 13000
+#define CUDA_VERSION 13010
 
 #ifdef __cplusplus
 extern "C" {
@@ -480,6 +481,39 @@ typedef enum CUevent_wait_flags_enum {
 } CUevent_wait_flags;
 
 /**
+ * CUDA-valid Atomic Operations
+ */
+typedef enum CUatomicOperation_enum {
+    CU_ATOMIC_OPERATION_INTEGER_ADD         = 0,
+    CU_ATOMIC_OPERATION_INTEGER_MIN         = 1,
+    CU_ATOMIC_OPERATION_INTEGER_MAX         = 2,
+    CU_ATOMIC_OPERATION_INTEGER_INCREMENT   = 3,
+    CU_ATOMIC_OPERATION_INTEGER_DECREMENT   = 4,
+    CU_ATOMIC_OPERATION_AND                 = 5,
+    CU_ATOMIC_OPERATION_OR                  = 6,
+    CU_ATOMIC_OPERATION_XOR                 = 7,
+    CU_ATOMIC_OPERATION_EXCHANGE            = 8,
+    CU_ATOMIC_OPERATION_CAS                 = 9,
+    CU_ATOMIC_OPERATION_FLOAT_ADD           = 10,
+    CU_ATOMIC_OPERATION_FLOAT_MIN           = 11,
+    CU_ATOMIC_OPERATION_FLOAT_MAX           = 12,
+    CU_ATOMIC_OPERATION_MAX                 
+} CUatomicOperation;
+
+/** 
+ * CUDA-valid Atomic Operation capabilities
+ */
+typedef enum CUatomicOperationCapability_enum {
+    CU_ATOMIC_CAPABILITY_SIGNED         = 1u<<0,
+    CU_ATOMIC_CAPABILITY_UNSIGNED       = 1u<<1,
+    CU_ATOMIC_CAPABILITY_REDUCTION      = 1u<<2,
+    CU_ATOMIC_CAPABILITY_SCALAR_32      = 1u<<3,
+    CU_ATOMIC_CAPABILITY_SCALAR_64      = 1u<<4,
+    CU_ATOMIC_CAPABILITY_SCALAR_128     = 1u<<5,
+    CU_ATOMIC_CAPABILITY_VECTOR_32x4    = 1u<<6
+} CUatomicOperationCapability;
+
+/**
  * Flags for ::cuStreamWaitValue32 and ::cuStreamWaitValue64
  */
 typedef enum CUstreamWaitValue_flags_enum {
@@ -525,6 +559,7 @@ typedef enum CUstreamBatchMemOpType_enum {
     CU_STREAM_MEM_OP_WAIT_VALUE_64  = 4,     /**< Represents a ::cuStreamWaitValue64 operation */
     CU_STREAM_MEM_OP_WRITE_VALUE_64 = 5,     /**< Represents a ::cuStreamWriteValue64 operation */
     CU_STREAM_MEM_OP_BARRIER = 6,            /**< Insert a memory barrier of the specified type */ 
+    CU_STREAM_MEM_OP_ATOMIC_REDUCTION = 8,   /**< Perform a atomic reduction. See ::CUstreamBatchMemOpParams::atomicReduction */
     CU_STREAM_MEM_OP_FLUSH_REMOTE_WRITES = 3 /**< This has the same effect as ::CU_STREAM_WAIT_VALUE_FLUSH, but as a
                                                   standalone operation. */
 } CUstreamBatchMemOpType;
@@ -536,6 +571,23 @@ typedef enum CUstreamMemoryBarrier_flags_enum {
     CU_STREAM_MEMORY_BARRIER_TYPE_SYS = 0x0, /**< System-wide memory barrier. */
     CU_STREAM_MEMORY_BARRIER_TYPE_GPU = 0x1 /**< Limit memory barrier scope to the GPU. */
 } CUstreamMemoryBarrier_flags;
+
+/**
+ * Atomic reduction operation types for ::CUstreamBatchMemOpParams::atomicReduction::reductionOp
+ */
+typedef enum CUstreamAtomicReductionOpType_enum {
+    CU_STREAM_ATOMIC_REDUCTION_OP_OR =  CU_ATOMIC_OPERATION_OR,            /**< Performs an atomic OR: *(address) = *(address) | value */
+    CU_STREAM_ATOMIC_REDUCTION_OP_AND = CU_ATOMIC_OPERATION_AND,           /**< Performs an atomic AND: *(address) = *(address) & value */
+    CU_STREAM_ATOMIC_REDUCTION_OP_ADD = CU_ATOMIC_OPERATION_INTEGER_ADD,   /**< Performs an atomic ADD: *(address) = *(address) + value */
+} CUstreamAtomicReductionOpType;
+
+/**
+ * Atomic reduction data types for ::CUstreamBatchMemOpParams::atomicReduction::dataType
+ */
+typedef enum CUstreamAtomicReductionDataType_enum {
+    CU_STREAM_ATOMIC_REDUCTION_UNSIGNED_32 = CU_ATOMIC_CAPABILITY_UNSIGNED | CU_ATOMIC_CAPABILITY_SCALAR_32 | CU_ATOMIC_CAPABILITY_REDUCTION,
+    CU_STREAM_ATOMIC_REDUCTION_UNSIGNED_64 = CU_ATOMIC_CAPABILITY_UNSIGNED | CU_ATOMIC_CAPABILITY_SCALAR_64 | CU_ATOMIC_CAPABILITY_REDUCTION,
+} CUstreamAtomicReductionDataType;
 
 /**
  * Per-operation parameters for ::cuStreamBatchMemOp
@@ -570,6 +622,15 @@ typedef union CUstreamBatchMemOpParams_union {
         CUstreamBatchMemOpType operation;
         unsigned int flags;  /**< See ::CUstreamMemoryBarrier_flags */
     } memoryBarrier;         /**< Params for ::CU_STREAM_MEM_OP_BARRIER operations.*/
+    struct CUstreamMemOpAtomicReductionParams_st {
+        CUstreamBatchMemOpType operation;
+        unsigned int flags; /**< Must be 0 */
+        CUstreamAtomicReductionOpType reductionOp;  /**< See ::CUstreamAtomicReductionOpType */
+        CUstreamAtomicReductionDataType dataType;  /**< See ::CUstreamAtomicReductionDataType */
+        CUdeviceptr address;  /**< The address the atomic operation will be operated on */
+        cuuint64_t value;   /**< The operand value the atomic operation will operate with */
+        CUdeviceptr alias;  /**< For driver internal use. Initial value is unimportant. */
+    } atomicReduction;
     cuuint64_t pad[6];
 } CUstreamBatchMemOpParams_v1;
 typedef CUstreamBatchMemOpParams_v1 CUstreamBatchMemOpParams;
@@ -696,6 +757,20 @@ typedef enum CUarray_format_enum {
     CU_AD_FORMAT_YUV444_8bit_SemiPlanar   = 0xb4, /**< 3 channel 8-bit YUV semi-planar format, with 4:4:4 sampling */
     CU_AD_FORMAT_YUV444_16bit_SemiPlanar  = 0xb5, /**< 3 channel 16-bit YUV semi-planar format, with 4:4:4 sampling */
     CU_AD_FORMAT_UNORM_INT_101010_2       = 0x50, /**< 4 channel unorm R10G10B10A2 RGB format */
+    CU_AD_FORMAT_UINT8_PACKED_422 = 0x51, /**< 4 channel unsigned 8-bit YUV packed format, with 4:2:2 sampling */
+    CU_AD_FORMAT_UINT8_PACKED_444 = 0x52, /**< 4 channel unsigned 8-bit YUV packed format, with 4:4:4 sampling */
+    CU_AD_FORMAT_UINT8_SEMIPLANAR_420 = 0x53, /**< 3 channel unsigned 8-bit YUV semi-planar format, with 4:2:0 sampling */
+    CU_AD_FORMAT_UINT16_SEMIPLANAR_420 = 0x54, /**< 3 channel unsigned 16-bit YUV semi-planar format, with 4:2:0 sampling */
+    CU_AD_FORMAT_UINT8_SEMIPLANAR_422 = 0x55, /**< 3 channel unsigned 8-bit YUV semi-planar format, with 4:2:2 sampling */
+    CU_AD_FORMAT_UINT16_SEMIPLANAR_422 = 0x56, /**< 3 channel unsigned 16-bit YUV semi-planar format, with 4:2:2 sampling */
+    CU_AD_FORMAT_UINT8_SEMIPLANAR_444 = 0x57, /**< 3 channel unsigned 8-bit YUV semi-planar format, with 4:4:4 sampling */
+    CU_AD_FORMAT_UINT16_SEMIPLANAR_444 = 0x58, /**< 3 channel unsigned 16-bit YUV semi-planar format, with 4:4:4 sampling */
+    CU_AD_FORMAT_UINT8_PLANAR_420 = 0x59, /**< 3 channel unsigned 8-bit YUV planar format, with 4:2:0 sampling */
+    CU_AD_FORMAT_UINT16_PLANAR_420 = 0x5a, /**< 3 channel unsigned 16-bit YUV planar format, with 4:2:0 sampling */
+    CU_AD_FORMAT_UINT8_PLANAR_422 = 0x5b, /**< 3 channel unsigned 8-bit YUV planar format, with 4:2:2 sampling */
+    CU_AD_FORMAT_UINT16_PLANAR_422 = 0x5c, /**< 3 channel unsigned 16-bit YUV planar format, with 4:2:2 sampling */
+    CU_AD_FORMAT_UINT8_PLANAR_444 = 0x5d, /**< 3 channel unsigned 8-bit YUV planar format, with 4:4:4 sampling */
+    CU_AD_FORMAT_UINT16_PLANAR_444 = 0x5e, /**< 3 channel unsigned 16-bit YUV planar format, with 4:4:4 sampling */
     CU_AD_FORMAT_MAX                      = 0x7FFFFFFF
 } CUarray_format;
 
@@ -874,6 +949,7 @@ typedef enum CUdevice_attribute_enum {
     CU_DEVICE_ATTRIBUTE_HOST_VIRTUAL_MEMORY_MANAGEMENT_SUPPORTED = 145,      /**< Device supports HOST location with the virtual memory management APIs like ::cuMemCreate, ::cuMemMap and related APIs */
     CU_DEVICE_ATTRIBUTE_HOST_ALLOC_DMA_BUF_SUPPORTED = 146,                 /**< Device supports page-locked host memory buffer sharing with dma_buf mechanism. */
     CU_DEVICE_ATTRIBUTE_ONLY_PARTIAL_HOST_NATIVE_ATOMIC_SUPPORTED = 147,     /**< Link between the device and the host supports only some native atomic operations */
+    CU_DEVICE_ATTRIBUTE_ATOMIC_REDUCTION_SUPPORTED = 148,                    /**< Device supports atomic reduction operations in stream batch memory operations */
     CU_DEVICE_ATTRIBUTE_MAX
 } CUdevice_attribute;
 
@@ -1511,6 +1587,18 @@ typedef enum CUjit_option_enum
      * Applies to: compiler only
      */
     CU_JIT_SPLIT_COMPILE = 34,
+
+    /**
+     * This option specifies the maximum number of concurrent threads to use
+     * when compiling device code. If the specified value is 1, the option will
+     * be ignored. If the specified value is 0, the number of threads will match
+     * the number of CPUs on the underlying machine. Otherwise, if the option is
+     * N, then up to N threads will be used.
+     * This option is ignored if the env var CUDA_BINARY_LOADER_THREAD_COUNT is set.
+     * Option type: unsigned int\n
+     * Applies to: compiler and linker
+     */
+     CU_JIT_BINARY_LOADER_THREAD_COUNT = 35,
 
     CU_JIT_NUM_OPTIONS
 
@@ -3173,6 +3261,13 @@ typedef enum cudaError_enum {
     CUDA_ERROR_KEY_ROTATION                   = 916,
 
     /**
+     * This error indicates that the requested operation is not permitted because the
+     * stream is in a detached state. This can occur if the green context associated
+     * with the stream has been destroyed, limiting the stream's operational capabilities.
+     */
+    CUDA_ERROR_STREAM_DETACHED                = 917,
+
+    /**
      * This indicates that an unknown internal error has occurred.
      */
     CUDA_ERROR_UNKNOWN                        = 999
@@ -3190,39 +3285,6 @@ typedef enum CUdevice_P2PAttribute_enum {
     ,
     CU_DEVICE_P2P_ATTRIBUTE_ONLY_PARTIAL_NATIVE_ATOMIC_SUPPORTED = 0x05   /**< Only some CUDA-valid atomic operations over the link are supported. */
 } CUdevice_P2PAttribute;
-
-/**
- * CUDA-valid Atomic Operations
- */
-typedef enum CUatomicOperation_enum {
-    CU_ATOMIC_OPERATION_INTEGER_ADD         = 0,
-    CU_ATOMIC_OPERATION_INTEGER_MIN         = 1,
-    CU_ATOMIC_OPERATION_INTEGER_MAX         = 2,
-    CU_ATOMIC_OPERATION_INTEGER_INCREMENT   = 3,
-    CU_ATOMIC_OPERATION_INTEGER_DECREMENT   = 4,
-    CU_ATOMIC_OPERATION_AND                 = 5,
-    CU_ATOMIC_OPERATION_OR                  = 6,
-    CU_ATOMIC_OPERATION_XOR                 = 7,
-    CU_ATOMIC_OPERATION_EXCHANGE            = 8,
-    CU_ATOMIC_OPERATION_CAS                 = 9,
-    CU_ATOMIC_OPERATION_FLOAT_ADD           = 10,
-    CU_ATOMIC_OPERATION_FLOAT_MIN           = 11,
-    CU_ATOMIC_OPERATION_FLOAT_MAX           = 12,
-    CU_ATOMIC_OPERATION_MAX                 
-} CUatomicOperation;
-
-/** 
- * CUDA-valid Atomic Operation capabilities
- */
-typedef enum CUatomicOperationCapability_enum {
-    CU_ATOMIC_CAPABILITY_SIGNED         = 1u<<0,
-    CU_ATOMIC_CAPABILITY_UNSIGNED       = 1u<<1,
-    CU_ATOMIC_CAPABILITY_REDUCTION      = 1u<<2,
-    CU_ATOMIC_CAPABILITY_SCALAR_32      = 1u<<3,
-    CU_ATOMIC_CAPABILITY_SCALAR_64      = 1u<<4,
-    CU_ATOMIC_CAPABILITY_SCALAR_128     = 1u<<5,
-    CU_ATOMIC_CAPABILITY_VECTOR_32x4    = 1u<<6
-} CUatomicOperationCapability;
 
 /**
  * CUDA stream callback
@@ -4443,7 +4505,7 @@ typedef enum CUmemPool_attribute_enum {
      * (value type = int)
      * Allow cuMemAllocAsync to insert new stream dependencies
      * in order to establish the stream ordering required to reuse
-     * a piece of memory released by cuFreeAsync (default enabled).
+     * a piece of memory released by cuMemFreeAsync (default enabled).
      */
     CU_MEMPOOL_ATTR_REUSE_ALLOW_INTERNAL_DEPENDENCIES,
 
@@ -6602,7 +6664,8 @@ CUresult CUDAAPI cuCtxGetId(CUcontext ctx, unsigned long long *ctxId);
  * ::CUDA_SUCCESS,
  * ::CUDA_ERROR_DEINITIALIZED,
  * ::CUDA_ERROR_NOT_INITIALIZED,
- * ::CUDA_ERROR_INVALID_CONTEXT
+ * ::CUDA_ERROR_INVALID_CONTEXT,
+ * ::CUDA_ERROR_STREAM_CAPTURE_UNSUPPORTED
  * \notefnerr
  *
  * \sa ::cuCtxCreate,
@@ -6640,7 +6703,8 @@ CUresult CUDAAPI cuCtxSynchronize(void);
  * ::CUDA_ERROR_DEINITIALIZED,
  * ::CUDA_ERROR_NOT_INITIALIZED,
  * ::CUDA_ERROR_INVALID_CONTEXT,
- * ::CUDA_ERROR_INVALID_VALUE
+ * ::CUDA_ERROR_INVALID_VALUE,
+ * ::CUDA_ERROR_STREAM_CAPTURE_UNSUPPORTED
  * \notefnerr
  *
  * \sa ::cuCtxGetCurrent,
@@ -7296,7 +7360,8 @@ __CUDA_DEPRECATED CUresult CUDAAPI cuCtxSetSharedMemConfig(CUsharedconfig config
  * data (constant and global) needed by the module cannot be allocated,
  * ::cuModuleLoad() fails. The file should be a \e cubin file as output by
  * \b nvcc, or a \e PTX file either as output by \b nvcc or handwritten, or
- * a \e fatbin file as output by \b nvcc from toolchain 4.0 or later.
+ * a \e fatbin file as output by \b nvcc from toolchain 4.0 or 
+ * later, or a \e Tile IR file.
  *
  * \param module - Returned module
  * \param fname  - Filename of module to load
@@ -7334,7 +7399,7 @@ CUresult CUDAAPI cuModuleLoad(CUmodule *module, const char *fname);
  * Takes a pointer \p image and loads the corresponding module \p module into
  * the current context. The \p image may be a \e cubin or \e fatbin
  * as output by \b nvcc, or a NULL-terminated \e PTX, either as output by \b nvcc
- * or hand-written.
+ * or hand-written, or \e Tile IR data.
  *
  * \param module - Returned module
  * \param image  - Module data to load
@@ -7370,7 +7435,7 @@ CUresult CUDAAPI cuModuleLoadData(CUmodule *module, const void *image);
  * Takes a pointer \p image and loads the corresponding module \p module into
  * the current context. The \p image may be a \e cubin or \e fatbin
  * as output by \b nvcc, or a NULL-terminated \e PTX, either as output by \b nvcc
- * or hand-written.
+ * or hand-written, or \e Tile IR data.
  *
  * \param module       - Returned module
  * \param image        - Module data to load
@@ -7893,7 +7958,8 @@ __CUDA_DEPRECATED CUresult CUDAAPI cuModuleGetSurfRef(CUsurfref *pSurfRef, CUmod
  * "CUDA environment variables" section.
  *
  * The \p code may be a \e cubin or \e fatbin as output by \b nvcc,
- * or a NULL-terminated \e PTX, either as output by \b nvcc or hand-written.
+ * or a NULL-terminated \e PTX, either as output by \b nvcc
+ * or hand-written, or \e Tile IR data.
  * A fatbin should also contain relocatable code when doing separate compilation.
  *
  * Options are passed as an array via \p jitOptions and any corresponding parameters are passed in
@@ -7937,7 +8003,7 @@ __CUDA_DEPRECATED CUresult CUDAAPI cuModuleGetSurfRef(CUsurfref *pSurfRef, CUmod
  */
 CUresult CUDAAPI cuLibraryLoadData(CUlibrary *library, const void *code,
                                    CUjit_option *jitOptions, void **jitOptionsValues, unsigned int numJitOptions,
-                                   CUlibraryOption *libraryOptions, void** libraryOptionValues, unsigned int numLibraryOptions);
+                                   CUlibraryOption *libraryOptions, void **libraryOptionValues, unsigned int numLibraryOptions);
 
 /**
  * \brief Load a library with specified file and options
@@ -7955,7 +8021,8 @@ CUresult CUDAAPI cuLibraryLoadData(CUlibrary *library, const void *code,
  * "CUDA environment variables" section.
  *
  * The file should be a \e cubin file as output by \b nvcc, or a \e PTX file either
- * as output by \b nvcc or handwritten, or a \e fatbin file as output by \b nvcc.
+ * as output by \b nvcc or handwritten, or a \e fatbin file as output by \b nvcc
+ * or hand-written, or \e Tile IR file.
  * A fatbin should also contain relocatable code when doing separate compilation.
  *
  * Options are passed as an array via \p jitOptions and any corresponding parameters are
@@ -8710,10 +8777,9 @@ CUresult CUDAAPI cuMemFree(CUdeviceptr dptr);
 /**
  * \brief Get information on memory allocations
  *
- * Returns the base address in \p *pbase and size in \p *psize of the
- * allocation by ::cuMemAlloc() or ::cuMemAllocPitch() that contains the input
- * pointer \p dptr. Both parameters \p pbase and \p psize are optional. If one
- * of them is NULL, it is ignored.
+ * Returns the base address in \p *pbase and size in \p *psize of the allocation
+ * that contains the input pointer \p dptr. Both parameters \p pbase and \p
+ * psize are optional. If one of them is NULL, it is ignored.
  *
  * \param pbase - Returned base address
  * \param psize - Returned size of device memory allocation
@@ -11782,6 +11848,20 @@ CUresult CUDAAPI cuMemsetD2D32Async(CUdeviceptr dstDevice, size_t dstPitch, unsi
         CU_AD_FORMAT_YUV444_8bit_SemiPlanar = 0xb4,
         CU_AD_FORMAT_YUV444_16bit_SemiPlanar = 0xb5,
         CU_AD_FORMAT_UNORM_INT_101010_2 = 0x50,
+        CU_AD_FORMAT_UINT8_PACKED_422 = 0x51,
+        CU_AD_FORMAT_UINT8_PACKED_444 = 0x52,
+        CU_AD_FORMAT_UINT8_SEMIPLANAR_420 = 0x53,
+        CU_AD_FORMAT_UINT16_SEMIPLANAR_420 = 0x54,
+        CU_AD_FORMAT_UINT8_SEMIPLANAR_422 = 0x55,
+        CU_AD_FORMAT_UINT16_SEMIPLANAR_422 = 0x56,
+        CU_AD_FORMAT_UINT8_SEMIPLANAR_444 = 0x57,
+        CU_AD_FORMAT_UINT16_SEMIPLANAR_444 = 0x58,
+        CU_AD_FORMAT_UINT8_PLANAR_420 = 0x59,
+        CU_AD_FORMAT_UINT16_PLANAR_420 = 0x5a,
+        CU_AD_FORMAT_UINT8_PLANAR_422 = 0x5b,
+        CU_AD_FORMAT_UINT16_PLANAR_422 = 0x5c,
+        CU_AD_FORMAT_UINT8_PLANAR_444 = 0x5d,
+        CU_AD_FORMAT_UINT16_PLANAR_444 = 0x5e,
    } CUarray_format;
  *  \endcode
  * - \p NumChannels specifies the number of packed components per CUDA array
@@ -12409,6 +12489,20 @@ CUresult CUDAAPI cuArray3DGetDescriptor(CUDA_ARRAY3D_DESCRIPTOR *pArrayDescripto
         CU_AD_FORMAT_YUV444_8bit_SemiPlanar = 0xb4,
         CU_AD_FORMAT_YUV444_16bit_SemiPlanar = 0xb5,
         CU_AD_FORMAT_UNORM_INT_101010_2 = 0x50,
+        CU_AD_FORMAT_UINT8_PACKED_422 = 0x51,
+        CU_AD_FORMAT_UINT8_PACKED_444 = 0x52,
+        CU_AD_FORMAT_UINT8_SEMIPLANAR_420 = 0x53,
+        CU_AD_FORMAT_UINT16_SEMIPLANAR_420 = 0x54,
+        CU_AD_FORMAT_UINT8_SEMIPLANAR_422 = 0x55,
+        CU_AD_FORMAT_UINT16_SEMIPLANAR_422 = 0x56,
+        CU_AD_FORMAT_UINT8_SEMIPLANAR_444 = 0x57,
+        CU_AD_FORMAT_UINT16_SEMIPLANAR_444 = 0x58,
+        CU_AD_FORMAT_UINT8_PLANAR_420 = 0x59,
+        CU_AD_FORMAT_UINT16_PLANAR_420 = 0x5a,
+        CU_AD_FORMAT_UINT8_PLANAR_422 = 0x5b,
+        CU_AD_FORMAT_UINT16_PLANAR_422 = 0x5c,
+        CU_AD_FORMAT_UINT8_PLANAR_444 = 0x5d,
+        CU_AD_FORMAT_UINT16_PLANAR_444 = 0x5e,
     } CUarray_format;
  *  \endcode
  *
@@ -13050,7 +13144,7 @@ CUresult CUDAAPI cuMemMap(CUdeviceptr ptr, size_t size, size_t offset, CUmemGene
  *
  * \sa ::cuMipmappedArrayCreate, ::cuArrayCreate, ::cuArray3DCreate, ::cuMemCreate, ::cuArrayGetSparseProperties, ::cuMipmappedArrayGetSparseProperties
  */
-CUresult CUDAAPI cuMemMapArrayAsync(CUarrayMapInfo  *mapInfoList, unsigned int count, CUstream hStream);
+CUresult CUDAAPI cuMemMapArrayAsync(CUarrayMapInfo *mapInfoList, unsigned int count, CUstream hStream);
 
 /**
 * \brief Unmap the backing memory of a given address range.
@@ -13537,6 +13631,14 @@ CUresult CUDAAPI cuMemPoolGetAccess(CUmemAccess_flags *flags, CUmemoryPool memPo
  * native calls like mknod on Linux. For example: To create channel0 with the major number from /proc/devices
  * users can execute the following command: `mknod /dev/nvidia-caps-imex-channels/channel0 c <major number> 0`
  *
+ * To create a managed memory pool, applications must set ::CUmemPoolProps::CUmemAllocationType to CU_MEM_ALLOCATION_TYPE_MANAGED.
+ * ::CUmemPoolProps::CUmemAllocationHandleType must also be set to CU_MEM_HANDLE_TYPE_NONE since IPC is not supported.
+ * For managed memory pools, ::CUmemPoolProps::CUmemLocation will be treated as the preferred location for all allocations created from the pool.
+ * An application can also set CU_MEM_LOCATION_TYPE_NONE to indicate no preferred location.
+ * ::CUmemPoolProps::maxSize must be set to zero for managed memory pools.
+ * ::CUmemPoolProps::usage should be zero as decompress for managed memory is not supported.
+ * For managed memory pools, all devices on the system must have non-zero ::concurrentManagedAccess. If not, this call returns CUDA_ERROR_NOT_SUPPORTED
+ *
  * \note Specifying CU_MEM_HANDLE_TYPE_NONE creates a memory pool that will not support IPC.
  *
  * \returns
@@ -13721,7 +13823,6 @@ CUresult CUDAAPI cuMemPoolExportToShareableHandle(void *handle_out, CUmemoryPool
  * If \p handleType is ::CU_MEM_HANDLE_TYPE_FABRIC and the importer process has not been
  * granted access to the same IMEX channel as the exporter process, this API will error
  * as ::CUDA_ERROR_NOT_PERMITTED.
- * 
  *
  * \note Imported memory pools do not support creating new allocations.
  *       As such imported memory pools may not be used in cuDeviceSetMemPool
@@ -13813,7 +13914,9 @@ CUresult CUDAAPI cuMemPoolImportPointer(CUdeviceptr *ptr_out, CUmemoryPool pool,
  * A multicast object created via ::cuMulticastCreate enables certain memory
  * operations to be broadcast to a team of devices. Devices can be added to a
  * multicast object via ::cuMulticastAddDevice. Memory can be bound on each
- * participating device via either ::cuMulticastBindMem or ::cuMulticastBindAddr.
+ * participating device via
+ * ::cuMulticastBindMem, ::cuMulticastBindMem_v2, ::cuMulticastBindAddr, or
+ * ::cuMulticastBindAddr_v2.
  * Multicast objects can be mapped into a device's virtual address space using
  * the virtual memmory management APIs (see ::cuMemMap and ::cuMemSetAccess).
  *
@@ -13830,14 +13933,16 @@ CUresult CUDAAPI cuMemPoolImportPointer(CUdeviceptr *ptr_out, CUmemoryPool pool,
  * participating devices is specified by ::CUmulticastObjectProp::numDevices.
  * Devices can be added to the multicast object via ::cuMulticastAddDevice.
  * All participating devices must be added to the multicast object before memory
- * can be bound to it. Memory is bound to the multicast object via either
- * ::cuMulticastBindMem or ::cuMulticastBindAddr, and can be unbound via
- * ::cuMulticastUnbind. The total amount of memory that can be bound per device
- * is specified by :CUmulticastObjectProp::size. This size must be a multiple of
- * the value returned by ::cuMulticastGetGranularity with the flag
- * ::CU_MULTICAST_GRANULARITY_MINIMUM. For best performance however, the size
- * should be aligned to the value returned by ::cuMulticastGetGranularity with
- * the flag ::CU_MULTICAST_GRANULARITY_RECOMMENDED.
+ * can be bound to it. Memory is bound to the multicast object via
+ * ::cuMulticastBindMem, ::cuMulticastBindMem_v2, ::cuMulticastBindAddr, or
+ * ::cuMulticastBindAddr_v2.
+ * and can be unbound via ::cuMulticastUnbind. The total amount of memory that
+ * can be bound per device is specified by :CUmulticastObjectProp::size. This
+ * size must be a multiple of the value returned by ::cuMulticastGetGranularity
+ * with the flag ::CU_MULTICAST_GRANULARITY_MINIMUM. For best performance
+ * however, the size should be aligned to the value returned by
+ * ::cuMulticastGetGranularity with the flag
+ * ::CU_MULTICAST_GRANULARITY_RECOMMENDED.
  *
  * After all participating devices have been added, multicast objects can also
  * be mapped to a device's virtual address space using the virtual memory
@@ -13863,6 +13968,7 @@ CUresult CUDAAPI cuMemPoolImportPointer(CUdeviceptr *ptr_out, CUmemoryPool pool,
  *
  * \sa ::cuMulticastAddDevice, ::cuMulticastBindMem, ::cuMulticastBindAddr, ::cuMulticastUnbind
  * \sa ::cuMemCreate, ::cuMemRelease, ::cuMemExportToShareableHandle, ::cuMemImportFromShareableHandle
+ * \sa ::cuMulticastBindAddr_v2, ::cuMulticastBindMem_v2
  */
 CUresult CUDAAPI cuMulticastCreate(CUmemGenericAllocationHandle *mcHandle, const CUmulticastObjectProp *prop);
 
@@ -13875,8 +13981,9 @@ CUresult CUDAAPI cuMulticastCreate(CUmemGenericAllocationHandle *mcHandle, const
  * The association of the device to the multicast object is permanent during
  * the life time of the multicast object.
  * All devices must be added to the multicast team before any memory can be
- * bound to any device in the team. Any calls to ::cuMulticastBindMem or
- * ::cuMulticastBindAddr will block until all devices have been added.
+ * bound to any device in the team. Any calls to
+ * ::cuMulticastBindMem, ::cuMulticastBindMem_v2, ::cuMulticastBindAddr, or ::cuMulticastBindAddr_v2
+ * will block until all devices have been added.
  * Similarly all devices must be added to the multicast team before a virtual
  * address range can be mapped to the multicast object. A call to ::cuMemMap
  * will block until all devices have been added.
@@ -13951,8 +14058,74 @@ CUresult CUDAAPI cuMulticastAddDevice(CUmemGenericAllocationHandle mcHandle, CUd
  * ::CUDA_ERROR_ILLEGAL_STATE
  *
  * \sa ::cuMulticastCreate, ::cuMulticastAddDevice, ::cuMemCreate
+ * \sa ::cuMulticastBindMem_v2
  */
 CUresult CUDAAPI cuMulticastBindMem(CUmemGenericAllocationHandle mcHandle, size_t mcOffset, CUmemGenericAllocationHandle memHandle, size_t memOffset, size_t size, unsigned long long flags);
+
+/**
+ * \brief Bind a memory allocation represented by a handle to a multicast object.
+ *
+ * Binds a memory allocation specified by \p memHandle and created via
+ * ::cuMemCreate to a multicast object represented by \p mcHandle and created
+ * via ::cuMulticastCreate. The binding will be applicable for the device \p dev.
+ * The intended \p size of the bind, the offset in the multicast range
+ * \p mcOffset as well as the offset in the memory \p memOffset must be a
+ * multiple of the value returned by ::cuMulticastGetGranularity with the flag
+ * ::CU_MULTICAST_GRANULARITY_MINIMUM. For best performance however, \p size,
+ * \p mcOffset and \p memOffset should be aligned to the granularity of the
+ * memory allocation(see ::cuMemGetAllocationGranularity) or to the value
+ * returned by ::cuMulticastGetGranularity with the flag
+ * ::CU_MULTICAST_GRANULARITY_RECOMMENDED.
+ *
+ * The \p size + \p memOffset cannot be larger than the size of the allocated
+ * memory. Similarly the \p size + \p mcOffset cannot be larger than the size
+ * of the multicast object.
+ * The memory allocation must have beeen created on one of the devices
+ * that was added to the multicast team via ::cuMulticastAddDevice.
+ * For device memory, i.e., type ::CU_MEM_LOCATION_TYPE_DEVICE, the memory
+ * allocation must have been created on the device specified by \p dev.
+ * For host NUMA memory, i.e., type ::CU_MEM_LOCATION_TYPE_HOST_NUMA, the memory
+ * allocation must have been created on the CPU NUMA node closest to \p dev.
+ * That is, the value returned when querying ::CU_DEVICE_ATTRIBUTE_HOST_NUMA_ID
+ * for \p dev, must be the CPU NUMA node where the memory was allocated.
+ * In both cases, the device named by \p dev must have been added to the
+ * multicast team via ::cuMulticastAddDevice.
+ * Externally shareable as well as imported multicast objects can be bound only
+ * to externally shareable memory.
+ * Note that this call will return CUDA_ERROR_OUT_OF_MEMORY if there are
+ * insufficient resources required to perform the bind. This call may also
+ * return CUDA_ERROR_SYSTEM_NOT_READY if the necessary system software is not
+ * initialized or running.
+ *
+ * This call may return CUDA_ERROR_ILLEGAL_STATE if the system configuration
+ * is in an illegal state. In such cases, to continue using multicast, verify
+ * that the system configuration is in a valid state and all required driver
+ * daemons are running properly.
+ *
+ * \param[in]  mcHandle     Handle representing a multicast object.
+ * \param[in]  dev          The device that for which the multicast memory binding will be applicable.
+ * \param[in]  mcOffset     Offset into the multicast object for attachment.
+ * \param[in]  memHandle    Handle representing a memory allocation.
+ * \param[in]  memOffset    Offset into the memory for attachment.
+ * \param[in]  size         Size of the memory that will be bound to the
+ *                          multicast object.
+ * \param[in]  flags        Flags for future use, must be zero for now.
+ *
+ * \return
+ * ::CUDA_SUCCESS,
+ * ::CUDA_ERROR_INVALID_VALUE,
+ * ::CUDA_ERROR_INVALID_DEVICE,
+ * ::CUDA_ERROR_NOT_INITIALIZED,
+ * ::CUDA_ERROR_DEINITIALIZED,
+ * ::CUDA_ERROR_NOT_PERMITTED,
+ * ::CUDA_ERROR_NOT_SUPPORTED,
+ * ::CUDA_ERROR_OUT_OF_MEMORY,
+ * ::CUDA_ERROR_SYSTEM_NOT_READY,
+ * ::CUDA_ERROR_ILLEGAL_STATE
+ *
+ * \sa ::cuMulticastCreate, ::cuMulticastAddDevice, ::cuMemCreate
+ */
+CUresult CUDAAPI cuMulticastBindMem_v2(CUmemGenericAllocationHandle mcHandle, CUdevice dev, size_t mcOffset, CUmemGenericAllocationHandle memHandle, size_t memOffset, size_t size, unsigned long long flags);
 
 /**
  * \brief Bind a memory allocation represented by a virtual address to a multicast object.
@@ -14004,8 +14177,70 @@ CUresult CUDAAPI cuMulticastBindMem(CUmemGenericAllocationHandle mcHandle, size_
  * ::CUDA_ERROR_ILLEGAL_STATE
  *
  * \sa ::cuMulticastCreate, ::cuMulticastAddDevice, ::cuMemCreate
+ * \sa ::cuMulticastBindAddr_v2
  */
 CUresult CUDAAPI cuMulticastBindAddr(CUmemGenericAllocationHandle mcHandle, size_t mcOffset, CUdeviceptr memptr, size_t size, unsigned long long flags);
+
+/**
+ * \brief Bind a memory allocation represented by a virtual address to a multicast object.
+ *
+ * Binds a memory allocation specified by its mapped address \p memptr to a
+ * multicast object represented by \p mcHandle. The binding will be applicable
+ * for the device \p dev. The memory must have been allocated via
+ * ::cuMemCreate or ::cudaMallocAsync. The intended \p size of the bind, the
+ * offset in the multicast range \p mcOffset and \p memptr must be a multiple of
+ * the value returned by ::cuMulticastGetGranularity with the flag
+ * ::CU_MULTICAST_GRANULARITY_MINIMUM. For best performance however, \p size,
+ * \p mcOffset and \p memptr should be aligned to the value returned by
+ * ::cuMulticastGetGranularity with the flag
+ * ::CU_MULTICAST_GRANULARITY_RECOMMENDED.
+ *
+ * The \p size cannot be larger than the size of the allocated memory.
+ * Similarly the \p size + \p mcOffset cannot be larger than the total size
+ * of the multicast object.
+ * For device memory, i.e., type ::CU_MEM_LOCATION_TYPE_DEVICE, the memory
+ * allocation must have been created on the device specified by \p dev.
+ * For host NUMA memory, i.e., type ::CU_MEM_LOCATION_TYPE_HOST_NUMA, the memory
+ * allocation must have been created on the CPU NUMA node closest to \p dev.
+ * That is, the value returned when querying ::CU_DEVICE_ATTRIBUTE_HOST_NUMA_ID
+ * for \p dev, must be the CPU NUMA node where the memory was allocated.
+ * In both cases, the device named by \p dev must have been added to the
+ * multicast team via ::cuMulticastAddDevice.
+ * Externally shareable as well as imported multicast objects can be bound only
+ * to externally shareable memory.
+ * Note that this call will return CUDA_ERROR_OUT_OF_MEMORY if there are
+ * insufficient resources required to perform the bind. This call may also
+ * return CUDA_ERROR_SYSTEM_NOT_READY if the necessary system software is not
+ * initialized or running.
+ *
+ * This call may return CUDA_ERROR_ILLEGAL_STATE if the system configuration
+ * is in an illegal state. In such cases, to continue using multicast, verify
+ * that the system configuration is in a valid state and all required driver
+ * daemons are running properly.
+ *
+ * \param[in]  mcHandle     Handle representing a multicast object.
+ * \param[in]  dev          The device that for which the multicast memory binding will be applicable.
+ * \param[in]  mcOffset     Offset into multicast va range for attachment.
+ * \param[in]  memptr       Virtual address of the memory allocation.
+ * \param[in]  size         Size of memory that will be bound to the
+ *                          multicast object.
+ * \param[in]  flags        Flags for future use, must be zero now.
+ *
+ * \return
+ * ::CUDA_SUCCESS,
+ * ::CUDA_ERROR_INVALID_VALUE,
+ * ::CUDA_ERROR_INVALID_DEVICE,
+ * ::CUDA_ERROR_NOT_INITIALIZED,
+ * ::CUDA_ERROR_DEINITIALIZED,
+ * ::CUDA_ERROR_NOT_PERMITTED,
+ * ::CUDA_ERROR_NOT_SUPPORTED,
+ * ::CUDA_ERROR_OUT_OF_MEMORY,
+ * ::CUDA_ERROR_SYSTEM_NOT_READY,
+ * ::CUDA_ERROR_ILLEGAL_STATE
+ *
+ * \sa ::cuMulticastCreate, ::cuMulticastAddDevice, ::cuMemCreate
+ */
+CUresult CUDAAPI cuMulticastBindAddr_v2(CUmemGenericAllocationHandle mcHandle, CUdevice dev, size_t mcOffset, CUdeviceptr memptr, size_t size, unsigned long long flags);
 
 /**
  * \brief Unbind any memory allocations bound to a multicast object at a given offset and upto a given size.
@@ -14038,6 +14273,7 @@ CUresult CUDAAPI cuMulticastBindAddr(CUmemGenericAllocationHandle mcHandle, size
  * ::CUDA_ERROR_NOT_SUPPORTED
  *
  * \sa ::cuMulticastBindMem, ::cuMulticastBindAddr
+ * \sa ::cuMulticastBindMem_v2, ::cuMulticastBindAddr_v2
  */
 CUresult CUDAAPI cuMulticastUnbind(CUmemGenericAllocationHandle mcHandle, CUdevice dev, size_t mcOffset, size_t size);
 
@@ -14062,6 +14298,7 @@ CUresult CUDAAPI cuMulticastUnbind(CUmemGenericAllocationHandle mcHandle, CUdevi
 * ::CUDA_ERROR_NOT_SUPPORTED
 *
 * \sa ::cuMulticastCreate, ::cuMulticastBindMem, ::cuMulticastBindAddr, ::cuMulticastUnbind
+ * \sa ::cuMulticastBindMem_v2, ::cuMulticastBindAddr_v2
 */
 CUresult CUDAAPI cuMulticastGetGranularity(size_t *granularity, const CUmulticastObjectProp *prop, CUmulticastGranularity_flags option);
 
@@ -14363,7 +14600,8 @@ CUresult CUDAAPI cuPointerGetAttribute(void *data, CUpointer_attribute attribute
  * base device pointer of the memory to be prefetched and \p location specifies the
  * destination location. \p count specifies the number of bytes to copy. \p hStream
  * is the stream in which the operation is enqueued. The memory range must refer
- * to managed memory allocated via ::cuMemAllocManaged or declared via __managed__ variables.
+ * to managed memory allocated via ::cuMemAllocManaged, via ::cuMemAllocFromPool 
+ * from a managed memory pool or declared via __managed__ variables.
  *
  * Specifying ::CU_MEM_LOCATION_TYPE_DEVICE for ::CUmemLocation::type will prefetch memory to GPU
  * specified by device ordinal ::CUmemLocation::id which must have non-zero value for the device attribute
@@ -18637,6 +18875,7 @@ __CUDA_DEPRECATED CUresult CUDAAPI cuFuncSetSharedMemConfig(CUfunction hfunc, CU
  */
 CUresult CUDAAPI cuGraphCreate(CUgraph *phGraph, unsigned int flags);
 
+
 /**
  * \brief Creates a kernel execution node and adds it to a graph
  *
@@ -18739,6 +18978,7 @@ CUresult CUDAAPI cuGraphCreate(CUgraph *phGraph, unsigned int flags);
  * ::cuGraphAddMemsetNode
  */
 CUresult CUDAAPI cuGraphAddKernelNode(CUgraphNode *phGraphNode, CUgraph hGraph, const CUgraphNode *dependencies, size_t numDependencies, const CUDA_KERNEL_NODE_PARAMS *nodeParams);
+
 
 /**
  * \brief Returns a kernel node's parameters
@@ -20073,6 +20313,115 @@ CUresult CUDAAPI cuGraphNodeFindInClone(CUgraphNode *phNode, CUgraphNode hOrigin
 CUresult CUDAAPI cuGraphNodeGetType(CUgraphNode hNode, CUgraphNodeType *type);
 
 /**
+ * \brief Returns the graph that contains a given graph node
+ *
+ * Returns the graph that contains \p hNode in \p *phGraph.
+ * If \p hNode is in a child graph, the child graph it is in is returned.
+ *
+ * \param hNode - Node to query
+ * \param *phGraph - Pointer to return the containing graph
+ * \return
+ * ::CUDA_SUCCESS
+ * ::CUDA_ERROR_INVALID_VALUE
+ *
+ * \sa
+ * ::cuGraphGetNodes,
+ * ::cuGraphDebugDotPrint
+ * ::cuGraphNodeGetLocalId
+ * ::cuGraphNodeGetToolsId
+ * ::cuGraphGetId
+ * ::cuGraphExecGetId
+ */
+CUresult CUDAAPI cuGraphNodeGetContainingGraph(CUgraphNode hNode, CUgraph *phGraph);
+
+/**
+ * \brief Returns the local node id of a given graph node
+ *
+ * Returns the node id of \p hNode in \p *nodeId.
+ * The nodeId matches that referenced by ::cuGraphDebugDotPrint.
+ * The local nodeId and graphId together can uniquely identify the node. 
+ *
+ * \param hNode - Node to query
+ * \param nodeId - Pointer to return the nodeId 
+ * \return
+ * ::CUDA_SUCCESS
+ * ::CUDA_ERROR_INVALID_VALUE
+ *
+ * \sa
+ * ::cuGraphGetNodes,
+ * ::cuGraphDebugDotPrint
+ * ::cuGraphNodeGetContainingGraph
+ * ::cuGraphNodeGetToolsId
+ * ::cuGraphGetId
+ * ::cuGraphExecGetId
+
+ */
+CUresult CUDAAPI cuGraphNodeGetLocalId(CUgraphNode hNode, unsigned int *nodeId);
+
+/**
+ * \brief Returns an id used by tools to identify a given node 
+ *
+ * \param hNode - Node to query
+ * \param *toolsNodeId - Pointer to return the id used by tools 
+ * \return
+ * ::CUDA_SUCCESS
+ * ::CUDA_ERROR_INVALID_VALUE
+ *
+ * \sa
+ * ::cuGraphGetNodes,
+ * ::cuGraphDebugDotPrint
+ * ::cuGraphNodeGetContainingGraph
+ * ::cuGraphNodeGetLocalId
+ * ::cuGraphGetId
+ * ::cuGraphExecGetId
+ */
+CUresult CUDAAPI cuGraphNodeGetToolsId(CUgraphNode hNode,  unsigned long long *toolsNodeId);
+
+/**
+ * \brief Returns the id of a given graph
+ *
+ * Returns the id of \p hGraph in \p *graphId.
+ * The value in \p *graphId will match that referenced by ::cuGraphDebugDotPrint.
+ *
+ * \param hGraph - Graph to query
+ * \param *graphId - Pointer to return the graphId 
+ * \return
+ * ::CUDA_SUCCESS
+ * ::CUDA_ERROR_INVALID_VALUE
+ *
+ * \sa
+ * ::cuGraphGetNodes,
+ * ::cuGraphDebugDotPrint
+ * ::cuGraphNodeGetContainingGraph
+ * ::cuGraphNodeGetLocalId
+ * ::cuGraphNodeGetToolsId
+ * ::cuGraphExecGetId
+ */
+CUresult CUDAAPI cuGraphGetId(CUgraph hGraph, unsigned int *graphId);
+
+/**
+ * \brief Returns the id of a given graph exec
+ *
+ * Returns the id of \p hGraphExec in \p *graphId.
+ * The value in \p *graphId will match that referenced by ::cuGraphDebugDotPrint.
+ *
+ * \param hGraphExec - Graph to query
+ * \param *graphId - Pointer to return the graphId 
+ * \return
+ * ::CUDA_SUCCESS
+ * ::CUDA_ERROR_INVALID_VALUE
+ *
+ * \sa
+ * ::cuGraphGetNodes,
+ * ::cuGraphDebugDotPrint
+ * ::cuGraphNodeGetContainingGraph
+ * ::cuGraphNodeGetLocalId
+ * ::cuGraphNodeGetToolsId
+ * ::cuGraphGetId
+ */
+CUresult CUDAAPI cuGraphExecGetId(CUgraphExec hGraphExec, unsigned int *graphId);
+
+/**
  * \brief Returns a graph's nodes
  *
  * Returns a list of \p hGraph's nodes. \p nodes may be NULL, in which case this
@@ -21073,6 +21422,7 @@ CUresult CUDAAPI cuGraphUpload(CUgraphExec hGraphExec, CUstream hStream);
  * ::cuGraphExecDestroy
  */
 CUresult CUDAAPI cuGraphLaunch(CUgraphExec hGraphExec, CUstream hStream);
+
 
 /**
  * \brief Destroys an executable graph
@@ -24385,6 +24735,7 @@ typedef enum CUCoredumpGenerationFlags {
     CU_COREDUMP_SKIP_LOCAL_MEMORY            = (1 << 3),
     CU_COREDUMP_SKIP_ABORT                   = (1 << 4),
     CU_COREDUMP_SKIP_CONSTBANK_MEMORY        = (1 << 5),
+    CU_COREDUMP_GZIP_COMPRESS                = (1 << 6),
 
     CU_COREDUMP_LIGHTWEIGHT_FLAGS = CU_COREDUMP_SKIP_NONRELOCATED_ELF_IMAGES
                                      | CU_COREDUMP_SKIP_GLOBAL_MEMORY
@@ -24461,7 +24812,7 @@ typedef enum CUCoredumpGenerationFlags {
  * ::cuCoredumpSetAttribute,
  * ::cuCoredumpSetAttributeGlobal
  */
-CUresult CUDAAPI cuCoredumpGetAttribute(CUcoredumpSettings attrib, void* value, size_t *size);
+CUresult CUDAAPI cuCoredumpGetAttribute(CUcoredumpSettings attrib, void *value, size_t *size);
 
 /**
  * \brief Allows caller to fetch a coredump attribute value for the entire application
@@ -24602,7 +24953,7 @@ CUresult CUDAAPI cuCoredumpGetAttributeGlobal(CUcoredumpSettings attrib, void *v
  * ::cuCoredumpGetAttribute,
  * ::cuCoredumpSetAttributeGlobal
  */
-CUresult CUDAAPI cuCoredumpSetAttribute(CUcoredumpSettings attrib, void* value, size_t *size);
+CUresult CUDAAPI cuCoredumpSetAttribute(CUcoredumpSettings attrib, void *value, size_t *size);
 
 /**
  * \brief Allows caller to set a coredump attribute value globally
@@ -24693,34 +25044,58 @@ CUresult CUDAAPI cuGetExportTable(const void **ppExportTable, const CUuuid *pExp
  * (___CURRENT_FILE___) ___ENDMANBRIEF___
  *
  * This section describes the APIs for creation and manipulation of green contexts in the CUDA
- * driver. Green contexts are a lightweight alternative to traditional contexts, with the ability
- * to pass in a set of resources that they should be initialized with. This allows the developer to
- * represent distinct spatial partitions of the GPU, provision resources for them, and target them
- * via the same programming model that CUDA exposes (streams, kernel launches, etc.).
+ * driver. Green contexts are a lightweight alternative to traditional contexts, that can be used to select
+ * a subset of device resources. This allows the developer to, for example, select SMs from distinct spatial
+ * partitions of the GPU and target them via CUDA stream operations, kernel launches, etc.
  *
- * There are 4 main steps to using these new set of APIs.
- * - (1) Start with an initial set of resources, for example via ::cuDeviceGetDevResource. Only SM type is supported today.
- * - (2) Partition this set of resources by providing them as input to a partition API, for example: ::cuDevSmResourceSplitByCount.
+ * Here are the broad initial steps to follow to get started:
+ * - (1) Start with an initial set of resources. For SM resources, they can be fetched via ::cuDeviceGetDevResource.
+ *  In case of workqueues, a new configuration can be used or an existing one queried via the ::cuDeviceGetDevResource API.
+ * - (2) Modify these resources by either partitioning them (in case of SMs) or changing the configuration (in case of workqueues).
+ *  To partition SMs, we recommend ::cuDevSmResourceSplit. Changing the workqueue configuration can be done directly in place.
  * - (3) Finalize the specification of resources by creating a descriptor via ::cuDevResourceGenerateDesc.
- * - (4) Provision the resources and create a green context via ::cuGreenCtxCreate.
+ * - (4) Create a green context via ::cuGreenCtxCreate. This provisions the resource, such as workqueues
+ *  (until this step it was only a configuration specification).
+ * - (5) Create a stream via ::cuGreenCtxStreamCreate, and use it throughout your application.
  *
- * For \p CU_DEV_RESOURCE_TYPE_SM, the partitions created have minimum SM count requirements, often rounding up and aligning the
- * minCount provided to ::cuDevSmResourceSplitByCount. These requirements can be queried with ::cuDeviceGetDevResource from step (1)
- * above to determine the minimum partition size (\p sm.minSmPartitionSize) and alignment granularity (\p sm.smCoscheduledAlignment).
+ * <br><b>SMs</b><br>
  *
- * While it's recommended to use ::cuDeviceGetDevResource for accurate information, here is a guideline for each compute architecture:
- * - On Compute Architecture 6.X: The minimum count is 2 SMs and must be a multiple of 2.
- * - On Compute Architecture 7.X: The minimum count is 2 SMs and must be a multiple of 2.
- * - On Compute Architecture 8.X: The minimum count is 4 SMs and must be a multiple of 2.
- * - On Compute Architecture 9.0+: The minimum count is 8 SMs and must be a multiple of 8.
+ * There are two possible partition operations - with cuDevSmResourceSplitByCount the partitions created have to follow default
+ * SM count granularity requirements, so it will often be rounded up and aligned to a default value. On the other hand,
+ * ::cuDevSmResourceSplit is explicit and allows for creation of non-equal groups. It will not round up automatically - instead
+ * it is the developer’s responsibility to query and set the correct values.
+ * These requirements can be queried with cuDeviceGetDevResource to determine the alignment granularity (sm.smCoscheduledAlignment).
+ * A general guideline on the default values for each compute architecture:
+ * - On Compute Architecture 7.X, 8.X, and all Tegra SoC:
+ *   - The smCount must be a multiple of 2.
+ *   - The alignment (and default value of coscheduledSmCount) is 2.
+ * - On Compute Architecture 9.0+:
+ *   - The smCount must be a multiple of 8, or coscheduledSmCount if provided.
+ *   - The alignment (and default value of coscheduledSmCount) is 8.
+ * While the maximum value for coscheduled SM count is 32 on all Compute Architecture 9.0+, it's recommended to follow cluster size requirements.
+ * The portable cluster size and the max cluster size should be used in order to benefit from this co-scheduling.
  *
- * In the future, flags can be provided to tradeoff functional and performance characteristics versus finer grained SM partitions.
+ * <br><b>Workqueues</b><br>
  *
- * Even if the green contexts have disjoint SM partitions, it is not guaranteed that the kernels launched
- * in them will run concurrently or have forward progress guarantees. This is due to other resources (like HW connections,
- * see ::CUDA_DEVICE_MAX_CONNECTIONS) that could cause a dependency. Additionally, in certain scenarios,
- * it is possible for the workload to run on more SMs than was provisioned (but never less).
- * The following are two scenarios which can exhibit this behavior:
+ * For \p CU_DEV_RESOURCE_TYPE_WORKQUEUE_CONFIG, the resource specifies the expected maximum number of concurrent stream-ordered
+ * workloads via the \p wqConcurrencyLimit field. The \p sharingScope field determines how workqueue resources are shared:
+ * - \p CU_WORKQUEUE_SCOPE_DEVICE_CTX: Use all shared workqueue resources across all contexts (default driver behavior).
+ * - \p CU_WORKQUEUE_SCOPE_GREEN_CTX_BALANCED: When possible, use non-overlapping workqueue resources with other balanced green contexts.
+ *
+ * The maximum concurrency limit depends on ::CUDA_DEVICE_MAX_CONNECTIONS and can be queried from the primary context via ::cuCtxGetDevResource.
+ * Configurations may exceed this concurrency limit, but the driver will not guarantee that work submission remains non-overlapping.
+ *
+ * For \p CU_DEV_RESOURCE_TYPE_WORKQUEUE, the resource represents a pre-existing workqueue that can be retrieved from existing
+ * contexts or green contexts. This allows reusing workqueue resources across different green contexts.
+ *
+ * <br><b>On Concurrency</b><br>
+ *
+ * Even if the green contexts have disjoint SM partitions, it is not guaranteed that the kernels launched in them will run concurrently
+ * or have forward progress guarantees. This is due to other resources that could cause a dependency. Using a combination of disjoint SMs
+ * and CU_WORKQUEUE_SCOPE_GREEN_CTX_BALANCED workqueue configurations can provide the best chance of avoiding interference.
+ * More resources will be added in the future to provide stronger guarantees.
+ *
+ * Additionally, there are two known scenarios, where its possible for the workload to run on more SMs than was provisioned (but never less).
  * - On Volta+ MPS: When \p CUDA_MPS_ACTIVE_THREAD_PERCENTAGE is used,
  * the set of SMs that are used for running kernels can be scaled up to the value of SMs used for the MPS client.
  * - On Compute Architecture 9.x: When a module with dynamic parallelism (CDP) is loaded, all future
@@ -24741,12 +25116,17 @@ typedef enum {
 } CUgreenCtxCreate_flags;
 
 typedef enum {
+    CU_DEV_SM_RESOURCE_GROUP_DEFAULT = 0,
+    CU_DEV_SM_RESOURCE_GROUP_BACKFILL = 0x1,
+} CUdevSmResourceGroup_flags;
+
+typedef enum {
     CU_DEV_SM_RESOURCE_SPLIT_IGNORE_SM_COSCHEDULING = 0x1,
     CU_DEV_SM_RESOURCE_SPLIT_MAX_POTENTIAL_CLUSTER_SIZE = 0x2,
-} CUdevSmResourceSplit_flags;
+} CUdevSmResourceSplitByCount_flags;
 
 #define RESOURCE_ABI_VERSION 1
-#define RESOURCE_ABI_EXTERNAL_BYTES 48
+#define RESOURCE_ABI_BYTES 40
 
 #define _CONCAT_INNER(x, y) x ## y
 #define _CONCAT_OUTER(x, y) _CONCAT_INNER(x, y)
@@ -24758,23 +25138,62 @@ typedef enum {
 typedef enum {
     CU_DEV_RESOURCE_TYPE_INVALID = 0,
     CU_DEV_RESOURCE_TYPE_SM = 1, /**< Streaming multiprocessors related information */
-#if defined(__CUDA_API_VERSION_INTERNAL) && !defined(__CUDA_API_VERSION_INTERNAL_ODR)
-    CU_DEV_RESOURCE_TYPE_MAX,
-#endif
+    CU_DEV_RESOURCE_TYPE_WORKQUEUE_CONFIG = 1000, /**< Workqueue configuration related information */
+    CU_DEV_RESOURCE_TYPE_WORKQUEUE = 10000, /**< Pre-existing workqueue related information */
 } CUdevResourceType;
 
 /*!
  * \struct CUdevSmResource
  * Data for SM-related resources
+ * All parameters in this structure are OUTPUT only. Do not write to any of the fields in this structure.
  */
 typedef struct CUdevSmResource_st {
-    unsigned int smCount; /**< The amount of streaming multiprocessors available in this resource. This is an output parameter only, do not write to this field. */
-    unsigned int minSmPartitionSize;  /**< The minimum number of streaming multiprocessors required to partition this resource.
-                                           This is an output parameter only, do not write to this field. */
-    unsigned int smCoscheduledAlignment; /**< The number of streaming multiprocessors in this resource that are guaranteed to
-                                              be co-scheduled on the same GPU processing cluster. smCount is a multiple of this value.
-                                              This is an output parameter only, do not write to this field. */
+    unsigned int smCount;                       /**< The amount of streaming multiprocessors available in this resource. */
+    unsigned int minSmPartitionSize;            /**< The minimum number of streaming multiprocessors required to partition this resource. */
+    unsigned int smCoscheduledAlignment;        /**< The number of streaming multiprocessors in this resource that are guaranteed to
+                                                   be co-scheduled on the same GPU processing cluster. smCount will be a multiple of this value,
+                                                   unless the backfill flag is set. */
+    unsigned int flags;                         /**< The flags set on this SM resource. For possible values see ::CUdevSmResourceGroup_flags. */
 } CUdevSmResource;
+
+/*!
+ * \typedef enum CUdevWorkqueueConfigScope
+ * Sharing scope for workqueues
+ */
+typedef enum {
+    CU_WORKQUEUE_SCOPE_DEVICE_CTX = 0,         /**< Use all shared workqueue resources across all contexts. Default driver behaviour. */
+    CU_WORKQUEUE_SCOPE_GREEN_CTX_BALANCED = 1, /**< When possible, use non-overlapping workqueue resources with other balanced green contexts. */
+} CUdevWorkqueueConfigScope;
+
+/*!
+ * \struct CUdevWorkqueueConfigResource
+ * Data for workqueue configuration related resources
+ */
+typedef struct CUdevWorkqueueConfigResource_st {
+    CUdevice device;                           /**< The device on which the workqueue resources are available */
+    unsigned int wqConcurrencyLimit;           /**< The expected maximum number of concurrent stream-ordered workloads */
+    CUdevWorkqueueConfigScope sharingScope;    /**< The sharing scope for the workqueue resources */
+} CUdevWorkqueueConfigResource;
+
+/*!
+ * \struct CUdevWorkqueueResource
+ * Handle to a pre-existing workqueue related resource
+ */
+typedef struct CUdevWorkqueueResource_st {
+    unsigned char reserved[RESOURCE_ABI_BYTES]; /**< Reserved for future use */
+} CUdevWorkqueueResource;
+
+/*!
+ * \struct CU_DEV_SM_RESOURCE_GROUP_PARAMS
+ * Input data for splitting SMs
+ */
+typedef struct CU_DEV_SM_RESOURCE_GROUP_PARAMS_st {
+    unsigned int smCount;                       /**< The amount of SMs available in this resource. */
+    unsigned int coscheduledSmCount;            /**< The amount of co-scheduled SMs grouped together for locality purposes. */
+    unsigned int preferredCoscheduledSmCount;   /**< When possible, combine co-scheduled groups together into larger groups of this size. */
+    unsigned int flags;                         /**< Combination of \p CUdevSmResourceGroup_flags values to indicate this this group is created. */
+    unsigned int reserved[12];                  /**< Reserved for future use - ensure this is is zero initialized. */
+} CU_DEV_SM_RESOURCE_GROUP_PARAMS;
 
 /*!
  * \struct CUdevResource
@@ -24784,28 +25203,35 @@ typedef struct CUdevSmResource_st {
  *     CUdevResourceType type;
  *     union {
  *         CUdevSmResource sm;
+           CUdevWorkqueueConfigResource wqConfig;
+           CUdevWorkqueueResource wq;
  *     };
  * };
  * \endcode
  * - If \p type is \p CU_DEV_RESOURCE_TYPE_INVALID, this resoure is not valid and cannot be further accessed.
  * - If \p type is \p CU_DEV_RESOURCE_TYPE_SM, the ::CUdevSmResource structure \p sm is filled in. For example,
  * \p sm.smCount will reflect the amount of streaming multiprocessors available in this resource.
+ * - If \p type is \p CU_DEV_RESOURCE_TYPE_WORKQUEUE_CONFIG, the ::CUdevWorkqueueConfigResource structure \p wqConfig is filled in.
+ * - If \p type is \p CU_DEV_RESOURCE_TYPE_WORKQUEUE, the ::CUdevWorkqueueResource structure \p wq is filled in.
  */
 typedef struct CUdevResource_st {
     CUdevResourceType type; /**< Type of resource, dictates which union field was last set */
-    unsigned char _internal_padding[92];
+    unsigned char _internal_padding[92];    
     union {
         CUdevSmResource sm; /**< Resource corresponding to CU_DEV_RESOURCE_TYPE_SM \p type. */
-        unsigned char _oversize[RESOURCE_ABI_EXTERNAL_BYTES];
+        CUdevWorkqueueConfigResource wqConfig; /**< Resource corresponding to CU_DEV_RESOURCE_TYPE_WORKQUEUE_CONFIG \p type. */
+        CUdevWorkqueueResource wq; /**< Resource corresponding to CU_DEV_RESOURCE_TYPE_WORKQUEUE \p type. */
+        unsigned char _oversize[RESOURCE_ABI_BYTES];
     };
+    struct CUdevResource_st* nextResource;
 } _CONCAT_OUTER(CUdevResource_v, RESOURCE_ABI_VERSION);
 typedef _CONCAT_OUTER(CUdevResource_v, RESOURCE_ABI_VERSION) CUdevResource;
 
 #undef _CONCAT_INNER
 #undef _CONCAT_OUTER
 
-#undef ABI_PER_RESOURCE_EXTERNAL_BYTES
-#undef ABI_RESOURCE_VERSION
+#undef RESOURCE_ABI_BYTES
+#undef RESOURCE_ABI_VERSION
 
 /**
  * \brief Creates a green context with a specified set of resources.
@@ -24850,7 +25276,7 @@ typedef _CONCAT_OUTER(CUdevResource_v, RESOURCE_ABI_VERSION) CUdevResource;
  * ::cuDevicePrimaryCtxRetain,
  * ::cuCtxCreate
  */
-CUresult CUDAAPI cuGreenCtxCreate(CUgreenCtx* phCtx, CUdevResourceDesc desc, CUdevice dev, unsigned int flags);
+CUresult CUDAAPI cuGreenCtxCreate(CUgreenCtx *phCtx, CUdevResourceDesc desc, CUdevice dev, unsigned int flags);
 
 /**
  * \brief Destroys a green context
@@ -24859,9 +25285,11 @@ CUresult CUDAAPI cuGreenCtxCreate(CUgreenCtx* phCtx, CUdevResourceDesc desc, CUd
  * Any resources provisioned for this green context (that were initially available via the resource descriptor)
  * are released as well.
  * The API does not destroy streams created via ::cuGreenCtxStreamCreate, ::cuStreamCreate, or ::cuStreamCreateWithPriority.
- * Once the green context is destroyed, any subsequent API calls involving these streams (including ::cuStreamDestroy) will return
- * ::CUDA_ERROR_CONTEXT_IS_DESTROYED.
- * Users must explicitly destroy all such streams before invoking ::cuGreenCtxDestroy. Failure to do so will result in a memory leak.
+ * Users are expected to destroy these streams explicitly using ::cuStreamDestroy to avoid resource leaks. Once the green context is destroyed,
+ * any subsequent API calls involving these streams will return ::CUDA_ERROR_STREAM_DETACHED with the exception of the following APIs:
+ * - ::cuStreamDestroy.
+ *
+ * Additionally, the API will invalidate all active captures on these streams.
  *
  * \param hCtx - Green context to be destroyed
  *
@@ -24979,7 +25407,7 @@ CUresult CUDAAPI cuGreenCtxGetDevResource(CUgreenCtx hCtx, CUdevResource* resour
  * \brief Splits \p CU_DEV_RESOURCE_TYPE_SM resources.
  *
  * Splits \p CU_DEV_RESOURCE_TYPE_SM resources into \p nbGroups, adhering to the minimum SM count specified in \p minCount
- * and the usage flags in \p useFlags. If \p result is NULL, the API simulates a split and provides the amount of groups that
+ * and the usage flags in \p flags. If \p result is NULL, the API simulates a split and provides the amount of groups that
  * would be created in \p nbGroups. Otherwise, \p nbGroups must point to the amount of elements in \p result and on return,
  * the API will overwrite \p nbGroups with the amount actually created. The groups are written to the array in \p result.
  * \p nbGroups can be less than the total amount if a smaller number of groups is needed.
@@ -25008,9 +25436,9 @@ CUresult CUDAAPI cuGreenCtxGetDevResource(CUgreenCtx hCtx, CUdevResource* resour
  *
  * A successful API call must either have:
  * - A valid array of \p result pointers of size passed in \p nbGroups, with \p input of type \p CU_DEV_RESOURCE_TYPE_SM.
- * Value of \p minCount must be between 0 and the SM count specified in \p input. \p remaining may be NULL.
+ * Value of \p minCount must be between 0 and the SM count specified in \p input. \p remainder may be NULL.
  * - NULL passed in for \p result, with a valid integer pointer in \p nbGroups and \p input of type \p CU_DEV_RESOURCE_TYPE_SM.
- * Value of \p minCount must be between 0 and the SM count specified in \p input. \p remaining may be NULL.
+ * Value of \p minCount must be between 0 and the SM count specified in \p input. \p remainder may be NULL.
  * This queries the number of groups that would be created by the API.
  *
  * Note: The API is not supported on 32-bit platforms.
@@ -25018,9 +25446,9 @@ CUresult CUDAAPI cuGreenCtxGetDevResource(CUgreenCtx hCtx, CUdevResource* resour
  * \param result - Output array of \p CUdevResource resources. Can be NULL to query the number of groups.
  * \param nbGroups - This is a pointer, specifying the number of groups that would be or should be created as described below.
  * \param input - Input SM resource to be split. Must be a valid \p CU_DEV_RESOURCE_TYPE_SM resource.
- * \param remaining - If the input resource cannot be cleanly split among \p nbGroups, the remaining is placed in here.
+ * \param remainder - If the input resource cannot be cleanly split among \p nbGroups, the remainder is placed in here.
  * Can be ommitted (NULL) if the user does not need the remaining set.
- * \param useFlags - Flags specifying how these partitions are used or which constraints to abide by when splitting the input. Zero is valid for default behavior.
+ * \param flags - Flags specifying how these partitions are used or which constraints to abide by when splitting the input. Zero is valid for default behavior.
  * \param minCount - Minimum number of SMs required
  *
  * \return
@@ -25038,7 +25466,112 @@ CUresult CUDAAPI cuGreenCtxGetDevResource(CUgreenCtx hCtx, CUdevResource* resour
  * ::cuDeviceGetDevResource
  */
 CUresult CUDAAPI cuDevSmResourceSplitByCount(
-    CUdevResource* result, unsigned int* nbGroups, const CUdevResource* input, CUdevResource* remaining, unsigned int useFlags, unsigned int minCount);
+    CUdevResource* result, unsigned int* nbGroups, const CUdevResource* input, CUdevResource* remainder, unsigned int flags, unsigned int minCount);
+
+/**
+ * \brief Splits a \p CU_DEV_RESOURCE_TYPE_SM resource into structured groups.
+ *
+ * This API will split a resource of ::CU_DEV_RESOURCE_TYPE_SM into \p nbGroups structured device resource groups (the \p result array),
+ * as well as an optional \p remainder, according to a set of requirements specified in the \p groupParams array. The term “structured”
+ * is a trait that specifies the \p result has SMs that are co-scheduled together. This co-scheduling can be specified via the \p coscheduledSmCount
+ * field of the \p groupParams structure, while the \p smCount will specify how many SMs are required in total for that result.
+ * The remainder is always “unstructured”, it does not have any set guarantees with respect to co-scheduling and those properties will need to
+ * either be queried via the occupancy set of APIs or further split into structured groups by this API.
+ *
+ * The API has a discovery mode for use cases where it is difficult to know ahead of time what the SM count should be.
+ * Discovery happens when the \p smCount field of a given \p groupParams array entry is set to 0 - the smCount will be filled in by the API
+ * with the derived SM count according to the provided \p groupParams fields and constraints. Discovery can be used with both a valid result
+ * array and with a NULL \p result pointer value. The latter is useful in situations where the smCount will end up being zero, which is an invalid
+ * value to create a result entry with, but allowed for discovery purposes when the \p result is NULL.
+ *
+ * The \p groupParams array is evaluated from index 0 to \p nbGroups - 1. For each index in the \p groupParams array,
+ * the API will evaluate which SMs may be a good fit based on constraints and assign those SMs to \p result.
+ * This evaluation order is important to consider when using discovery mode, as it helps discover the remaining SMs.
+ *
+ * For a valid call:
+ * - \p result should point to a \p CUdevResource array of size \p nbGroups, or alternatively, may be NULL, if the developer wishes for only the groupParams entries to be updated
+ *
+ * - \p input should be a valid ::CU_DEV_RESOURCE_TYPE_SM resource that originates from querying the green context, device context, or device.
+ *
+ * - The \p remainder group may be NULL.
+ *
+ * - There are no API \p flags at this time, so the value passed in should be 0.
+ *
+ * - A ::CU_DEV_SM_RESOURCE_GROUP_PARAMS array of size \p nbGroups. Each entry must be zero-initialized.
+ *     - \p smCount: must be either 0 or in the range of [2,inputSmCount] where inputSmCount is the amount of SMs the \p input resource has.
+ *     \p smCount must be a multiple of 2, as well as a multiple of \p coscheduledSmCount. When assigning SMs to a group (and if results are
+ *     expected by having the \p result parameter set), \p smCount cannot end up with 0 or a value less than \p coscheduledSmCount
+ *     otherwise CUDA_ERROR_INVALID_RESOURCE_CONFIGURATION will be returned.
+ *     - \p coscheduledSmCount: allows grouping SMs together in order to be able to launch clusters on Compute Architecture 9.0+.
+ *     The default value may be queried from the device’s ::CU_DEV_RESOURCE_TYPE_SM resource (8 on Compute Architecture 9.0+ and 2 otherwise).
+ *     The maximum is 32 on Compute Architecture 9.0+ and 2 otherwise.
+ *     - \p preferredCoscheduledSmCount: Attempts to merge \p coscheduledSmCount groups into larger groups,
+ *     in order to make use of \p preferredClusterDimensions on Compute Architecture 10.0+. The default value is set to \p coscheduledSmCount.
+ *     - \p flags:
+ *         - \p CU_DEV_SM_RESOURCE_SPLIT_BACKFILL: lets \p smCount be a non-multiple of \p coscheduledSmCount, filling the difference between SM count
+ *         and already assigned co-scheduled groupings with other SMs. This lets any resulting group behave similar to the \p remainder group for example.
+ *
+ * <b>Example params and their effect:</b>
+ *
+ * A groupParams array element is defined in the following order:
+ * \code
+ * { .smCount, .coscheduledSmCount, .preferredCoscheduledSmCount, .flags, \/\* .reserved \*\/ }
+ * \endcode
+ *
+ * \code
+// Example 1
+// Will discover how many SMs there are, that are co-scheduled in groups of smCoscheduledAlignment.
+// The rest is placed in the optional remainder.
+CU_DEV_SM_RESOURCE_GROUP_PARAMS params { 0, 0, 0, 0 };
+ * \endcode
+ * \code
+// Example 2
+// Assuming the device has 10+ SMs, the result will have 10 SMs that are co-scheduled in groups of 2 SMs.
+// The rest is placed in the optional remainder.
+CU_DEV_SM_RESOURCE_GROUP_PARAMS params { 10, 2, 0, 0};
+// Setting the coscheduledSmCount to 2 guarantees that we can always have a valid result
+// as long as the SM count is less than or equal to the input resource SM count.
+ * \endcode
+ * \code
+// Example 3
+// A single piece is split-off, but instead of assigning the rest to the remainder, a second group contains everything else
+// This assumes the device has 10+ SMs (8 of which are coscheduled in groups of 4),
+// otherwise the second group could end up with 0 SMs, which is not allowed.
+CU_DEV_SM_RESOURCE_GROUP_PARAMS params { {8, 4, 0, 0}, {0, 2, 0, CU_DEV_SM_RESOURCE_SPLIT_BACKFILL } }
+ * \endcode
+ *
+ * The difference between a catch-all param group as the last entry and the remainder is in two aspects:
+ * - The remainder may be NULL / _TYPE_INVALID (if there are no SMs remaining), while a result group must always be valid.
+ * - The remainder does not have a structure, while the result group will always need to adhere to a structure
+ * of coscheduledSmCount (even if its just 2), and therefore must always have enough coscheduled SMs to cover
+ * that requirement (even with the \p CU_DEV_SM_RESOURCE_SPLIT_BACKFILL flag enabled).
+ *
+ * Splitting an input into N groups, can be accomplished by repeatedly splitting off 1 group and re-splitting
+ * the remainder (a bisect operation). However, it's recommended to accomplish this with a single call wherever possible.
+ *
+ * \param result - Output array of \p CUdevResource resources. Can be NULL, alongside an smCount of 0, for discovery purpose.
+ * \param nbGroups - Specifies the number of groups in \p result and \p groupParams
+ * \param input - Input SM resource to be split. Must be a valid \p CU_DEV_RESOURCE_TYPE_SM resource.
+ * \param remainder - If splitting the input resource leaves any SMs, the remainder is placed in here.
+ * \param flags - Flags specifying how the API should behave. The value should be 0 for now.
+ * \param groupParams - Description of how the SMs should be split and assigned to the corresponding result entry.
+ *
+ * \return
+ * ::CUDA_SUCCESS,
+ * ::CUDA_ERROR_DEINITIALIZED,
+ * ::CUDA_ERROR_NOT_INITIALIZED,
+ * ::CUDA_ERROR_INVALID_DEVICE,
+ * ::CUDA_ERROR_INVALID_VALUE,
+ * ::CUDA_ERROR_INVALID_RESOURCE_TYPE,
+ * ::CUDA_ERROR_INVALID_RESOURCE_CONFIGURATION
+ *
+ * \sa
+ * ::cuGreenCtxGetDevResource,
+ * ::cuCtxGetDevResource,
+ * ::cuDeviceGetDevResource
+ */
+CUresult CUDAAPI cuDevSmResourceSplit(
+    CUdevResource* result, unsigned int nbGroups, const CUdevResource* input, CUdevResource* remainder, unsigned int flags, CU_DEV_SM_RESOURCE_GROUP_PARAMS* groupParams);
 
 /**
  * \brief Generate a resource descriptor
@@ -25053,8 +25586,8 @@ CUresult CUDAAPI cuDevSmResourceSplitByCount(
  * If multiple resources are provided in \p resources, the device they came from must be the same,
  * otherwise CUDA_ERROR_INVALID_RESOURCE_CONFIGURATION is returned.
  * If multiple resources are provided in \p resources and they are of type ::CU_DEV_RESOURCE_TYPE_SM,
- * they must be outputs (whether \p result or \p remaining) from the same split API instance,
- * otherwise CUDA_ERROR_INVALID_RESOURCE_CONFIGURATION is returned.
+ * they must be outputs (whether \p result or \p remaining) from the same split API instance and have
+ * the same smCoscheduledAlignment values, otherwise CUDA_ERROR_INVALID_RESOURCE_CONFIGURATION is returned.
  *
  * Note: The API is not supported on 32-bit platforms.
  *
@@ -25277,6 +25810,37 @@ CUresult CUDAAPI cuGreenCtxStreamCreate(CUstream* phStream, CUgreenCtx greenCtx,
  */
 CUresult CUDAAPI cuGreenCtxGetId(CUgreenCtx greenCtx, unsigned long long *greenCtxId);
 
+/**
+ * \brief Get stream resources
+ *
+ * Get the \p type resources available to the \p hStream and store them in \p resource.
+ *
+ * Note: The API will return ::CUDA_ERROR_INVALID_RESOURCE_TYPE is \p type is
+ * \p CU_DEV_RESOURCE_TYPE_WORKQUEUE_CONFIG or \p CU_DEV_RESOURCE_TYPE_WORKQUEUE.
+ *
+ * \param hStream - Stream to get resource for
+ * \param resource - Output pointer to a CUdevResource structure
+ * \param type - Type of resource to retrieve
+ *
+ * \return
+ * ::CUDA_SUCCESS,
+ * ::CUDA_ERROR_DEINITIALIZED,
+ * ::CUDA_ERROR_NOT_INITIALIZED,
+ * ::CUDA_ERROR_INVALID_RESOURCE_TYPE,
+ * ::CUDA_ERROR_INVALID_VALUE,
+ * ::CUDA_ERROR_INVALID_HANDLE
+ * \notefnerr
+ *
+ * \sa
+ * ::cuGreenCtxCreate,
+ * ::cuGreenCtxStreamCreate,
+ * ::cuStreamCreate,
+ * ::cuDevSmResourceSplitByCount,
+ * ::cuDevResourceGenerateDesc,
+ * ::cudaStreamGetDevResource
+ */
+CUresult CUDAAPI cuStreamGetDevResource(CUstream hStream, CUdevResource *resource, CUdevResourceType type);
+
 /** @} */
 
 /*
@@ -25476,6 +26040,7 @@ CUresult CUDAAPI cuLogsDumpToMemory(CUlogIterator *iterator, char *buffer, size_
     #undef cuStreamGetId
     #undef cuStreamGetFlags
     #undef cuStreamGetDevice
+    #undef cuStreamGetDevResource
     #undef cuStreamGetCtx
     #undef cuStreamWaitEvent
     #undef cuStreamAddCallback
@@ -25524,6 +26089,7 @@ CUresult CUDAAPI cuLogsDumpToMemory(CUlogIterator *iterator, char *buffer, size_
     #undef cuStreamCopyAttributes
     #undef cuStreamSetAttribute
     #undef cuStreamGetAttribute
+    #undef cuSubgridScheduleLaunch 
     #undef cuGraphInstantiate
     #undef cuGraphAddKernelNode
     #undef cuGraphKernelNodeGetParams
@@ -25735,6 +26301,7 @@ CUresult CUDAAPI cuLogsDumpToMemory(CUlogIterator *iterator, char *buffer, size_
     CUresult CUDAAPI cuStreamGetId(CUstream hStream, unsigned long long *streamId);
     CUresult CUDAAPI cuStreamGetFlags(CUstream hStream, unsigned int *flags);
     CUresult CUDAAPI cuStreamGetDevice(CUstream hStream, CUdevice *device);
+    CUresult CUDAAPI cuStreamGetDevResource(CUstream hStream, CUdevResource* resource, CUdevResourceType type);
     CUresult CUDAAPI cuStreamGetCtx(CUstream hStream, CUcontext *pctx);
     CUresult CUDAAPI cuStreamGetCtx_v2(CUstream hStream, CUcontext *pCtx, CUgreenCtx *pGreenCtx);
     CUresult CUDAAPI cuStreamWaitEvent(CUstream hStream, CUevent hEvent, unsigned int Flags);
@@ -25806,6 +26373,7 @@ CUresult CUDAAPI cuLogsDumpToMemory(CUlogIterator *iterator, char *buffer, size_
     CUresult CUDAAPI cuStreamSetAttribute(CUstream hStream, CUstreamAttrID attr, const CUstreamAttrValue *param);
 
     CUresult CUDAAPI cuIpcOpenMemHandle(CUdeviceptr *pdptr, CUipcMemHandle handle, unsigned int Flags);
+
     CUresult CUDAAPI cuGraphInstantiate(CUgraphExec *phGraphExec, CUgraph hGraph, CUgraphNode *phErrorNode, char *logBuffer, size_t bufferSize);
     CUresult CUDAAPI cuGraphInstantiate_v2(CUgraphExec *phGraphExec, CUgraph hGraph, CUgraphNode *phErrorNode, char *logBuffer, size_t bufferSize);
 
@@ -25818,6 +26386,7 @@ CUresult CUDAAPI cuLogsDumpToMemory(CUlogIterator *iterator, char *buffer, size_
     CUresult CUDAAPI cuStreamUpdateCaptureDependencies(CUstream hStream, CUgraphNode *dependencies, size_t numDependencies, unsigned int flags);
     CUresult CUDAAPI cuStreamUpdateCaptureDependencies_ptsz(CUstream hStream, CUgraphNode *dependencies, size_t numDependencies, unsigned int flags);
     CUresult CUDAAPI cuStreamUpdateCaptureDependencies_v2(CUstream hStream, CUgraphNode *dependencies, const CUgraphEdgeData *dependencyData, size_t numDependencies, unsigned int flags);
+
 
     CUresult CUDAAPI cuMemBatchDecompressAsync(
         CUmemDecompressParams *paramsArray,
