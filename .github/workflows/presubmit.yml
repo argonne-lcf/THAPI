@@ -33,7 +33,7 @@ jobs:
     name: Build and Cache Efficios Dependencies
     runs-on: ubuntu-24.04
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
     - uses: ./.github/actions/setup-thapi
   build-and-check:
     needs: efficios_dep
@@ -43,7 +43,7 @@ jobs:
       matrix:
         compilers: ["CC=gcc CXX=g++", "CC=clang CXX=clang++ CFLAGS=\"-Wno-gnu-folding-constant\""]
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
     - uses: ./.github/actions/setup-thapi
     - run: mkdir -p build
     - run: ./autogen.sh
@@ -55,7 +55,7 @@ jobs:
       working-directory: build
       env:
         THAPI_VALGRIND: 1
-    - uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@v7
       if: failure()
       with:
         path: |
@@ -67,7 +67,7 @@ jobs:
     name: Install with MPI daemon support
     runs-on: ubuntu-24.04
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
     - uses: mpi4py/setup-mpi@v1
       with:
         mpi: intelmpi
@@ -80,7 +80,7 @@ jobs:
       working-directory: build
     - name: Tar THAPI # https://github.com/actions/download-artifact?tab=readme-ov-file#permission-loss
       run: tar -cvf thapi.tar ./build/ici/
-    - uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@v7
       with:
         name: thapi-bin
         path: thapi.tar
@@ -89,7 +89,7 @@ jobs:
     name: Integration ${{ matrix.bats_file }} ${{matrix.thapi_sync_daemon }}
     runs-on: ubuntu-24.04
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
     - uses: mpi4py/setup-mpi@v1
       with:
         mpi: intelmpi
@@ -98,7 +98,7 @@ jobs:
     - uses: awalsh128/cache-apt-pkgs-action@latest
       with:
         packages: bats coreutils libpocl2 clinfo
-    - uses: actions/download-artifact@v4
+    - uses: actions/download-artifact@v8
       with:
         name: thapi-bin
     - name: Untar THAPI
@@ -139,7 +139,7 @@ jobs:
     name: Build in Tree ubuntu-24.04
     runs-on: ubuntu-24.04
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
     - uses: ./.github/actions/setup-thapi
     - run: ./autogen.sh
     - run: ./configure
@@ -147,7 +147,7 @@ jobs:
     - run: make check
       env:
         THAPI_VALGRIND: 1
-    - uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@v7
       if: failure()
       with:
         name: build-in-tree
@@ -160,7 +160,7 @@ jobs:
     name: Distcheck ubuntu-24.04
     runs-on: ubuntu-24.04
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
     - uses: ./.github/actions/setup-thapi
     - run: mkdir -p build
     - run: ./autogen.sh
@@ -175,7 +175,7 @@ jobs:
     name: Dist and Check ubuntu-24.04
     runs-on: ubuntu-24.04
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
     - uses: ./.github/actions/setup-thapi
     - run: mkdir -p build
     - run: ./autogen.sh
@@ -201,7 +201,7 @@ jobs:
       working-directory: build
       env:
         THAPI_VALGRIND: 1
-    - uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@v7
       if: failure()
       with:
         name: dist-check
@@ -214,12 +214,12 @@ jobs:
     name: Assert generated files are equivalent
     runs-on: ubuntu-24.04
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
     - uses: ./.github/actions/setup-thapi
     - run: pip install pyyaml pytest deepdiff
     # Chekout, Configure and build target branch files
     - name: Checkout target branch
-      uses: actions/checkout@v6
+      uses: actions/checkout@v7
       with:
         ref: ${{ github.base_ref }}
         path: base_branch
@@ -247,7 +247,7 @@ jobs:
         make -C sampling sampling.tp
     # Chekout, Configure and build PR branch files
     - name: Checkout PR branch
-      uses: actions/checkout@v6
+      uses: actions/checkout@v7
       with:
         ref: ${{ github.event.pull_request.head.sha }}
         path: pr_branch
