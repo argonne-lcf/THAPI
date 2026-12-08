@@ -57,7 +57,7 @@ runs:
     shell: bash
     run: |
       echo "PKG_CONFIG_PATH=$HOME/efficios_dep/lib/pkgconfig:$PKG_CONFIG_PATH" >> $GITHUB_ENV
-  - uses: actions/cache@v4
+  - uses: actions/cache@v6
     id: efficios_dep
     with:
       path: ~/efficios_dep/
