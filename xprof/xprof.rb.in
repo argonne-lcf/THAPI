@@ -603,7 +603,8 @@ def enable_events_cuda(channel_name, tracing_mode: 'default', profiling: true)
   exec("#{lttng_enable} lttng_ust_cuda:*")
   exec("#{lttng_enable} lttng_ust_cuda_properties")
   exec("#{lttng_enable} lttng_ust_cuda_profiling:*") if profiling
-  LOGGER.debug("Tracing mode #{tracing_mode} similar to default for cuda") unless tracing_mode == 'default'
+  # Hidden driver calls, including the ones CUPTI makes for kernel times
+  exec("#{lttng_enable} lttng_ust_cuda_exports:*") if tracing_mode == 'full'
 end
 
 def enable_events_hip(channel_name, tracing_mode: 'default', profiling: true)

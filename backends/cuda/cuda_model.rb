@@ -77,15 +77,31 @@ profiling_start = lambda { |stream|
 EOF
 }
 
+# Kernel launches: the GPU's own timestamps when we have them (HES), else
+# the cudaEvent pair
+kernel_profiling_start = lambda { |stream, condition = 'true'|
+  <<EOF
+  CUevent _hStart = NULL;
+  const int _hw = _do_hw_profile;
+  if (_hw)
+    _hw_profile_start();
+  else if (_do_profile && #{condition})
+    _hStart = _create_record_event(#{stream});
+EOF
+}
+
+kernel_profiling_stop = lambda { |stream, condition = 'true'|
+  <<EOF
+  if (_hw)
+    _hw_profile_stop(_retval);
+  else if (_do_profile && #{condition})
+    _event_profile(_retval, _hStart, #{stream});
+EOF
+}
+
 profiling_start_no_stream = profiling_start.call('NULL')
 profiling_start_hstream = profiling_start.call('hStream')
 profiling_start_stream = profiling_start.call('stream')
-
-profiling_start_config = <<EOF
-  CUevent _hStart = NULL;
-  if (_do_profile && config)
-    _hStart = _create_record_event(config->hStream);
-EOF
 
 profiling_stop = lambda { |stream|
   <<EOF
@@ -97,11 +113,6 @@ EOF
 profiling_stop_no_stream = profiling_stop.call('NULL')
 profiling_stop_hstream = profiling_stop.call('hStream')
 profiling_stop_stream = profiling_stop.call('stream')
-
-profiling_stop_config = <<EOF
-  if (_do_profile && config)
-    _event_profile(_retval, _hStart, config->hStream);
-EOF
 
 stream_commands = []
 hstream_commands = []
@@ -115,12 +126,7 @@ no_stream_commands += mem_no_stream_commands.collect(&:name)
 hstream_commands += %w[
   cuMemPrefetchAsync
   cuMemPrefetchAsync_ptsz
-  cuLaunchGridAsync
-  cuLaunchKernel
-  cuLaunchCooperativeKernel
   cuLaunchHostFunc
-  cuLaunchKernel_ptsz
-  cuLaunchCooperativeKernel_ptsz
   cuLaunchHostFunc_ptsz
   cuMemAllocAsync
   cuMemAllocAsync_ptsz
@@ -156,15 +162,30 @@ stream_commands += %w[
   cuStreamBatchMemOp_v2_ptsz
 ]
 
-no_stream_commands += %w[
-  cuLaunch
-  cuLaunchGrid
+kernel_commands = %w[
+  cuLaunchKernel
+  cuLaunchKernel_ptsz
+  cuLaunchCooperativeKernel
+  cuLaunchCooperativeKernel_ptsz
+  cuLaunchGridAsync
 ]
+kernel_no_stream_commands = %w[cuLaunch cuLaunchGrid]
+kernel_config_commands = %w[cuLaunchKernelEx cuLaunchKernelEx_ptsz]
 
-config_commands = %w[
-  cuLaunchKernelEx
-  cuLaunchKernelEx_ptsz
-]
+kernel_commands.each do |m|
+  COMMANDS.add_prologue m, kernel_profiling_start.call('hStream')
+  COMMANDS.add_epilogue m, kernel_profiling_stop.call('hStream')
+end
+
+kernel_no_stream_commands.each do |m|
+  COMMANDS.add_prologue m, kernel_profiling_start.call('NULL')
+  COMMANDS.add_epilogue m, kernel_profiling_stop.call('NULL')
+end
+
+kernel_config_commands.each do |m|
+  COMMANDS.add_prologue m, kernel_profiling_start.call('config->hStream', 'config')
+  COMMANDS.add_epilogue m, kernel_profiling_stop.call('config->hStream', 'config')
+end
 
 hstream_commands.each do |m|
   COMMANDS.add_prologue m, profiling_start_hstream
@@ -179,11 +200,6 @@ end
 no_stream_commands.each do |m|
   COMMANDS.add_prologue m, profiling_start_no_stream
   COMMANDS.add_epilogue m, profiling_stop_no_stream
-end
-
-config_commands.each do |m|
-  COMMANDS.add_prologue m, profiling_start_config
-  COMMANDS.add_epilogue m, profiling_stop_config
 end
 
 # if a context is to be destroyed we must attempt to get profiling event results
@@ -226,6 +242,11 @@ COMMANDS.add_epilogue 'cuGetExportTable', <<EOF
     const void *tmp = _wrap_and_cache_export_table(*ppExportTable, pExportTableId);
     *ppExportTable = tmp;
   }
+EOF
+
+COMMANDS.add_epilogue 'cuexp_tools_interface_of_kind', <<EOF
+  if (_retval)
+    _retval = _wrap_tools_interface(_retval, kind);
 EOF
 
 COMMANDS.add_epilogue 'cuexp_integrity_check', <<EOF
