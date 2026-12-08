@@ -457,10 +457,15 @@ def print_ffi_library_module(namespace)
   puts <<EOF
   module Library
     def #{namespace.downcase}bitmask(*args)
-      generic_enum(FFI::#{namespace}Bitmask, *args)
+      generic_enum(FFI::#{namespace}Bitmask, *typed(args))
     end
     def #{namespace.downcase}enum(*args)
-      generic_enum(FFI::#{namespace}Enum, *args)
+      generic_enum(FFI::#{namespace}Enum, *typed(args))
+    end
+    # An enum named after an integer typedef reads that integer.
+    def typed(args)
+      type = @ffi_typedefs&.[](args.first)
+      type.is_a?(FFI::Type::Builtin) ? [type, *args] : args
     end
   end
 EOF
