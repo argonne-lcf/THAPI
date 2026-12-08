@@ -228,6 +228,12 @@ COMMANDS.add_epilogue 'cuGetExportTable', <<EOF
   }
 EOF
 
+COMMANDS.add_epilogue 'cuexp_integrity_check', <<EOF
+  if (_retval == CUDA_SUCCESS) {
+    _fix_integrity_check(version, unixSeconds, pHash);
+  }
+EOF
+
 COMMANDS.add_epilogue 'cuInit', <<EOF
   if (_retval == CUDA_SUCCESS) {
     _init_cuda();

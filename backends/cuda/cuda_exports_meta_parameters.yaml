@@ -36,6 +36,11 @@ meta_parameters:
     - [OutScalar, phContext]
   cuexp_register_module:
     - [OutScalar, phModule]
+  cuexp_integrity_check:
+    - [OutScalar, pHash]
+  cuexp_context_check:
+    - [OutScalar, pResult1]
+    - [OutScalar, pResult2]
   cuexpContext_getDevice:
     - [OutScalar, pDevice]
   cuexpContext_getContextNumber:

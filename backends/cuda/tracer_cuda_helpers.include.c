@@ -1,4 +1,6 @@
 #include "tracer_init_utils.h"
+#include <stdint.h>
+#include <unistd.h>
 
 #ifdef THAPI_USE_DESTRUCTORS
 #define THAPI_ATTRIBUTE_DESTRUCTOR __attribute__((destructor))
@@ -174,6 +176,165 @@ static const void *_wrap_and_cache_export_table(const void *pExportTable,
   HASH_ADD(hh, _export_tables, uuid, sizeof(CUuuid), export_table_h);
   pthread_mutex_unlock(&_cuda_export_tables_mutex);
   return export_table_h->export_table;
+}
+
+/* cudart checks the driver with a hash (cuexp_integrity_check) that covers the
+   address of two export tables and of the check function. cudart sees our
+   wrapped copies, the driver its originals, so we compute the hash again with
+   the addresses cudart sees. Algorithm ported from ZLUDA (MIT/Apache-2.0),
+   https://github.com/vosen/ZLUDA, dark_api/src/lib.rs. */
+static const CUuuid _cudart_interface_uuid = {{0x6b, 0xd5, 0xfb, 0x6c, 0x5b, 0xf4, 0xe7, 0x4a, 0x89,
+                                               0x87, 0xd9, 0x39, 0x12, 0xfd, 0x9d, 0xf9}};
+static const CUuuid _integrity_check_uuid = {{0xd4, 0x08, 0x20, 0x55, 0xbd, 0xe6, 0x70, 0x4b, 0x8d,
+                                              0x34, 0xba, 0x12, 0x3c, 0x66, 0xe1, 0xf2}};
+
+static const uint8_t _integrity_mixing_table[256] = {
+    0x29, 0x2E, 0x43, 0xC9, 0xA2, 0xD8, 0x7C, 0x01, 0x3D, 0x36, 0x54, 0xA1, 0xEC, 0xF0, 0x06, 0x13,
+    0x62, 0xA7, 0x05, 0xF3, 0xC0, 0xC7, 0x73, 0x8C, 0x98, 0x93, 0x2B, 0xD9, 0xBC, 0x4C, 0x82, 0xCA,
+    0x1E, 0x9B, 0x57, 0x3C, 0xFD, 0xD4, 0xE0, 0x16, 0x67, 0x42, 0x6F, 0x18, 0x8A, 0x17, 0xE5, 0x12,
+    0xBE, 0x4E, 0xC4, 0xD6, 0xDA, 0x9E, 0xDE, 0x49, 0xA0, 0xFB, 0xF5, 0x8E, 0xBB, 0x2F, 0xEE, 0x7A,
+    0xA9, 0x68, 0x79, 0x91, 0x15, 0xB2, 0x07, 0x3F, 0x94, 0xC2, 0x10, 0x89, 0x0B, 0x22, 0x5F, 0x21,
+    0x80, 0x7F, 0x5D, 0x9A, 0x5A, 0x90, 0x32, 0x27, 0x35, 0x3E, 0xCC, 0xE7, 0xBF, 0xF7, 0x97, 0x03,
+    0xFF, 0x19, 0x30, 0xB3, 0x48, 0xA5, 0xB5, 0xD1, 0xD7, 0x5E, 0x92, 0x2A, 0xAC, 0x56, 0xAA, 0xC6,
+    0x4F, 0xB8, 0x38, 0xD2, 0x96, 0xA4, 0x7D, 0xB6, 0x76, 0xFC, 0x6B, 0xE2, 0x9C, 0x74, 0x04, 0xF1,
+    0x45, 0x9D, 0x70, 0x59, 0x64, 0x71, 0x87, 0x20, 0x86, 0x5B, 0xCF, 0x65, 0xE6, 0x2D, 0xA8, 0x02,
+    0x1B, 0x60, 0x25, 0xAD, 0xAE, 0xB0, 0xB9, 0xF6, 0x1C, 0x46, 0x61, 0x69, 0x34, 0x40, 0x7E, 0x0F,
+    0x55, 0x47, 0xA3, 0x23, 0xDD, 0x51, 0xAF, 0x3A, 0xC3, 0x5C, 0xF9, 0xCE, 0xBA, 0xC5, 0xEA, 0x26,
+    0x2C, 0x53, 0x0D, 0x6E, 0x85, 0x28, 0x84, 0x09, 0xD3, 0xDF, 0xCD, 0xF4, 0x41, 0x81, 0x4D, 0x52,
+    0x6A, 0xDC, 0x37, 0xC8, 0x6C, 0xC1, 0xAB, 0xFA, 0x24, 0xE1, 0x7B, 0x08, 0x0C, 0xBD, 0xB1, 0x4A,
+    0x78, 0x88, 0x95, 0x8B, 0xE3, 0x63, 0xE8, 0x6D, 0xE9, 0xCB, 0xD5, 0xFE, 0x3B, 0x00, 0x1D, 0x39,
+    0xF2, 0xEF, 0xB7, 0x0E, 0x66, 0x58, 0xD0, 0xE4, 0xA6, 0x77, 0x72, 0xF8, 0xEB, 0x75, 0x4B, 0x0A,
+    0x31, 0x44, 0x50, 0xB4, 0x8F, 0xED, 0x1F, 0x1A, 0xDB, 0x99, 0x8D, 0x33, 0x9F, 0x11, 0x83, 0x14};
+
+static void _integrity_mix(uint8_t *acc, uint8_t value) {
+  uint8_t i = acc[0x40];
+  acc[i + 0x10] = value;
+  acc[i + 0x20] = acc[i] ^ value;
+  uint8_t t = _integrity_mixing_table[value ^ acc[0x41]] ^ acc[i + 0x30];
+  acc[i + 0x30] = t;
+  acc[0x41] = t;
+  acc[0x40] = (i + 1) & 0xf;
+  if (acc[0x40])
+    return;
+  t = 0x29;
+  for (uint8_t round = 0; round < 0x12; round++) {
+    if (round)
+      t = _integrity_mixing_table[t];
+    t ^= acc[0];
+    acc[0] = t;
+    for (int j = 1; j < 0x30; j++) {
+      t = acc[j] ^ _integrity_mixing_table[t];
+      acc[j] = t;
+    }
+    t += round;
+  }
+}
+
+static void _integrity_mix_bytes(uint8_t *acc, const void *data, size_t size, uint8_t xor_mask) {
+  for (size_t i = 0; i < size; i++)
+    _integrity_mix(acc, ((const uint8_t *)data)[i] ^ xor_mask);
+}
+
+static void _integrity_finish(uint8_t *acc, uint64_t result[2]) {
+  uint8_t pad = 16 - acc[0x40];
+  for (uint8_t i = 0; i < pad; i++)
+    _integrity_mix(acc, pad);
+  for (int i = 0x30; i < 0x40; i++)
+    _integrity_mix(acc, acc[i]);
+  memcpy(result, acc, 16);
+}
+
+struct _integrity_input {
+  uint32_t driver_version;
+  uint32_t version;
+  uint32_t process;
+  uint32_t thread;
+  const void *cudart_table;
+  const void *integrity_check_table;
+  const void *fn_address;
+  uint64_t unix_seconds;
+};
+
+struct _integrity_device {
+  CUuuid uuid;
+  int pci_domain;
+  int pci_bus;
+  int pci_device;
+};
+
+static int _integrity_hash(const struct _integrity_input *in, uint64_t result[2]) {
+  static const uint8_t seed[16] = {0x14, 0x6A, 0xDD, 0xAE, 0x53, 0xA9, 0xA7, 0x52,
+                                   0xAA, 0x08, 0x41, 0x36, 0x0B, 0xF5, 0x5A, 0x9F};
+  uint8_t acc[66] = {0};
+  uint64_t inner[2];
+  int count;
+  if (CU_DEVICE_GET_COUNT_PTR(&count) != CUDA_SUCCESS)
+    return 0;
+  _integrity_mix_bytes(acc, seed, sizeof(seed), 0x36);
+  _integrity_mix_bytes(acc, in, sizeof(*in), 0);
+  for (int dev = 0; dev < count; dev++) {
+    struct _integrity_device d;
+    if (CU_DEVICE_GET_UUID_PTR(&d.uuid, dev) != CUDA_SUCCESS ||
+        CU_DEVICE_GET_ATTRIBUTE_PTR(&d.pci_domain, CU_DEVICE_ATTRIBUTE_PCI_DOMAIN_ID, dev) !=
+            CUDA_SUCCESS ||
+        CU_DEVICE_GET_ATTRIBUTE_PTR(&d.pci_bus, CU_DEVICE_ATTRIBUTE_PCI_BUS_ID, dev) !=
+            CUDA_SUCCESS ||
+        CU_DEVICE_GET_ATTRIBUTE_PTR(&d.pci_device, CU_DEVICE_ATTRIBUTE_PCI_DEVICE_ID, dev) !=
+            CUDA_SUCCESS)
+      return 0;
+    _integrity_mix_bytes(acc, &d, sizeof(d), 0);
+  }
+  _integrity_finish(acc, inner);
+  memset(acc, 0, 16);
+  memset(acc + 48, 0, 18);
+  _integrity_mix_bytes(acc, seed, sizeof(seed), 0x5c);
+  _integrity_mix_bytes(acc, inner, sizeof(inner), 0);
+  _integrity_finish(acc, result);
+  return 1;
+}
+
+static const void *_seen_export_table(const CUuuid *uuid, const void *original) {
+  struct _export_table_h *export_table_h = NULL;
+  pthread_mutex_lock(&_cuda_export_tables_mutex);
+  HASH_FIND(hh, _export_tables, uuid, sizeof(CUuuid), export_table_h);
+  pthread_mutex_unlock(&_cuda_export_tables_mutex);
+  return export_table_h ? export_table_h->export_table : original;
+}
+
+static void _fix_integrity_check(unsigned int version,
+                                 unsigned long long unixSeconds,
+                                 cuexp_integrity_hash *pHash) {
+  /* For versions ending in 0 or 1 the hash is a constant. */
+  if (version % 10 < 2)
+    return;
+  const void *cudart_table, *integrity_table;
+  int driver_version;
+  if (CU_GET_EXPORT_TABLE_PTR(&cudart_table, &_cudart_interface_uuid) != CUDA_SUCCESS ||
+      CU_GET_EXPORT_TABLE_PTR(&integrity_table, &_integrity_check_uuid) != CUDA_SUCCESS ||
+      CU_DRIVER_GET_VERSION_PTR(&driver_version) != CUDA_SUCCESS)
+    return;
+  struct _integrity_input in = {.driver_version = driver_version,
+                                .version = version,
+                                .process = getpid(),
+                                .thread = (uint32_t)pthread_self(),
+                                .cudart_table = cudart_table,
+                                .integrity_check_table = integrity_table,
+                                .fn_address = ((void *const *)integrity_table)[1],
+                                .unix_seconds = unixSeconds};
+  uint64_t hash[2];
+  /* Self-test: with the original addresses we must find the driver's hash. */
+  if (!_integrity_hash(&in, hash) || memcmp(hash, pHash, sizeof(hash))) {
+    fprintf(stderr,
+            "THAPI: could not reproduce the CUDA integrity check hash (version %u), "
+            "CUDA runtime calls can fail with 'integrity checks failed'\n",
+            version);
+    return;
+  }
+  in.cudart_table = _seen_export_table(&_cudart_interface_uuid, cudart_table);
+  in.integrity_check_table = _seen_export_table(&_integrity_check_uuid, integrity_table);
+  in.fn_address = ((void *const *)in.integrity_check_table)[1];
+  if (_integrity_hash(&in, hash))
+    memcpy(pHash, hash, sizeof(hash));
 }
 
 static inline void _dump_device_properties() {
