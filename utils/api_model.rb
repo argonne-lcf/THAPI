@@ -66,10 +66,6 @@ class ApiModel
     @type_classes ||= find_all_types(@types, hex_ints: @hex_ints)
   end
 
-  def int_scalars
-    @int_scalars ||= find_int_scalars(@types, type_classes.integers).freeze
-  end
-
   def struct_map
     @struct_map ||= find_struct_map(@types, @structs).freeze
   end
@@ -178,13 +174,5 @@ class ApiModel
     @bitfield_names += @bitfield_names.select { |n| n.end_with?('_flag_t') }
                                       .map { |n| n.gsub('_flag_t', '_flags_t') }
     [@enum_names, @bitfield_names, @struct_names].each(&:freeze)
-  end
-
-  def find_int_scalars(all_types, integers)
-    int_scalars = {}
-    all_types.each do |t|
-      int_scalars[t.name] = t.type.name if t.type.is_a?(YAMLCAst::CustomType) && integers.include?(t.type.name)
-    end
-    int_scalars
   end
 end

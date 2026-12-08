@@ -227,14 +227,8 @@ EOF
   print_struct_with_namespace(NAMING, name, struct, prepends: prepends, initializer: initializer, close: false)
 end
 
-API.int_scalars.each do |k, v|
-  next if to_ffi_name(k).match('_flags_t') && !to_ffi_name(k).match('_packed_')
-
-  puts <<EOF
-  typedef #{to_ffi_name(v)}, #{to_ffi_name(k)}
-
-EOF
-end
+# A `_flags_t` is the bitmask of its `_flag_t` enum (print_enum).
+print_scalar_typedefs(API, skip: ->(name) { name.match('_flags_t') && !name.match('_packed_') })
 
 def is_primitive_type?(t_type)
   [YAMLCAst::Int, YAMLCAst::Void, YAMLCAst::Float, YAMLCAst::Char, YAMLCAst::Bool, YAMLCAst::Complex,
@@ -323,7 +317,7 @@ print_typedefs(
   enum: ->(name, t) { print_enum(name, API.enum(t.type)) },
   struct: ->(name, t) { print_struct(name, API.struct(t.type)) },
   pointer: nil,
-  integer: nil
+  scalar: nil
 )
 
 puts <<~EOF

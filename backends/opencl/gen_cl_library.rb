@@ -21,14 +21,7 @@ puts <<~EOF
 
 EOF
 
-# The scalar typedefs, by the size and sign their chain ends in.
-API.types.each do |t|
-  if INT_SIZE_MAP.key?(t.name)
-    puts "  typedef :#{'u' unless INT_SIGN_MAP[t.name]}int#{INT_SIZE_MAP[t.name] * 8}, #{to_ffi_name(t.name)}"
-  elsif API.type_classes.floats.include?(t.name)
-    puts "  typedef #{to_ffi_name(t.type.name)}, #{to_ffi_name(t.name)}"
-  end
-end
+print_scalar_typedefs(API)
 puts
 
 OPENCL_XML['enums'].each { |name, values| print_enum_with_namespace(NAMING, name, registry_enum(name, values)) }
@@ -36,7 +29,7 @@ OPENCL_XML['bitfields'].each do |name, values|
   print_bitfield_with_namespace(NAMING, name, registry_enum(name, values))
 end
 
-print_typedefs(NAMING, enum: nil, function_pointer: nil, integer: nil)
+print_typedefs(NAMING, enum: nil, function_pointer: nil, scalar: nil)
 
 # The keys of a device-partition property list that take a list of values, and
 # the constant that ends it: what the tracer walks the list with.
