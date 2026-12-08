@@ -21,7 +21,6 @@ end
 
 CONTEXT = BackendContext.for(
   API, result_name: method(:opencl_result_name),
-       pointer_type_suffix: '_ptr_t',
        init_functions: /clGetPlatformIDs|clGetPlatformInfo|clGetDeviceIDs|clCreateContext|clCreateContextFromType|clUnloadPlatformCompiler|clGetExtensionFunctionAddressForPlatform|clGetExtensionFunctionAddress|clGetGLContextInfoKHR/
 )
 

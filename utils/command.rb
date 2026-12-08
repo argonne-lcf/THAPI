@@ -13,20 +13,17 @@ require_relative 'meta_parameter_spec'
 # `result_name` is one name for the whole API, or a callable naming the result
 # of each command: OpenCL records an error code and a created object under
 # different names.
-#
-# `pointer_type_suffix` is the suffix of the function-pointer typedefs. It
-# defaults to `_t`, which the OpenCL headers already declare.
 BackendContext = Struct.new(:result_name, :init_functions, :struct_map, :type_classes, :directions,
-                            :pointer_type_suffix, keyword_init: true) do
+                            keyword_init: true) do
   # The two derived fields always come from the same model, so a backend names
   # the model rather than restating where each one is read from.
   #
   # `directions` is the events one traced call produces. The tracepoint provider
   # and the babeltrace model both name events from it, so they cannot disagree.
   # A callback API passes [nil]: the runtime calls in once.
-  def self.for(api, result_name:, init_functions:, directions: %i[start stop], **settings)
+  def self.for(api, result_name:, init_functions:, directions: %i[start stop])
     new(result_name: result_name, init_functions: init_functions, directions: directions,
-        struct_map: api.struct_map, type_classes: api.type_classes, **settings)
+        struct_map: api.struct_map, type_classes: api.type_classes)
   end
 end
 
@@ -129,8 +126,9 @@ class Command
     name + '_ptr'
   end
 
+  # Not `<name>_t`: the OpenCL headers declare that one themselves.
   def pointer_type_name
-    name + (@context.pointer_type_suffix || '_t')
+    name + '_ptr_t'
   end
 
   def type

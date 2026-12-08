@@ -85,9 +85,10 @@ export_tables.each do |table|
       size_t tableSize = *(size_t*)pExportTable;
 EOF
   table['functions'].each do |func|
+    c = COMMANDS[func['name']]
     puts <<EOF
       if (0x#{func['offset'].to_s(16)} < tableSize) {
-        #{upper_snake_case(func['name'] + '_ptr')} = *(#{func['name']}_t *)((intptr_t)pExportTable + 0x#{func['offset'].to_s(16)});
+        #{CUDA_POINTER_NAMES[c]} = *(#{c.pointer_type_name} *)((intptr_t)pExportTable + 0x#{func['offset'].to_s(16)});
       }
 EOF
   end
