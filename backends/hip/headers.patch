@@ -1,14 +1,20 @@
 diff -u4 -r --new-file include/hip/hip_ext.h modified_include/hip/hip_ext.h
---- include/hip/hip_ext.h	2026-03-27 20:57:07.000000000 +0000
-+++ modified_include/hip/hip_ext.h	2026-04-01 22:11:28.000000000 +0000
-@@ -69,11 +69,11 @@
+--- include/hip/hip_ext.h	2026-12-08 16:00:45
++++ modified_include/hip/hip_ext.h	2026-12-08 16:00:45
+@@ -67,29 +67,29 @@
+  * @note  For this HIP API, the flag 'hipExtAnyOrderLaunch' is not supported on AMD GFX9xx boards.
+  *
+  */
+ HIP_PUBLIC_API
+- extern "C" hipError_t hipExtModuleLaunchKernel(hipFunction_t f, uint32_t globalWorkSizeX,
++ hipError_t hipExtModuleLaunchKernel(hipFunction_t f, uint32_t globalWorkSizeX,
                                      uint32_t globalWorkSizeY, uint32_t globalWorkSizeZ,
                                      uint32_t localWorkSizeX, uint32_t localWorkSizeY,
                                      uint32_t localWorkSizeZ, size_t sharedMemBytes,
                                      hipStream_t hStream, void** kernelParams, void** extra,
--                                    hipEvent_t startEvent = nullptr,
--                                    hipEvent_t stopEvent = nullptr,
--                                    uint32_t flags = 0);
+-                                    hipEvent_t startEvent __dparm(NULL),
+-                                    hipEvent_t stopEvent __dparm(NULL),
+-                                    uint32_t flags __dparm(0));
 +                                    hipEvent_t startEvent,
 +                                    hipEvent_t stopEvent,
 +                                    uint32_t flags);
@@ -16,16 +22,19 @@ diff -u4 -r --new-file include/hip/hip_ext.h modified_include/hip/hip_ext.h
   * @brief This HIP API is deprecated, please use hipExtModuleLaunchKernel() instead.
   *
   */
-@@ -82,10 +82,10 @@
+ HIP_DEPRECATED("use hipExtModuleLaunchKernel instead")
+ HIP_PUBLIC_API
+-extern "C" hipError_t hipHccModuleLaunchKernel(hipFunction_t f, uint32_t globalWorkSizeX,
++hipError_t hipHccModuleLaunchKernel(hipFunction_t f, uint32_t globalWorkSizeX,
                                      uint32_t globalWorkSizeY, uint32_t globalWorkSizeZ,
                                      uint32_t localWorkSizeX, uint32_t localWorkSizeY,
                                      uint32_t localWorkSizeZ, size_t sharedMemBytes,
                                      hipStream_t hStream, void** kernelParams, void** extra,
--                                    hipEvent_t startEvent = nullptr,
--                                    hipEvent_t stopEvent = nullptr)
+-                                    hipEvent_t startEvent __dparm(NULL),
+-                                    hipEvent_t stopEvent __dparm(NULL));
 +                                    hipEvent_t startEvent,
-+                                    hipEvent_t stopEvent)
-                                     __attribute__((deprecated("use hipExtModuleLaunchKernel instead")));
++                                    hipEvent_t stopEvent);
  
  #if defined(__cplusplus)
  
+ /**

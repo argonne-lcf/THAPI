@@ -32,7 +32,7 @@ meta_parameters:
     - [OutScalar, mem_pool]
   hipDeviceGetMemPool:
     - [OutScalar, mem_pool]
-  hipGetDeviceProperties:
+  hipGetDevicePropertiesR0600:
     - [OutScalar, prop]
   hipDeviceGetCacheConfig:
     - [OutScalar, cacheConfig]
@@ -42,7 +42,7 @@ meta_parameters:
     - [OutScalar, pConfig]
   hipGetDeviceFlags:
     - [OutScalar, flags]
-  hipChooseDevice:
+  hipChooseDeviceR0600:
     - [InScalar, prop]
     - [OutScalar, device]
   hipExtGetLinkTypeAndHopCount:
@@ -281,6 +281,24 @@ meta_parameters:
     - [OutScalar, texRef]
   hipModuleLoadData:
     - [OutScalar, module]
+  hipLinkCreate:
+    - [InArray, options, numOptions]
+    - [InArray, optionValues, numOptions]
+    - [OutScalar, stateOut]
+  hipLinkAddData:
+    - [InString, name]
+    - [InArray, options, numOptions]
+    - [InArray, optionValues, numOptions]
+  hipLinkAddFile:
+    - [InString, path]
+    - [InArray, options, numOptions]
+    - [InArray, optionValues, numOptions]
+  hipStreamBatchMemOp:
+    - [InArray, paramArray, count]
+  hipGraphAddBatchMemOpNode:
+    - [OutScalar, phGraphNode]
+    - [InArray, dependencies, numDependencies]
+    - [InScalar, nodeParams]
   hipModuleLoadDataEx:
     - [InArray, options, numOptions]
     - [InArray, optionValues, numOptions]
@@ -576,7 +594,7 @@ meta_parameters:
     - [InScalar, numBlocks]
     - [InScalar, dimBlocks]
   hipGraphDebugDotPrint:
-    - [InString, fName]
+    - [InString, path]
   amd_dbgapi_get_build_name:
     - [ReturnString]
   amd_dbgapi_get_git_hash:

@@ -1,7 +1,6 @@
 #ifndef HIP_MISSING_APIS_H
 #define HIP_MISSING_APIS_H
 
-hipError_t hipGraphDebugDotPrint(hipGraph_t graph, const char *fName, unsigned int flag);
 
 extern void **__hipRegisterFatBinary(const void *data);
 
