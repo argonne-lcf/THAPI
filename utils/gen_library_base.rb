@@ -248,6 +248,39 @@ def classify_bitfield_members(enum, resolver: ->(_val) {})
   BitfieldMembers.new(flags, default, composites)
 end
 
+# A C enumerator value as Ruby reads it. A header can spell it with other
+# enumerators (cuda 13.1: CU_STREAM_ATOMIC_REDUCTION_UNSIGNED_32 is
+# CU_ATOMIC_CAPABILITY_UNSIGNED | ...; hip: HIPRTC_JIT_NUM_INPUT_TYPES is
+# HIPRTC_JIT_NUM_LEGACY_INPUT_TYPES + 3) and with integer suffixes (1u<<1):
+# each enumerator stands for its value, the one before it plus 1 when it has
+# none, and the suffixes go.
+def enumerator_values(api)
+  (@enumerator_values ||= {})[api] ||= api.enums.each_with_object({}) do |e, values|
+    before = nil
+    e.members.to_a.each do |m|
+      values[m.name] = if m.val then m.val.to_s
+                       elsif before then "#{before} + 1"
+                       else '0'
+                       end
+      before = m.name
+    end
+  end
+end
+
+def ruby_enum_value(api, value)
+  return value unless value.is_a?(String)
+
+  values = enumerator_values(api)
+  value = value.gsub(/\b[A-Za-z_]\w*\b/) do |id|
+    values.key?(id) ? "(#{ruby_enum_value(api, values[id].to_s)})" : id
+  end
+  value = value.gsub(/\b(0x\h+|\d+)[uUlL]+\b/, '\\1')
+  # An expression of integers only: the number it makes. A literal stays as written.
+  return value if value.match?(/\A\s*-?(0x\h+|\d+)\s*\z/) || !value.match?(%r{\A[\h\sx()+\-*/%<>|&^~]+\z})
+
+  eval(value).to_s # rubocop:disable Security/Eval
+end
+
 # `check_flags` is true for an API that also spells a one-flag type in the
 # plural: ze and omp declare both names for the same type.
 def print_bitfield_with_namespace(naming, name, enum, check_flags: false, resolver: ->(_val) {})
@@ -282,7 +315,7 @@ end
 # `fix_values` rewrites a value the header spells in C but Ruby cannot read:
 # cuda 13 writes some flags as `1u << n`.
 def print_enum_with_namespace(naming, name, enum, filter_members: ->(_m) { true },
-                              fix_values: ->(v) { v })
+                              fix_values: ->(v) { ruby_enum_value(naming.api, v) })
   members = enum.members.filter(&filter_members).collect do |m|
     m.val ? "#{m.name.to_sym.inspect}, #{fix_values.call(m.val)}" : m.name.to_sym.inspect
   end

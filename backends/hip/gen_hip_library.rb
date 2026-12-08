@@ -12,13 +12,7 @@ EOF
 
 print_handle_uuid_modules
 
-puts <<EOF
-
-  hipDeviceAttributeCudaCompatibleBegin = 0
-  hipDeviceAttributeAmdSpecificBegin = 10000
-  HIPRTC_JIT_NUM_LEGACY_INPUT_TYPES = 6
-  ACTIVITY_DOMAIN_HIP_OPS = 2
-EOF
+puts
 
 typedef_enum_names = API.types.filter_map { |t| t.type.name if t.type.is_a?(YAMLCAst::Enum) }.to_set
 API.enums.each do |e|
