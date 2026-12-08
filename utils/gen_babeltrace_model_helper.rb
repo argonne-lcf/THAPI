@@ -197,17 +197,27 @@ def gen_event_bt_model(registry, provider, c, dir = nil)
   event
 end
 
-# A keyed value (InKeyedBy, OutKeyedBy) names the field of its event that holds
-# its key, and the key's type: the printer decodes the value by them.
+# A keyed value (InKeyedBy, OutKeyedBy, InPropertyList) names the field of its
+# event that holds its key, and the key's type: the printer decodes the value
+# by them. The key field is a scalar (one value), another array (a value per
+# key: cuModuleLoadDataEx's options), or the value field itself (a property
+# list, keys and values alternating).
 def name_keys(c, dir, event)
   members = event.dig(:payload_field_class, :members).to_a.to_h { |m| [m[:name], m] }
+  traced = lambda do |name|
+    c.meta_parameters.find { |m| m.name == name && !m.respond_to?(:key_field) && m.lttng_type_for(dir) }
+  end
   c.meta_parameters.select { |m| m.respond_to?(:key_field) }.each do |k|
     value = c.meta_parameters.find { |m| m.name == k.value && m.lttng_type_for(dir) }
     field = value && members[value.lttng_type_for(dir).name.to_s]
-    key = members[k.key_field]
+    key_meta = traced.call(k.name) unless k.value == k.name
+    key_name = key_meta ? key_meta.lttng_type_for(dir).name.to_s : k.key_field
+    key = members[key_name]
     next unless field && key
 
-    (field[:metadata] ||= {}).merge!(key: k.key_field, key_type: key[:field_class][:cast_type])
+    fc = key[:field_class]
+    (field[:metadata] ||= {}).merge!(key: key_name, key_type: (fc[:element_field_class] || fc)[:cast_type])
+    field[:metadata][:pairs] = true if fc[:element_field_class] && key_name != field[:name]
   end
 end
 

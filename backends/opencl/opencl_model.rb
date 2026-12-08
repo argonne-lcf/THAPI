@@ -24,49 +24,15 @@ CONTEXT = BackendContext.for(
        init_functions: /clGetPlatformIDs|clGetPlatformInfo|clGetDeviceIDs|clCreateContext|clCreateContextFromType|clUnloadPlatformCompiler|clGetExtensionFunctionAddressForPlatform|clGetExtensionFunctionAddress|clGetGLContextInfoKHR/
 )
 
-# A device-partition property list (clCreateSubDevices, clCreateSubDevicesEXT):
-# keys, each followed by one value or by a list of values ended by its own
-# terminator, and a 0 after the last key. The core API and cl_ext_device_fission
-# spell the keys with different constants; cl_intel_device_partition_by_names
-# adds a key to the core list.
-class DeviceFissionPropertyList < InArray
-  # Key => terminator of its value list. Every other key takes one value, so a
-  # key that takes a list must be here, or the walk reads past the array.
-  VALUE_LISTS = {
-    'cl_device_partition_property' => {
-      'CL_DEVICE_PARTITION_BY_COUNTS' => 'CL_DEVICE_PARTITION_BY_COUNTS_LIST_END',
-      'CL_DEVICE_PARTITION_BY_NAMES_INTEL' => 'CL_PARTITION_BY_NAMES_LIST_END_INTEL',
-    },
-    'cl_device_partition_property_ext' => {
-      'CL_DEVICE_PARTITION_BY_COUNTS_EXT' => 'CL_PARTITION_BY_COUNTS_LIST_END_EXT',
-      'CL_DEVICE_PARTITION_BY_NAMES_EXT' => 'CL_PARTITION_BY_NAMES_LIST_END_EXT',
-    },
-  }.freeze
+# The type each key selects, for the clGet*Info values and the property lists.
+KEYED_TABLE = 'opencl_keyed.yaml'
 
-  def initialize(command, name)
-    sname = "_#{name}_size"
-    lists = VALUE_LISTS.fetch(command[name].type.type.name)
-    cases = lists.map do |key, terminator|
-      "case #{key}:\n        while(#{name}[#{sname}++] != #{terminator});\n        break;"
-    end
-    command.tracepoint_parameters.push TracepointParameter.new(
-      name: sname, type: YAMLCAst::CustomType.new(name: 'size_t'), dir: :start, fill: <<C
-  #{sname} = 0;
-  if(#{name} != NULL) {
-    while(#{name}[#{sname}] != 0) {
-      switch(#{name}[#{sname}++]) {
-      #{cases.join("\n      ")}
-      default:
-        #{sname}++; //value
-        break;
-      }
-    }
-    #{sname}++; //terminator
-  }
-C
-    )
-    super(command, name, sname)
-  end
+# A `const T *` parameter is a property list when T has a section in the table
+# (clCreateContext's properties, clCreateSubDevices').
+def property_list?(type)
+  return false unless type.is_a?(YAMLCAst::Pointer) && type.type.const?
+
+  yaml_load_file_cached(File.join(SRC_DIR, KEYED_TABLE)).key?(type.type.name)
 end
 
 # Whether a function takes a pointer named `name`.
@@ -87,6 +53,7 @@ def opencl_meta_parameters(func, hand)
   input = func.name == 'clSetKernelExecInfo'
   rows << [OutArray, %w[param_value param_value_size]] if params.key?('param_value') && !input
   rows << [OutScalar, ['event']] if pointer_parameter?(func, 'event')
+  params.each { |name, type| rows << [InPropertyList, [name, KEYED_TABLE]] if property_list?(type) }
   rows += hand[func.name]
   if params.key?('param_value') && params.key?('param_name')
     rows << [input ? InKeyedBy : OutKeyedBy, %w[param_value param_name]]

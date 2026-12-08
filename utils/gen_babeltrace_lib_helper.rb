@@ -103,11 +103,23 @@ def render_packed_struct(name, be_class)
   end
 end
 
-# A value typed by its key (InKeyedBy, OutKeyedBy), read by print_keyed_table.
+# A value typed by its key (InKeyedBy, OutKeyedBy, InPropertyList), read by
+# print_keyed_table: one value, a value per key of another array, or a
+# property list.
 def render_keyed(naming, name, metadata)
   mod = naming.module_name
-  readers = %(#{mod}::KEYED.fetch("#{metadata[:key_type]}", {}))
-  %(s << "#{name}: \#{#{mod}.keyed_to_s(#{readers}, defi["#{metadata[:key]}"], defi["#{name}"])}")
+  type = metadata[:key_type].inspect
+  readers = %(#{mod}::KEYED.fetch(#{type}, {}))
+  key = %(defi["#{metadata[:key]}"])
+  value = %(defi["#{name}"])
+  text = if metadata[:key] == name
+           %([ \#{#{mod}.keyed_list(#{readers}, #{mod}::KEY_NAMES.fetch(#{type}, {}), #{value}).join(", ")} ])
+         elsif metadata[:pairs]
+           %([ \#{#{key}.zip(#{value}).collect { |k, v| #{mod}.keyed_word(#{readers}, k, v) }.join(", ")} ])
+         else
+           %(\#{#{mod}.keyed_to_s(#{readers}, #{key}, #{value})})
+         end
+  %(s << "#{name}: #{text}")
 end
 
 # The unpack directive of a scalar type, from its size and sign.
@@ -115,26 +127,35 @@ def unpack_directive(type)
   float = FFI_FLOAT_TYPE_MAP[type]
   return { 'ffi_type_float' => 'f', 'ffi_type_double' => 'd' }.fetch(float) if float
 
-  directive = { 1 => 'c', 2 => 's', 4 => 'l', 8 => 'q' }.fetch(INT_SIZE_MAP.fetch(type))
+  return unless INT_SIZE_MAP.key?(type)
+
+  directive = { 1 => 'c', 2 => 's', 4 => 'l', 8 => 'q' }.fetch(INT_SIZE_MAP[type])
   INT_SIGN_MAP.fetch(type) ? directive : directive.upcase
 end
 
 # How to read the value of one key: the unpack format of its bytes, whether it
-# is an array, the class that names its values, and the `kind` of a value the
-# backend reads itself (<MODULE>::KEYED_KINDS).
-def keyed_reader(naming, types_by_name, row)
+# is an array, the class that names its values, the `kind` of a value that
+# holds keys of the row's type (`keys`, or a property list: `list`), and the
+# terminator of a key that takes a list in a property list (`list_end`).
+def keyed_reader(naming, types_by_name, row, value_of)
   api = naming.api
   type = row['type']
   struct = typedef_target(types_by_name, type)
   struct = nil unless api.struct_names.include?(struct)
-  named = naming.scoped_class_name(struct || type) if struct || (api.enum_names + api.bitfield_names).include?(type)
+  named = struct || (api.enum_names + api.bitfield_names).include?(type)
   format = if row['string'] || struct then 'Z*'
            elsif row['pointer'] || api.object?(type) || type == 'uintptr_t' then 'J'
-           else unpack_directive(type)
+           else unpack_directive(type) || ('q' if named)
            end
+  raise "#{row['name']}: no way to read a #{type}" unless format
+
   format += '*' if row['array'] && format != 'Z*'
-  reader = [format.inspect, !!row['array'], named || 'nil']
-  reader << row['kind'].to_sym.inspect if row['kind']
+  klass = if row['kind'] then type.inspect
+          elsif named then naming.scoped_class_name(struct || type)
+          else 'nil'
+          end
+  reader = [format.inspect, !!row['array'], klass, row['kind'] ? row['kind'].to_sym.inspect : 'nil']
+  reader << "[#{value_of.call(row['list_end'])}, #{row['list_end'].inspect}]" if row['list_end']
   "[#{reader.join(', ')}]"
 end
 
@@ -145,17 +166,32 @@ end
 # of a key's name, by default the key's enum class reads it when it loads. A
 # table is by value: two names of one key read the same.
 def print_keyed_table(naming, path, value_of: nil)
-  value_of ||= ->(type, name) { "#{naming.scoped_class_name(type)}[#{name.to_sym.inspect}]" }
   mod = naming.module_name
   types_by_name = naming.api.types.to_h { |t| [t.name, t] }
+  table = yaml_load_file_cached(path).transform_values { |groups| groups.values.flatten }
+  # By default the key's enum class reads the name when the library loads.
+  key_value = lambda do |type, name|
+    value_of ? value_of.call(name) : "#{naming.scoped_class_name(type)}[#{name.to_sym.inspect}]"
+  end
+  # By value: two names of one key (CL_PROGRAM_IL, CL_PROGRAM_IL_KHR) read the same.
+  by_value = table.to_h do |type, rows|
+    [type, rows.to_h do |r|
+      value = key_value.call(type, r['name'])
+      raise "#{r['name']}: no value" unless value
+
+      [value, r]
+    end]
+  end
   puts "#{mod}::KEYED = {"
-  yaml_load_file_cached(path).each do |type, groups|
-    readers = groups.values.flatten.to_h do |r|
-      [value_of.call(type, r['name']), "#{keyed_reader(naming, types_by_name, r)}, # #{r['name']}"]
-    end
+  by_value.each do |type, rows|
     puts "  #{type.inspect} => {"
-    readers.each { |value, reader| puts "    #{value} => #{reader}" if value }
+    rows.each { |value, r| puts "    #{value} => #{keyed_reader(naming, types_by_name, r, value_of)}, # #{r['name']}" }
     puts '  },'
+  end
+  puts '}.freeze'
+  puts "#{mod}::KEY_NAMES = {"
+  by_value.each do |type, rows|
+    puts "  #{type.inspect} => { #{rows.map { |value, r| "#{value} => #{r['name'].inspect}" }.join(', ')} },"
   end
   puts '}.freeze'
   puts <<~EOF
@@ -172,8 +208,10 @@ def print_keyed_table(naming, path, value_of: nil)
       end
 
       def self.keyed_values(bytes, format, klass, kind)
-        if kind
-          KEYED_KINDS.fetch(kind).call(bytes, format, klass)
+        if kind == :list
+          keyed_list(KEYED.fetch(klass, {}), KEY_NAMES.fetch(klass, {}), bytes.unpack(format))
+        elsif kind == :keys
+          bytes.unpack(format).collect { |val| KEY_NAMES.fetch(klass, {})[val] || val }
         elsif klass.is_a?(Class)
           p = FFI::MemoryPointer.from_string(bytes)
           (bytes.size / klass.size).times.collect { |i| klass.new(p + (i * klass.size)).to_s }
@@ -187,6 +225,38 @@ def print_keyed_table(naming, path, value_of: nil)
           bytes.unpack(format)
         end
       end
+
+      # One value of a property list or of an option array: an integer word.
+      def self.keyed_word(readers, key, word)
+        readers.key?(key) ? keyed_to_s(readers, key, [word & KEYED_MASK64].pack('Q')) : word
+      end
+
+      # A property list: each key, by name, then its value or its list of
+      # values and the list's terminator, then the 0 that ends the list.
+      # Terminators compare on 64 bits: a list is traced signed or unsigned.
+      def self.keyed_list(readers, names, vals)
+        res = []
+        idx = 0
+        while idx < vals.size
+          key = vals[idx]
+          return res.push(0).concat(vals[(idx + 1)..]) if key.zero?
+
+          res << (names[key] || key)
+          idx += 1
+          last = readers.fetch(key, [])[4]
+          if last
+            len = vals[idx..].index { |v| (v & KEYED_MASK64) == (last[0] & KEYED_MASK64) } || (vals.size - idx)
+            res.concat(vals[idx, len].collect { |v| keyed_word(readers, key, v) })
+            res << last[1] if idx + len < vals.size
+            idx += len + 1
+          elsif idx < vals.size
+            res << keyed_word(readers, key, vals[idx])
+            idx += 1
+          end
+        end
+        res
+      end
+      KEYED_MASK64 = (1 << 64) - 1
     end
   EOF
 end

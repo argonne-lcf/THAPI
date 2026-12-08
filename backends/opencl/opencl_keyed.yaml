@@ -182,13 +182,13 @@ cl_device_info:
   - name: CL_DEVICE_PARTITION_PROPERTIES
     type: cl_device_partition_property
     array: true
-    kind: partition_keys
+    kind: keys
   - name: CL_DEVICE_PARTITION_AFFINITY_DOMAIN
     type: cl_device_affinity_domain
   - name: CL_DEVICE_PARTITION_TYPE
     type: cl_device_partition_property
     array: true
-    kind: partition_list
+    kind: list
   - name: CL_DEVICE_REFERENCE_COUNT
     type: cl_uint
   - name: CL_DEVICE_PREFERRED_INTEROP_USER_SYNC
@@ -607,3 +607,144 @@ cl_kernel_exec_info:
   - name: CL_KERNEL_EXEC_INFO_USM_PTRS_INTEL
     type: uintptr_t
     array: true
+
+# Property lists: the type of the value each key takes. A key with a
+# `list_end` takes a list of values ended by that constant.
+cl_context_properties:
+  1_0:
+  - name: CL_CONTEXT_PLATFORM
+    type: cl_platform_id
+  1_2:
+  - name: CL_CONTEXT_INTEROP_USER_SYNC
+    type: cl_bool
+  cl_khr_initialize_memory:
+  - name: CL_CONTEXT_MEMORY_INITIALIZE_KHR
+    type: cl_context_memory_initialize_khr
+  cl_khr_terminate_context:
+  - name: CL_CONTEXT_TERMINATE_KHR
+    type: cl_bool
+  cl_arm_printf:
+  - name: CL_PRINTF_CALLBACK_ARM
+    type: void *
+    pointer: true
+  - name: CL_PRINTF_BUFFERSIZE_ARM
+    type: size_t
+  cl_intel_driver_diagnostics:
+  - name: CL_CONTEXT_SHOW_DIAGNOSTICS_INTEL
+    type: cl_diagnostic_verbose_level_intel
+  cl_khr_gl_sharing:
+  - name: CL_GL_CONTEXT_KHR
+    type: void *
+    pointer: true
+  - name: CL_EGL_DISPLAY_KHR
+    type: void *
+    pointer: true
+  - name: CL_GLX_DISPLAY_KHR
+    type: void *
+    pointer: true
+  - name: CL_WGL_HDC_KHR
+    type: void *
+    pointer: true
+  - name: CL_CGL_SHAREGROUP_KHR
+    type: void *
+    pointer: true
+cl_queue_properties:
+  2_0:
+  - name: CL_QUEUE_PROPERTIES
+    type: cl_command_queue_properties
+  - name: CL_QUEUE_SIZE
+    type: cl_uint
+  cl_khr_priority_hints:
+  - name: CL_QUEUE_PRIORITY_KHR
+    type: cl_queue_priority_khr
+  cl_khr_throttle_hints:
+  - name: CL_QUEUE_THROTTLE_KHR
+    type: cl_queue_throttle_khr
+  cl_intel_command_queue_families:
+  - name: CL_QUEUE_FAMILY_INTEL
+    type: cl_uint
+  - name: CL_QUEUE_INDEX_INTEL
+    type: cl_uint
+cl_queue_properties_khr:
+  2_0:
+  - name: CL_QUEUE_PROPERTIES
+    type: cl_command_queue_properties
+  - name: CL_QUEUE_SIZE
+    type: cl_uint
+  cl_khr_priority_hints:
+  - name: CL_QUEUE_PRIORITY_KHR
+    type: cl_queue_priority_khr
+  cl_khr_throttle_hints:
+  - name: CL_QUEUE_THROTTLE_KHR
+    type: cl_queue_throttle_khr
+  cl_intel_command_queue_families:
+  - name: CL_QUEUE_FAMILY_INTEL
+    type: cl_uint
+  - name: CL_QUEUE_INDEX_INTEL
+    type: cl_uint
+cl_sampler_properties:
+  2_0:
+  - name: CL_SAMPLER_NORMALIZED_COORDS
+    type: cl_bool
+  - name: CL_SAMPLER_ADDRESSING_MODE
+    type: cl_addressing_mode
+  - name: CL_SAMPLER_FILTER_MODE
+    type: cl_filter_mode
+  cl_khr_mipmap_image:
+  - name: CL_SAMPLER_MIP_FILTER_MODE_KHR
+    type: cl_filter_mode
+cl_mem_properties:
+  cl_khr_external_memory:
+  - name: CL_MEM_DEVICE_HANDLE_LIST_KHR
+    type: cl_device_id
+    list_end: CL_MEM_DEVICE_HANDLE_LIST_END_KHR
+  cl_khr_external_memory_opaque_fd:
+  - name: CL_EXTERNAL_MEMORY_HANDLE_OPAQUE_FD_KHR
+    type: int
+  cl_khr_external_memory_dma_buf:
+  - name: CL_EXTERNAL_MEMORY_HANDLE_DMA_BUF_KHR
+    type: int
+cl_mem_properties_intel:
+  cl_intel_unified_shared_memory:
+  - name: CL_MEM_ALLOC_FLAGS_INTEL
+    type: cl_mem_alloc_flags_intel
+  cl_intel_mem_channel_property:
+  - name: CL_MEM_CHANNEL_INTEL
+    type: cl_uint
+  cl_intel_create_buffer_with_properties:
+  - name: CL_MEM_FLAGS
+    type: cl_mem_flags
+  cl_intel_mem_alloc_buffer_location:
+  - name: CL_MEM_ALLOC_BUFFER_LOCATION_INTEL
+    type: cl_uint
+cl_pipe_properties: {}
+cl_egl_image_properties_khr: {}
+cl_import_properties_arm:
+  cl_arm_import_memory:
+  - name: CL_IMPORT_TYPE_ARM
+    type: cl_import_properties_arm
+cl_device_partition_property:
+  1_2:
+  - name: CL_DEVICE_PARTITION_EQUALLY
+    type: cl_uint
+  - name: CL_DEVICE_PARTITION_BY_COUNTS
+    type: cl_uint
+    list_end: CL_DEVICE_PARTITION_BY_COUNTS_LIST_END
+  - name: CL_DEVICE_PARTITION_BY_AFFINITY_DOMAIN
+    type: cl_device_affinity_domain
+  cl_intel_device_partition_by_names:
+  - name: CL_DEVICE_PARTITION_BY_NAMES_INTEL
+    type: cl_uint
+    list_end: CL_PARTITION_BY_NAMES_LIST_END_INTEL
+cl_device_partition_property_ext:
+  cl_ext_device_fission:
+  - name: CL_DEVICE_PARTITION_EQUALLY_EXT
+    type: cl_uint
+  - name: CL_DEVICE_PARTITION_BY_COUNTS_EXT
+    type: cl_uint
+    list_end: CL_PARTITION_BY_COUNTS_LIST_END_EXT
+  - name: CL_DEVICE_PARTITION_BY_NAMES_EXT
+    type: cl_uint
+    list_end: CL_PARTITION_BY_NAMES_LIST_END_EXT
+  - name: CL_DEVICE_PARTITION_BY_AFFINITY_DOMAIN_EXT
+    type: cl_affinity_domain_ext

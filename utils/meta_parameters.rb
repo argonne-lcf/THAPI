@@ -402,6 +402,45 @@ class InKeyedBy < MetaParameter
   end
 end
 
+# A property list: keys, each followed by its value, and a 0 after the last
+# key (clCreateContext's properties). A key whose row in `table` has a
+# `list_end` takes a list of values ended by that constant
+# (CL_DEVICE_PARTITION_BY_COUNTS); the walk must know it, or it reads past the
+# array. The list is keyed by itself: the printer names each value by its key.
+class InPropertyList < InArray
+  attr_reader :value
+
+  def initialize(command, name, table)
+    @value = name
+    sname = "_#{name}_size"
+    rows = yaml_load_file_cached(File.join(SRC_DIR, table)).fetch(command[name].type.type.name).values.flatten
+    cases = rows.select { |r| r['list_end'] }.map do |r|
+      "case #{r['name']}:\n        while(#{name}[#{sname}++] != #{r['list_end']});\n        break;"
+    end
+    command.tracepoint_parameters.push TracepointParameter.new(
+      name: sname, type: YAMLCAst::CustomType.new(name: 'size_t'), dir: :start, fill: <<C
+  #{sname} = 0;
+  if(#{name} != NULL) {
+    while(#{name}[#{sname}] != 0) {
+      switch(#{name}[#{sname}++]) {
+      #{cases.join("\n      ")}
+      default:
+        #{sname}++; //value
+        break;
+      }
+    }
+    #{sname}++; //terminator
+  }
+C
+    )
+    super(command, name, sname)
+  end
+
+  def key_field
+    lttng_type.name.to_s
+  end
+end
+
 # A keyed output whose size the call does not give (hipPointerGetAttribute's
 # data): recorded as large as the type its key names in `table`, the
 # backend's keyed table (print_keyed_table).

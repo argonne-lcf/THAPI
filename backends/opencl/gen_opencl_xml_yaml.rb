@@ -4,6 +4,8 @@
 #   functions        the functions traced, in registry order: `core` ones are
 #                    found with dlsym, `extension` ones through
 #                    clGetExtensionFunctionAddress.
+#   constants        the value of every constant, by name: the keys of the
+#                    keyed values and property lists (opencl_keyed.yaml).
 #   enums, bitfields the value of each constant of the integer types listed in
 #                    supported_enums.yaml (`type_name` when the registry groups
 #                    them under another name), grouped as the registry's
@@ -71,4 +73,4 @@ undeclared = core + extension - YAML.load_file(api_path)['functions'].map { |f| 
 raise "traced but declared by no header: #{undeclared.join(', ')}" unless undeclared.empty?
 
 puts({ 'functions' => { 'core' => core, 'extension' => extension },
-       'enums' => enums, 'bitfields' => bitfields }.to_yaml)
+       'constants' => constants, 'enums' => enums, 'bitfields' => bitfields }.to_yaml)

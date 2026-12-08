@@ -89,6 +89,7 @@ TRACEPOINT_GEN = \
 OPENCL_MODEL = \
 	$(TRACEPOINT_GEN) \
 	$(srcdir)/opencl_meta_parameters.yaml \
+	$(srcdir)/opencl_keyed.yaml \
 	opencl_api.yaml \
 	opencl_xml.yaml \
 	$(BACKEND_MODEL_DEPS)
@@ -117,7 +118,7 @@ btx_cl_model.yaml: $(srcdir)/gen_babeltrace_cl_model.rb $(CL_LIB_GEN) $(OPENCL_M
 cl_library.rb: $(srcdir)/gen_cl_library.rb $(CL_LIB_GEN) $(OPENCL_MODEL)
 	SRC_DIR=$(srcdir) $(RUBY) $< > $@
 
-babeltrace_opencl_lib.rb: $(srcdir)/gen_babeltrace_cl_lib.rb $(CL_LIB_GEN) $(OPENCL_MODEL) $(srcdir)/opencl_infos.yaml btx_cl_model.yaml
+babeltrace_opencl_lib.rb: $(srcdir)/gen_babeltrace_cl_lib.rb $(CL_LIB_GEN) $(OPENCL_MODEL) btx_cl_model.yaml
 	SRC_DIR=$(srcdir) $(RUBY) $< > $@
 
 $(BTX_OPENCL_GENERATED) &: $(top_srcdir)/xprof/btx_interval_model.yaml btx_clmatching_model.yaml btx_cl_model.yaml
@@ -195,7 +196,7 @@ BUILT_SOURCES += \
 	$(OPENCL_PROBES_INCL) \
 	$(OPENCL_STATIC_PROBES_INCL)
 
-EXTRA_DIST += opencl_infos.yaml
+EXTRA_DIST += opencl_keyed.yaml
 
 bin_SCRIPTS = \
 	tracer_opencl.sh \
