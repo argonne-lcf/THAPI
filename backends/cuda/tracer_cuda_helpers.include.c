@@ -684,11 +684,41 @@ static inline void _hw_profile_stop(CUresult status) {
     tracepoint(lttng_ust_cuda_profiling, hw_kernel_launch, _hw_correlation);
 }
 
+/* CUPTI writes over the whole buffer it gets, inside a kernel launch. Fresh
+   pages would fault there (~270 us for 1 MB), so hand it small buffers that
+   were touched before, and reuse them. */
+#define _CUPTI_BUFFER_SIZE (64 * 1024)
+static uint8_t *_cupti_buffers[64];
+static int _cupti_buffer_count;
+static pthread_mutex_t _cupti_buffer_mutex = PTHREAD_MUTEX_INITIALIZER;
+
+static uint8_t *_cupti_buffer_new(void) {
+  uint8_t *b = (uint8_t *)aligned_alloc(8, _CUPTI_BUFFER_SIZE);
+  if (b)
+    memset(b, 0, _CUPTI_BUFFER_SIZE);
+  return b;
+}
+
+static void _cupti_buffer_put(uint8_t *b) {
+  pthread_mutex_lock(&_cupti_buffer_mutex);
+  if (b && _cupti_buffer_count < (int)(sizeof(_cupti_buffers) / sizeof(_cupti_buffers[0]))) {
+    _cupti_buffers[_cupti_buffer_count++] = b;
+    b = NULL;
+  }
+  pthread_mutex_unlock(&_cupti_buffer_mutex);
+  free(b);
+}
+
 static void
 _cupti_buffer_requested(uint8_t **buffer, size_t *size, size_t *maxNumRecords, void *info) {
   (void)info;
-  *size = 1 << 20;
-  *buffer = (uint8_t *)aligned_alloc(8, *size);
+  uint8_t *b = NULL;
+  pthread_mutex_lock(&_cupti_buffer_mutex);
+  if (_cupti_buffer_count)
+    b = _cupti_buffers[--_cupti_buffer_count];
+  pthread_mutex_unlock(&_cupti_buffer_mutex);
+  *buffer = b ? b : _cupti_buffer_new();
+  *size = _CUPTI_BUFFER_SIZE;
   *maxNumRecords = 0;
 }
 
@@ -703,7 +733,7 @@ static void _cupti_buffer_completed(uint8_t *buffer, size_t size, size_t validSi
                  k->streamId, k->gridId, k->start, k->end);
     }
   }
-  free(buffer);
+  _cupti_buffer_put(buffer);
 }
 
 /* Inside a launch: the correlation id of its kernel record. CUPTI also
@@ -848,6 +878,8 @@ static void _hw_profile_init(void) {
                                       115 /* cuLaunch */,
                                       116 /* cuLaunchGrid */,
                                       117 /* cuLaunchGridAsync */};
+  for (int i = 0; i < 4; i++)
+    _cupti_buffer_put(_cupti_buffer_new());
   if ((r = register_callbacks(_cupti_subscriber, (void *)_cupti_buffer_requested,
                               (void *)_cupti_buffer_completed)))
     return _hw_profile_fallback("cuptiActivityRegisterCallbacks_v2", r);
