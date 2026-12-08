@@ -84,10 +84,13 @@ def name_packed_struct(registry, member, type)
   member[:metadata] = { be_class: registry.class_namer.call(t) } if registry.struct_names.include?(t) || union
 end
 
-# An integer whose type is an enum or a set of flags names the class that
-# reads it back, whether the field holds one or an array of them.
+# An integer whose type is an enum or a set of flags, or a typedef of one,
+# names the class that reads it back, whether the field holds one or an array.
 def name_enum(registry, member, type)
-  return unless registry.enum_names.include?(type) || registry.bitfield_names.include?(type)
+  named = ->(t) { registry.enum_names.include?(t) || registry.bitfield_names.include?(t) }
+  # A typedef of an enum typedef (CUstreamAttrID is CUlaunchAttributeID).
+  type = typedef_target(registry.types_by_name, type) unless named.call(type)
+  return unless named.call(type)
 
   member[:metadata] = { be_class: registry.class_namer.call(type) }
 end
