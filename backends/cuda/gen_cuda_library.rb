@@ -54,6 +54,7 @@ print_typedefs(
   pointer: nil,
   scalar: nil
 )
+print_keyed_unions(NAMING, File.join(SRC_DIR, 'cuda_keyed.yaml'))
 
 puts <<~EOF
   end

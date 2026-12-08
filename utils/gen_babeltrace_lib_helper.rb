@@ -168,7 +168,8 @@ end
 def print_keyed_table(naming, path, value_of: nil)
   mod = naming.module_name
   types_by_name = naming.api.types.to_h { |t| [t.name, t] }
-  table = yaml_load_file_cached(path).transform_values { |groups| groups.values.flatten }
+  # A `member` row names a union member (print_keyed_unions), not a type.
+  table = yaml_load_file_cached(path).transform_values { |groups| groups.values.flatten.select { |r| r['type'] } }
   # By default the key's enum class reads the name when the library loads.
   key_value = lambda do |type, name|
     value_of ? value_of.call(name) : "#{naming.scoped_class_name(type)}[#{name.to_sym.inspect}]"

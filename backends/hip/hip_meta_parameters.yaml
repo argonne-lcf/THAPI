@@ -286,6 +286,7 @@ meta_parameters:
   hipModuleLoadDataEx:
     - [InArray, options, numOptions]
     - [InArray, optionValues, numOptions]
+    - [InKeyedBy, optionValues, options]
     - [OutScalar, module]
   hipLaunchCooperativeKernelMultiDevice:
     - [InArray, launchParamsList, numDevices]

@@ -1,5 +1,6 @@
 # The type of the value each key selects, for the keyed values
-# (OutKeyedBlob, OutKeyedBy in hip_meta_parameters.yaml). A key that is not
+# (OutKeyedBlob, OutKeyedBy in hip_meta_parameters.yaml), and the union member
+# a key selects (`member`, print_keyed_unions). A key that is not
 # here is not recorded: HIP does not support it, or returns no value.
 # CONTEXT is here although the HIP headers say it is not supported: ROCm 6.4.3
 # returns it for a hipMalloc pointer.
@@ -34,3 +35,94 @@ hipPointer_attribute:
     type: int
   - name: HIP_POINTER_ATTRIBUTE_ACCESS_FLAGS
     type: hipMemAccessFlags
+# hipModuleLoadDataEx: the value of each option, as cuda.h gives it for CUjit_option.
+hipJitOption:
+  hip:
+  - name: hipJitOptionMaxRegisters
+    type: unsigned int
+  - name: hipJitOptionThreadsPerBlock
+    type: unsigned int
+  - name: hipJitOptionWallTime
+    type: float
+  - name: hipJitOptionInfoLogBuffer
+    type: char *
+    pointer: true
+  - name: hipJitOptionInfoLogBufferSizeBytes
+    type: unsigned int
+  - name: hipJitOptionErrorLogBuffer
+    type: char *
+    pointer: true
+  - name: hipJitOptionErrorLogBufferSizeBytes
+    type: unsigned int
+  - name: hipJitOptionOptimizationLevel
+    type: unsigned int
+  - name: hipJitOptionTarget
+    type: unsigned int
+  - name: hipJitOptionFallbackStrategy
+    type: unsigned int
+  - name: hipJitOptionGenerateDebugInfo
+    type: int
+  - name: hipJitOptionLogVerbose
+    type: int
+  - name: hipJitOptionGenerateLineInfo
+    type: int
+  - name: hipJitOptionCacheMode
+    type: unsigned int
+
+# The union member each key selects, in the structs that hold both.
+hipResourceType:
+  hip:
+  - name: hipResourceTypeArray
+    member: array
+  - name: hipResourceTypeMipmappedArray
+    member: mipmap
+  - name: hipResourceTypeLinear
+    member: linear
+  - name: hipResourceTypePitch2D
+    member: pitch2D
+HIPresourcetype:
+  hip:
+  - name: HIP_RESOURCE_TYPE_ARRAY
+    member: array
+  - name: HIP_RESOURCE_TYPE_MIPMAPPED_ARRAY
+    member: mipmap
+  - name: HIP_RESOURCE_TYPE_LINEAR
+    member: linear
+  - name: HIP_RESOURCE_TYPE_PITCH2D
+    member: pitch2D
+hipExternalMemoryHandleType:
+  hip:
+  - name: hipExternalMemoryHandleTypeOpaqueFd
+    member: fd
+  - name: hipExternalMemoryHandleTypeOpaqueWin32
+    member: win32
+  - name: hipExternalMemoryHandleTypeOpaqueWin32Kmt
+    member: win32
+  - name: hipExternalMemoryHandleTypeD3D12Heap
+    member: win32
+  - name: hipExternalMemoryHandleTypeD3D12Resource
+    member: win32
+  - name: hipExternalMemoryHandleTypeD3D11Resource
+    member: win32
+  - name: hipExternalMemoryHandleTypeD3D11ResourceKmt
+    member: win32
+hipExternalSemaphoreHandleType:
+  hip:
+  - name: hipExternalSemaphoreHandleTypeOpaqueFd
+    member: fd
+  - name: hipExternalSemaphoreHandleTypeOpaqueWin32
+    member: win32
+  - name: hipExternalSemaphoreHandleTypeOpaqueWin32Kmt
+    member: win32
+  - name: hipExternalSemaphoreHandleTypeD3D12Fence
+    member: win32
+hipArraySparseSubresourceType:
+  hip:
+  - name: hipArraySparseSubresourceTypeSparseLevel
+    member: sparseLevel
+  - name: hipArraySparseSubresourceTypeMiptail
+    member: miptail
+hipMemHandleType:
+  hip:
+  - name: hipMemHandleTypeGeneric
+    member: memHandle

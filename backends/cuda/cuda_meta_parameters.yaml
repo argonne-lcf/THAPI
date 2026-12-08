@@ -88,6 +88,7 @@ meta_parameters:
   cuModuleLoadDataEx:
     - [InArray, options, numOptions]
     - [InArray, optionValues, numOptions]
+    - [InKeyedBy, optionValues, options]
     - [OutScalar, module]
   cuModuleLoadFatBinary:
     - [OutScalar, module]
@@ -107,27 +108,33 @@ meta_parameters:
   cuLinkCreate:
     - [InArray, options, numOptions]
     - [InArray, optionValues, numOptions]
+    - [InKeyedBy, optionValues, options]
     - [OutScalar, stateOut]
   cuLinkCreate_v2:
     - [InArray, options, numOptions]
     - [InArray, optionValues, numOptions]
+    - [InKeyedBy, optionValues, options]
     - [OutScalar, stateOut]
   cuLinkAddData:
     - [InString, name]
     - [InArray, options, numOptions]
     - [InArray, optionValues, numOptions]
+    - [InKeyedBy, optionValues, options]
   cuLinkAddData_v2:
     - [InString, name]
     - [InArray, options, numOptions]
     - [InArray, optionValues, numOptions]
+    - [InKeyedBy, optionValues, options]
   cuLinkAddFile:
     - [InString, path]
     - [InArray, options, numOptions]
     - [InArray, optionValues, numOptions]
+    - [InKeyedBy, optionValues, options]
   cuLinkAddFile_v2:
     - [InString, path]
     - [InArray, options, numOptions]
     - [InArray, optionValues, numOptions]
+    - [InKeyedBy, optionValues, options]
   cuLinkComplete:
     - [OutScalar, cubinOut]
     - [OutScalar, sizeOut]
@@ -140,15 +147,19 @@ meta_parameters:
   cuLibraryLoadData:
     - [InArray, jitOptions, numJitOptions]
     - [InArray, jitOptionsValues, numJitOptions]
+    - [InKeyedBy, jitOptionsValues, jitOptions]
     - [InArray, libraryOptions, numLibraryOptions]
     - [InArray, libraryOptionValues, numLibraryOptions]
+    - [InKeyedBy, libraryOptionValues, libraryOptions]
     - [OutScalar, library]
   cuLibraryLoadFromFile:
     - [InString, fileName]
     - [InArray, jitOptions, numJitOptions]
     - [InArray, jitOptionsValues, numJitOptions]
+    - [InKeyedBy, jitOptionsValues, jitOptions]
     - [InArray, libraryOptions, numLibraryOptions]
     - [InArray, libraryOptionValues, numLibraryOptions]
+    - [InKeyedBy, libraryOptionValues, libraryOptions]
     - [OutScalar, library]
   cuLibraryGetKernel:
     - [InString, name]

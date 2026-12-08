@@ -371,8 +371,17 @@ EOF
 
 EOF
   puts <<EOF
+    # A union member whose meaning another member selects (print_keyed_unions).
+    def self.keyed_union(union, key, selected)
+      (@keyed_unions ||= []) << [union, key, selected]
+    end
+
     def to_h
-      members.zip(values).to_h
+      h = members.zip(values).to_h
+      self.class.instance_variable_get(:@keyed_unions).to_a.each do |union, key, selected|
+        h[union] = h[union][selected[h[key]]] if selected.key?(h[key])
+      end
+      h
     end
 
     def to_s
@@ -408,6 +417,14 @@ EOF
     end
 EOF
   puts <<EOF
+    # A union no member selects: every member, as a struct prints.
+    def to_s
+      s = "{ "
+      s << members.zip(values).collect { |k, v|
+        v.kind_of?(Array) ? "\#{k}: [ \#{v.join(", ")} ]" : "\#{k}: \#{v}"
+      }.join(", ")
+      s << " }"
+    end
   end
 EOF
 end
@@ -728,6 +745,49 @@ module YAMLCAst
         end
       end
       [t, p]
+    end
+  end
+end
+
+# The structs that hold a key and a union whose member the key selects
+# (CUlaunchAttribute: id, value; zet_typed_value_t: type, value), from the
+# `member` rows of the backend's keyed table: each prints the selected member.
+# A struct can hold several (CUarrayMapInfo): each union goes with the enum
+# member whose rows name its members. A row whose member the union lacks is
+# skipped, so one key type serves several unions (CUresourcetype).
+def print_keyed_unions(naming, path)
+  api = naming.api
+  types_by_name = api.types.to_h { |t| [t.name, t] }
+  table = yaml_load_file_cached(path).transform_values { |g| g.values.flatten.select { |r| r['member'] } }
+  chain = lambda do |name|
+    names = [name]
+    names << (name = types_by_name[name].type.name) while types_by_name[name]&.type.is_a?(YAMLCAst::CustomType)
+    names
+  end
+  union_members = lambda do |type|
+    type = types_by_name[chain.call(type.name).last]&.type if type.is_a?(YAMLCAst::CustomType)
+    return unless type.is_a?(YAMLCAst::Union)
+
+    (type.members || api.union(type)&.members).to_a.map(&:name)
+  end
+  api.types.each do |t|
+    next unless typedef_kind(api, t) == :struct && (members = api.struct(t.type, opaque_ok: true)&.members)
+
+    unamed = 0
+    names = members.to_h { |m| [m, m.name || "_unamed_#{unamed += 1}"] }
+    members.each do |u|
+      fields = union_members.call(u.type) or next
+      members.each do |k|
+        next unless k.type.is_a?(YAMLCAst::CustomType) || k.type.is_a?(YAMLCAst::Enum)
+
+        rows = chain.call(k.type.name).filter_map { |n| table[n] }.first.to_a
+        rows = rows.select { |r| fields.include?(r['member']) }
+        next if rows.empty?
+
+        selected = rows.map { |r| "#{r['name']}: #{r['member'].to_sym.inspect}" }.join(', ')
+        puts "  #{naming.class_name(t.name)}.keyed_union(#{names[u].to_sym.inspect}, #{names[k].to_sym.inspect}, { #{selected} })"
+        break
+      end
     end
   end
 end

@@ -320,24 +320,5 @@ print_typedefs(
   scalar: nil
 )
 
-puts <<~EOF
-    class ZETypedValue
-      def to_s
-        case self[:type]
-        when :ZET_VALUE_TYPE_UINT32
-          self[:value][:ui32].to_s
-        when :ZET_VALUE_TYPE_UINT64
-          self[:value][:ui64].to_s
-        when :ZET_VALUE_TYPE_FLOAT32
-          self[:value][:fp32].to_s
-        when :ZET_VALUE_TYPE_FLOAT64
-          self[:value][:fp64].to_s
-        when :ZET_VALUE_TYPE_BOOL8
-          self[:value][:b8].to_s
-        else
-          self[:value][:ui64].to_s
-        end
-      end
-    end
-  end
-EOF
+print_keyed_unions(NAMING, File.join(SRC_DIR, 'ze_keyed.yaml'))
+puts 'end'
