@@ -1,10 +1,14 @@
 # The type of the value each key selects, for the keyed values
 # (OutKeyedBlob, OutKeyedBy in hip_meta_parameters.yaml). A key that is not
 # here is not recorded: HIP does not support it, or returns no value.
+# CONTEXT is here although the HIP headers say it is not supported: ROCm 6.4.3
+# returns it for a hipMalloc pointer.
 # MEMORY_TYPE is a plain number: ROCm 6 renumbered hipMemoryType, and the
 # headers here are HIP 5.4.
 hipPointer_attribute:
   hip:
+  - name: HIP_POINTER_ATTRIBUTE_CONTEXT
+    type: hipCtx_t
   - name: HIP_POINTER_ATTRIBUTE_MEMORY_TYPE
     type: unsigned int
   - name: HIP_POINTER_ATTRIBUTE_DEVICE_POINTER
