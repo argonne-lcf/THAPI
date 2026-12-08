@@ -607,7 +607,6 @@ cl_kernel_exec_info:
   - name: CL_KERNEL_EXEC_INFO_USM_PTRS_INTEL
     type: uintptr_t
     array: true
-
 # Property lists: the type of the value each key takes. A key with a
 # `list_end` takes a list of values ended by that constant.
 cl_context_properties:

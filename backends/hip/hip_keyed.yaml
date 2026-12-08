@@ -68,7 +68,6 @@ hipJitOption:
     type: int
   - name: hipJitOptionCacheMode
     type: unsigned int
-
 # The union member each key selects, in the structs that hold both.
 hipResourceType:
   hip:
@@ -132,7 +131,6 @@ hipKernelNodeAttrID:
     member: accessPolicyWindow
   - name: hipKernelNodeAttributeCooperative
     member: cooperative
-
 # Attributes passed as a `void *` value.
 hipMemPoolAttr:
   hip:

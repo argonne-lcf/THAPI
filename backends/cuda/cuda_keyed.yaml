@@ -160,7 +160,6 @@ CUlaunchAttributeID:
     member: sharedMemCarveout
   - name: CU_LAUNCH_ATTRIBUTE_NVLINK_UTIL_CENTRIC_SCHEDULING
     member: nvlinkUtilCentricScheduling
-
 # The union member each key selects, in the structs that hold both.
 CUexecAffinityType:
   cuda:
@@ -280,7 +279,6 @@ CUstreamBatchMemOpType:
     member: memoryBarrier
   - name: CU_STREAM_MEM_OP_FLUSH_REMOTE_WRITES
     member: flushRemoteWrites
-
 # Attributes passed as a `void *` value.
 CUmemPool_attribute:
   cuda:
