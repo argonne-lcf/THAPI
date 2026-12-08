@@ -175,7 +175,7 @@ def get_fields_types_name(c, dir)
           when :stop  then Out
           end
 
-  fields + c.meta_parameters.select { |m| phase.nil? || m.is_a?(phase) }.collect do |m|
+  fields + c.meta_parameters.select { |m| (phase.nil? || m.is_a?(phase)) && m.lttng_type_for(dir) }.collect do |m|
     meta_parameter_types_name(m, dir)
   end.flatten(1)
 end
@@ -194,7 +194,23 @@ end
 
 # The name has to match the one the tracepoint provider declares.
 def gen_event_bt_model(registry, provider, c, dir = nil)
-  gen_bt_event(registry, provider, tracepoint_event_name(c, dir), get_fields_types_name(c, dir))
+  event = gen_bt_event(registry, provider, tracepoint_event_name(c, dir), get_fields_types_name(c, dir))
+  name_keys(c, dir, event)
+  event
+end
+
+# A keyed value (InKeyedBy, OutKeyedBy) names the field of its event that holds
+# its key, and the key's type: the printer decodes the value by them.
+def name_keys(c, dir, event)
+  members = event.dig(:payload_field_class, :members).to_a.to_h { |m| [m[:name], m] }
+  c.meta_parameters.select { |m| m.respond_to?(:key_field) }.each do |k|
+    value = c.meta_parameters.find { |m| m.name == k.value && m.lttng_type_for(dir) }
+    field = value && members[value.lttng_type_for(dir).name.to_s]
+    key = members[k.key_field]
+    next unless field && key
+
+    (field[:metadata] ||= {}).merge!(key: k.key_field, key_type: key[:field_class][:cast_type])
+  end
 end
 
 # The event classes of a declared event, as [name, the key of its fields]: one,

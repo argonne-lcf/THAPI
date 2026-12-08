@@ -183,11 +183,13 @@ cl_device_info:
   - name: CL_DEVICE_PARTITION_PROPERTIES
     type: cl_device_partition_property
     array: true
+    kind: partition_keys
   - name: CL_DEVICE_PARTITION_AFFINITY_DOMAIN
     type: cl_device_affinity_domain
   - name: CL_DEVICE_PARTITION_TYPE
     type: cl_device_partition_property
     array: true
+    kind: partition_list
   - name: CL_DEVICE_REFERENCE_COUNT
     type: cl_uint
   - name: CL_DEVICE_PREFERRED_INTEROP_USER_SYNC

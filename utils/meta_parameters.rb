@@ -382,3 +382,38 @@ end
 class InLTTng < LTTngMetaParameter
   prepend In
 end
+
+# A value whose type is set by the value of another parameter, its key:
+# clGetDeviceInfo's param_value by param_name, cuPointerGetAttribute's data by
+# attribute. The model names the field that holds the key, so a printer decodes
+# the value with no knowledge of the function.
+#
+# The key of an input value is in the entry event already, as itself.
+class InKeyedBy < MetaParameter
+  attr_reader :value
+
+  def initialize(command, value, key)
+    super(command, key)
+    @value = value
+  end
+
+  def key_field
+    name
+  end
+end
+
+# The key of an output value is recorded again at exit, next to the value.
+class OutKeyedBy < LTTngMetaParameter
+  prepend Out
+
+  attr_reader :value
+
+  def initialize(command, value, key)
+    @value = value
+    super(command, key, 'ctf_integer_hex', command[key].type.to_s, "_#{key}", key)
+  end
+
+  def key_field
+    "_#{name}"
+  end
+end

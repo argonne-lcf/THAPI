@@ -1,6 +1,6 @@
 # What the generated OpenCL event printers (babeltrace_opencl_lib.rb) call for
 # the values whose meaning their type does not give: a device-partition
-# property list, and what a clGet*Info call returned.
+# property list, also as a keyed value (KEYED_KINDS).
 require_relative 'cl_library'
 
 module CL
@@ -108,35 +108,9 @@ module CL
   end
   [NameVersion, NameVersionKhr].each { |named| named.prepend VersionedName }
 
-  # The value a clGet*Info call returned for `key`, read as INFOS says: the
-  # unpack format of its bytes, whether it is an array, the class that names
-  # its values, and :partition_list for the one that is a partition list.
-  def self.info_to_s(infos, key, bytes)
-    format, array, klass, kind = infos[key]
-    return bytes.inspect if bytes.empty? || format.nil?
-
-    v = info_values(bytes, format, klass, kind)
-    return "[ #{v.join(', ')} ]" if array
-
-    klass || format != 'Z*' ? v.first : v.first.inspect
-  end
-
-  def self.info_values(bytes, format, klass, kind)
-    if kind == :partition_list
-      PARTITION_LISTS.fetch(klass).to_a(bytes.unpack(format))
-    elsif klass.is_a?(Class)
-      p = FFI::MemoryPointer.from_string(bytes)
-      (bytes.size / klass.size).times.collect { |i| klass.new(p + (i * klass.size)).to_s }
-    elsif PARTITION_KEYS.key?(klass)
-      bytes.unpack(format).collect { |val| PARTITION_KEYS[klass][val] || val }
-    elsif klass.is_a?(FFI::Bitmask)
-      bytes.unpack(format).collect { |val| flags_to_s(klass, val) }
-    elsif klass
-      bytes.unpack(format).collect { |val| klass.from_native(val, nil) }
-    elsif format.start_with?('J')
-      bytes.unpack(format).collect { |val| format('0x%016x', val) }
-    else
-      bytes.unpack(format)
-    end
-  end
+  # The keyed values (KEYED) that are partition lists or their keys.
+  KEYED_KINDS = {
+    partition_list: ->(bytes, format, klass) { PARTITION_LISTS.fetch(klass).to_a(bytes.unpack(format)) },
+    partition_keys: ->(bytes, format, klass) { bytes.unpack(format).map { |val| PARTITION_KEYS[klass][val] || val } },
+  }.freeze
 end

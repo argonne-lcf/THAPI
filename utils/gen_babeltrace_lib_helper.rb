@@ -42,6 +42,7 @@ def render_field(naming, field)
   fc = field[:field_class]
   be_class = field[:metadata]&.[](:be_class)
   plain = %(s << "#{name}: \#{defi["#{name}"]}")
+  return render_keyed(naming, name, field[:metadata]) if field[:metadata]&.key?(:key)
 
   case fc[:type]
   when 'integer_signed', 'integer_unsigned'
@@ -100,4 +101,87 @@ def render_packed_struct(name, be_class)
   else
     %{s << "#{name}: \#{defi["#{name}"].size > 0 ? #{be_class}.new(FFI::MemoryPointer.from_string(defi["#{name}"])) : nil}"}
   end
+end
+
+# A value typed by its key (InKeyedBy, OutKeyedBy), read by print_keyed_table.
+def render_keyed(naming, name, metadata)
+  mod = naming.module_name
+  readers = %(#{mod}::KEYED.fetch("#{metadata[:key_type]}", {}))
+  %(s << "#{name}: \#{#{mod}.keyed_to_s(#{readers}, defi["#{metadata[:key]}"], defi["#{name}"])}")
+end
+
+# The unpack directive of a scalar type, from its size and sign.
+def unpack_directive(type)
+  float = FFI_FLOAT_TYPE_MAP[type]
+  return { 'ffi_type_float' => 'f', 'ffi_type_double' => 'd' }.fetch(float) if float
+
+  directive = { 1 => 'c', 2 => 's', 4 => 'l', 8 => 'q' }.fetch(INT_SIZE_MAP.fetch(type))
+  INT_SIGN_MAP.fetch(type) ? directive : directive.upcase
+end
+
+# How to read the value of one key: the unpack format of its bytes, whether it
+# is an array, the class that names its values, and the `kind` of a value the
+# backend reads itself (<MODULE>::KEYED_KINDS).
+def keyed_reader(naming, row)
+  api = naming.api
+  type = row['type']
+  named = naming.scoped_class_name(type) if (api.enum_names + api.bitfield_names + api.struct_names).include?(type)
+  format = if row['string'] || api.struct_names.include?(type) then 'Z*'
+           elsif row['pointer'] || api.object?(type) || type == 'uintptr_t' then 'J'
+           else unpack_directive(type)
+           end
+  format += '*' if row['array'] && format != 'Z*'
+  reader = [format.inspect, !!row['array'], named || 'nil']
+  reader << row['kind'].to_sym.inspect if row['kind']
+  "[#{reader.join(', ')}]"
+end
+
+# The table of a backend's keyed values, by key type then by the value of the
+# key, and the code that reads them. `path` lists, for each key type, the rows
+# of its keys grouped by version or extension: `name`, `type`, and `array`,
+# `string`, `pointer` or `kind` when they apply. `value_of` gives the integer
+# of a key's name. A table is by value: two names of one key read the same.
+def print_keyed_table(naming, path, value_of:)
+  mod = naming.module_name
+  puts "#{mod}::KEYED = {"
+  yaml_load_file_cached(path).each do |type, groups|
+    readers = groups.values.flatten.to_h do |r|
+      [value_of.call(type, r['name']), "#{keyed_reader(naming, r)}, # #{r['name']}"]
+    end
+    puts "  #{type.inspect} => {"
+    readers.each { |value, reader| puts "    #{value} => #{reader}" if value }
+    puts '  },'
+  end
+  puts '}.freeze'
+  puts <<~EOF
+    module #{mod}
+      # The value of `key`, read from `bytes` as `readers` (KEYED) says.
+      def self.keyed_to_s(readers, key, bytes)
+        format, array, klass, kind = readers[key]
+        return bytes.inspect if bytes.empty? || format.nil?
+
+        v = keyed_values(bytes, format, klass, kind)
+        return "[ \#{v.join(', ')} ]" if array
+
+        klass || format != 'Z*' ? v.first : v.first.inspect
+      end
+
+      def self.keyed_values(bytes, format, klass, kind)
+        if kind
+          KEYED_KINDS.fetch(kind).call(bytes, format, klass)
+        elsif klass.is_a?(Class)
+          p = FFI::MemoryPointer.from_string(bytes)
+          (bytes.size / klass.size).times.collect { |i| klass.new(p + (i * klass.size)).to_s }
+        elsif klass.is_a?(FFI::Bitmask)
+          bytes.unpack(format).collect { |val| "[ \#{klass.from_native(val, nil).join(', ')} ]" }
+        elsif klass
+          bytes.unpack(format).collect { |val| klass.from_native(val, nil) }
+        elsif format.start_with?('J')
+          bytes.unpack(format).collect { |val| format('0x%016x', val) }
+        else
+          bytes.unpack(format)
+        end
+      end
+    end
+  EOF
 end

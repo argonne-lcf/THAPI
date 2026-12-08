@@ -84,13 +84,12 @@ def opencl_meta_parameters(func, hand)
   rows << [OutScalar, ['errcode_ret']] if pointer_parameter?(func, 'errcode_ret')
   rows << [OutScalar, ['param_value_size_ret']] if pointer_parameter?(func, 'param_value_size_ret')
   # clSetKernelExecInfo's param_value is an input.
-  if params.key?('param_value') && func.name != 'clSetKernelExecInfo'
-    rows << [OutArray, %w[param_value param_value_size]]
-  end
+  input = func.name == 'clSetKernelExecInfo'
+  rows << [OutArray, %w[param_value param_value_size]] if params.key?('param_value') && !input
   rows << [OutScalar, ['event']] if pointer_parameter?(func, 'event')
   rows += hand[func.name]
-  if func.name.match?(/clGet\w*?Info/) && params.key?('param_name')
-    rows << [OutLTTng, ['param_name', 'ctf_integer_hex', params['param_name'].to_s, '_param_name', 'param_name']]
+  if params.key?('param_value') && params.key?('param_name')
+    rows << [input ? InKeyedBy : OutKeyedBy, %w[param_value param_name]]
   end
   rows
 end
