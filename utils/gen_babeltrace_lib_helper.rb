@@ -214,6 +214,7 @@ def print_keyed_table(naming, path, value_of: nil)
     module #{mod}
       # The value of `key`, read from `bytes` as `readers` (KEYED) says.
       def self.keyed_to_s(readers, key, bytes)
+        bytes = bytes.pack('C*') if bytes.is_a?(Array)
         format, array, klass, kind = readers[key]
         return bytes.inspect if bytes.empty? || format.nil?
 

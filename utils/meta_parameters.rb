@@ -452,6 +452,15 @@ class OutKeyedBlob < OutLTTng
   end
 end
 
+# The same for an input value (cuMemPoolSetAttribute's value).
+class InKeyedBlob < InLTTng
+  def initialize(command, name, key, table)
+    rows = yaml_load_file_cached(File.join(SRC_DIR, table)).fetch(command[key].type.to_s).values.flatten
+    size = "#{rows.map { |r| "#{key} == #{r['name']} ? sizeof(#{r['type']}) : " }.join}0"
+    super(command, name, 'lttng_ust_field_variable_length_blob', "#{name}_val", name, 'size_t', size)
+  end
+end
+
 # The key of an output value is recorded again at exit, next to the value.
 class OutKeyedBy < LTTngMetaParameter
   prepend Out

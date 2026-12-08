@@ -132,3 +132,46 @@ hipKernelNodeAttrID:
     member: accessPolicyWindow
   - name: hipKernelNodeAttributeCooperative
     member: cooperative
+
+# Attributes passed as a `void *` value.
+hipMemPoolAttr:
+  hip:
+  - name: hipMemPoolReuseFollowEventDependencies
+    type: int
+  - name: hipMemPoolReuseAllowOpportunistic
+    type: int
+  - name: hipMemPoolReuseAllowInternalDependencies
+    type: int
+  - name: hipMemPoolAttrReleaseThreshold
+    type: uint64_t
+  - name: hipMemPoolAttrReservedMemCurrent
+    type: uint64_t
+  - name: hipMemPoolAttrReservedMemHigh
+    type: uint64_t
+  - name: hipMemPoolAttrUsedMemCurrent
+    type: uint64_t
+  - name: hipMemPoolAttrUsedMemHigh
+    type: uint64_t
+hipGraphMemAttributeType:
+  hip:
+  - name: hipGraphMemAttrUsedMemCurrent
+    type: uint64_t
+  - name: hipGraphMemAttrUsedMemHigh
+    type: uint64_t
+  - name: hipGraphMemAttrReservedMemCurrent
+    type: uint64_t
+  - name: hipGraphMemAttrReservedMemHigh
+    type: uint64_t
+hipMemRangeAttribute:
+  hip:
+  - name: hipMemRangeAttributeReadMostly
+    type: int
+  - name: hipMemRangeAttributePreferredLocation
+    type: int
+  - name: hipMemRangeAttributeAccessedBy
+    type: int
+    array: true
+  - name: hipMemRangeAttributeLastPrefetchLocation
+    type: int
+  - name: hipMemRangeAttributeCoherencyMode
+    type: hipMemRangeCoherencyMode

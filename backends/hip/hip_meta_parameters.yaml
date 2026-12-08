@@ -124,31 +124,18 @@ meta_parameters:
     - [OutScalar, dev_ptr]
   hipMemRangeGetAttribute:
     - [OutArray, data, data_size]
+    - [OutKeyedBy, data, attribute]
   hipMemRangeGetAttributes:
     - [InArray, attributes, num_attributes]
     - [InArray, data_sizes, num_attributes]
   hipMallocAsync:
     - [OutScalar, dev_ptr]
   hipMemPoolSetAttribute:
-    - [InLTTng, value, lttng_ust_field_variable_length_blob, value_val, value, size_t, "\
-      attr == hipMemPoolReuseFollowEventDependencies ? sizeof(int) : \
-      attr == hipMemPoolReuseAllowOpportunistic ? sizeof(int) : \
-      attr == hipMemPoolReuseAllowInternalDependencies ? sizeof(int) : \
-      attr == hipMemPoolAttrReleaseThreshold ? sizeof(uint64_t) : \
-      attr == hipMemPoolAttrReservedMemCurrent ? 0 : \
-      attr == hipMemPoolAttrReservedMemHigh ? 0 : \
-      attr == hipMemPoolAttrUsedMemCurrent ? 0 : \
-      attr == hipMemPoolAttrUsedMemHigh ? 0 : 0"]
+    - [InKeyedBlob, value, attr, hip_keyed.yaml]
+    - [InKeyedBy, value, attr]
   hipMemPoolGetAttribute:
-    - [OutLTTng, value, lttng_ust_field_variable_length_blob, value_val, value, size_t, "\
-      attr == hipMemPoolReuseFollowEventDependencies ? sizeof(int) : \
-      attr == hipMemPoolReuseAllowOpportunistic ? sizeof(int) : \
-      attr == hipMemPoolReuseAllowInternalDependencies ? sizeof(int) : \
-      attr == hipMemPoolAttrReleaseThreshold ? sizeof(uint64_t) : \
-      attr == hipMemPoolAttrReservedMemCurrent ? 0 : \
-      attr == hipMemPoolAttrReservedMemHigh ? 0 : \
-      attr == hipMemPoolAttrUsedMemCurrent ? 0 : \
-      attr == hipMemPoolAttrUsedMemHigh ? 0 : 0"]
+    - [OutKeyedBlob, value, attr, hip_keyed.yaml]
+    - [OutKeyedBy, value, attr]
   hipMemPoolSetAccess:
     - [InArray, desc_list, count]
   hipMemPoolGetAccess:
@@ -521,15 +508,11 @@ meta_parameters:
   hipGraphEventWaitNodeGetEvent:
     - [OutScalar, event_out]
   hipDeviceGetGraphMemAttribute:
-    - [OutLTTng, value, lttng_ust_field_variable_length_blob, value_val, value, size_t, "\
-      attr == hipGraphMemAttrUsedMemCurrent ? sizeof(uint64_t) : \
-      attr == hipGraphMemAttrUsedMemHigh ? sizeof(uint64_t) : \
-      attr == hipGraphMemAttrReservedMemCurrent ? sizeof(uint64_t) : \
-      attr == hipGraphMemAttrReservedMemHigh ? sizeof(uint64_t) : 0"]
+    - [OutKeyedBlob, value, attr, hip_keyed.yaml]
+    - [OutKeyedBy, value, attr]
   hipDeviceSetGraphMemAttribute:
-    - [InLTTng, value, lttng_ust_field_variable_length_blob, value_val, value, size_t, "\
-      attr == hipGraphMemAttrUsedMemHigh ? sizeof(uint64_t) : \
-      attr == hipGraphMemAttrReservedMemHigh ? sizeof(uint64_t) : 0"]
+    - [InKeyedBlob, value, attr, hip_keyed.yaml]
+    - [InKeyedBy, value, attr]
   hipUserObjectCreate:
     - [OutScalar, object_out]
   hipMemAddressReserve:

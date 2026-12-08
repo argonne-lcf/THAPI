@@ -280,3 +280,70 @@ CUstreamBatchMemOpType:
     member: memoryBarrier
   - name: CU_STREAM_MEM_OP_FLUSH_REMOTE_WRITES
     member: flushRemoteWrites
+
+# Attributes passed as a `void *` value.
+CUmemPool_attribute:
+  cuda:
+  - name: CU_MEMPOOL_ATTR_REUSE_FOLLOW_EVENT_DEPENDENCIES
+    type: int
+  - name: CU_MEMPOOL_ATTR_REUSE_ALLOW_OPPORTUNISTIC
+    type: int
+  - name: CU_MEMPOOL_ATTR_REUSE_ALLOW_INTERNAL_DEPENDENCIES
+    type: int
+  - name: CU_MEMPOOL_ATTR_RELEASE_THRESHOLD
+    type: cuuint64_t
+  - name: CU_MEMPOOL_ATTR_RESERVED_MEM_CURRENT
+    type: cuuint64_t
+  - name: CU_MEMPOOL_ATTR_RESERVED_MEM_HIGH
+    type: cuuint64_t
+  - name: CU_MEMPOOL_ATTR_USED_MEM_CURRENT
+    type: cuuint64_t
+  - name: CU_MEMPOOL_ATTR_USED_MEM_HIGH
+    type: cuuint64_t
+CUgraphMem_attribute:
+  cuda:
+  - name: CU_GRAPH_MEM_ATTR_USED_MEM_CURRENT
+    type: cuuint64_t
+  - name: CU_GRAPH_MEM_ATTR_USED_MEM_HIGH
+    type: cuuint64_t
+  - name: CU_GRAPH_MEM_ATTR_RESERVED_MEM_CURRENT
+    type: cuuint64_t
+  - name: CU_GRAPH_MEM_ATTR_RESERVED_MEM_HIGH
+    type: cuuint64_t
+CUmem_range_attribute:
+  cuda:
+  - name: CU_MEM_RANGE_ATTRIBUTE_READ_MOSTLY
+    type: int
+  - name: CU_MEM_RANGE_ATTRIBUTE_PREFERRED_LOCATION
+    type: int
+  - name: CU_MEM_RANGE_ATTRIBUTE_ACCESSED_BY
+    type: int
+    array: true
+  - name: CU_MEM_RANGE_ATTRIBUTE_LAST_PREFETCH_LOCATION
+    type: int
+  - name: CU_MEM_RANGE_ATTRIBUTE_PREFERRED_LOCATION_TYPE
+    type: CUmemLocationType
+  - name: CU_MEM_RANGE_ATTRIBUTE_PREFERRED_LOCATION_ID
+    type: int
+  - name: CU_MEM_RANGE_ATTRIBUTE_LAST_PREFETCH_LOCATION_TYPE
+    type: CUmemLocationType
+  - name: CU_MEM_RANGE_ATTRIBUTE_LAST_PREFETCH_LOCATION_ID
+    type: int
+CUcoredumpSettings:
+  cuda:
+  - name: CU_COREDUMP_ENABLE_ON_EXCEPTION
+    type: _Bool
+  - name: CU_COREDUMP_TRIGGER_HOST
+    type: _Bool
+  - name: CU_COREDUMP_LIGHTWEIGHT
+    type: _Bool
+  - name: CU_COREDUMP_ENABLE_USER_TRIGGER
+    type: _Bool
+  - name: CU_COREDUMP_FILE
+    type: char
+    string: true
+  - name: CU_COREDUMP_PIPE
+    type: char
+    string: true
+  - name: CU_COREDUMP_GENERATION_FLAGS
+    type: int
