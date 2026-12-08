@@ -75,12 +75,13 @@ def element_field_class(registry, lttng, lttng_name)
   fc
 end
 
-# Raw bytes -- whether recorded as text or as a blob -- may really be a struct.
-# Resolve the typedef chain to its underlying name, and when that names a struct
-# say which FFI class reads it back.
+# Raw bytes -- whether recorded as text or as a blob -- may really be a struct
+# or a union. Resolve the typedef chain to its underlying name, and when that
+# names one say which FFI class reads it back.
 def name_packed_struct(registry, member, type)
   t = typedef_target(registry.types_by_name, type.sub(' *', ''))
-  member[:metadata] = { be_class: registry.class_namer.call(t) } if registry.struct_names.include?(t)
+  union = registry.types_by_name[t]&.type.is_a?(YAMLCAst::Union)
+  member[:metadata] = { be_class: registry.class_namer.call(t) } if registry.struct_names.include?(t) || union
 end
 
 # An integer whose type is an enum or a set of flags names the class that

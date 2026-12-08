@@ -108,12 +108,19 @@ end
 # property list.
 def render_keyed(naming, name, metadata)
   mod = naming.module_name
-  type = metadata[:key_type].inspect
-  readers = %(#{mod}::KEYED.fetch(#{type}, {}))
+  # The table of the key's type, or of a type it is a typedef of
+  # (CUstreamAttrID is CUlaunchAttributeID).
+  types_by_name = naming.api.types.to_h { |t| [t.name, t] }
+  chain = [metadata[:key_type]]
+  chain << types_by_name[chain.last].type.name while types_by_name[chain.last]&.type.is_a?(YAMLCAst::CustomType)
+  table = ->(t) { %(#{mod}::#{t}.values_at(*#{chain.inspect}).compact.first || {}) }
+  readers = table.call('KEYED')
   key = %(defi["#{metadata[:key]}"])
   value = %(defi["#{name}"])
   text = if metadata[:key] == name
-           %([ \#{#{mod}.keyed_list(#{readers}, #{mod}::KEY_NAMES.fetch(#{type}, {}), #{value}).join(", ")} ])
+           %([ \#{#{mod}.keyed_list(#{readers}, #{table.call('KEY_NAMES')}, #{value}).join(", ")} ])
+         elsif metadata[:be_class]
+           %(\#{#{mod}.keyed_member(#{table.call('KEYED_MEMBERS')}, #{key}, #{value}, #{metadata[:be_class]})})
          elsif metadata[:pairs]
            %([ \#{#{key}.zip(#{value}).collect { |k, v| #{mod}.keyed_word(#{readers}, k, v) }.join(", ")} ])
          else
@@ -169,7 +176,9 @@ def print_keyed_table(naming, path, value_of: nil)
   mod = naming.module_name
   types_by_name = naming.api.types.to_h { |t| [t.name, t] }
   # A `member` row names a union member (print_keyed_unions), not a type.
-  table = yaml_load_file_cached(path).transform_values { |groups| groups.values.flatten.select { |r| r['type'] } }
+  rows = yaml_load_file_cached(path).transform_values { |groups| groups.values.flatten }
+  table = rows.transform_values { |rs| rs.select { |r| r['type'] } }
+  members = rows.transform_values { |rs| rs.select { |r| r['member'] } }.reject { |_, rs| rs.empty? }
   # By default the key's enum class reads the name when the library loads.
   key_value = lambda do |type, name|
     value_of ? value_of.call(name) : "#{naming.scoped_class_name(type)}[#{name.to_sym.inspect}]"
@@ -191,8 +200,14 @@ def print_keyed_table(naming, path, value_of: nil)
   end
   puts '}.freeze'
   puts "#{mod}::KEY_NAMES = {"
-  by_value.each do |type, rows|
-    puts "  #{type.inspect} => { #{rows.map { |value, r| "#{value} => #{r['name'].inspect}" }.join(', ')} },"
+  by_value.each do |type, rs|
+    puts "  #{type.inspect} => { #{rs.map { |value, r| "#{value} => #{r['name'].inspect}" }.join(', ')} },"
+  end
+  puts '}.freeze'
+  puts "#{mod}::KEYED_MEMBERS = {"
+  members.each do |type, rs|
+    pairs = rs.map { |r| "#{key_value.call(type, r['name'])} => #{r['member'].to_sym.inspect}" }
+    puts "  #{type.inspect} => { #{pairs.join(', ')} },"
   end
   puts '}.freeze'
   puts <<~EOF
@@ -225,6 +240,16 @@ def print_keyed_table(naming, path, value_of: nil)
         else
           bytes.unpack(format)
         end
+      end
+
+      # A union selected by its key (cuStreamGetAttribute's value, by attr):
+      # the member the key names, or every member.
+      def self.keyed_member(members, key, bytes, klass)
+        return bytes.inspect if bytes.empty?
+
+        union = klass.new(FFI::MemoryPointer.from_string(bytes))
+        member = members[key]
+        member ? union[member].to_s : union.to_s
       end
 
       # One value of a property list or of an option array: an integer word.

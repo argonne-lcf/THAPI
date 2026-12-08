@@ -126,3 +126,9 @@ hipMemHandleType:
   hip:
   - name: hipMemHandleTypeGeneric
     member: memHandle
+hipKernelNodeAttrID:
+  hip:
+  - name: hipKernelNodeAttributeAccessPolicyWindow
+    member: accessPolicyWindow
+  - name: hipKernelNodeAttributeCooperative
+    member: cooperative

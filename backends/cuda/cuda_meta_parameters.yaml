@@ -402,12 +402,16 @@ meta_parameters:
     - [OutScalar, phStream]
   cuStreamGetAttribute:
     - [OutScalar, value]
+    - [OutKeyedBy, value, attr]
   cuStreamGetAttribute_ptsz:
     - [OutScalar, value_out]
+    - [OutKeyedBy, value_out, attr]
   cuStreamSetAttribute:
     - [InScalar, param]
+    - [InKeyedBy, param, attr]
   cuStreamSetAttribute_ptsz:
     - [InScalar, value]
+    - [InKeyedBy, value, attr]
   cuStreamGetPriority:
     - [OutScalar, priority]
   cuStreamGetPriority_ptsz:
@@ -698,8 +702,10 @@ meta_parameters:
     - [OutScalar, resultInfo]
   cuGraphKernelNodeGetAttribute:
     - [OutScalar, value_out]
+    - [OutKeyedBy, value_out, attr]
   cuGraphKernelNodeSetAttribute:
     - [InScalar, value]
+    - [InKeyedBy, value, attr]
   cuGraphDebugDotPrint:
     - [InString, path]
   cuUserObjectCreate:

@@ -417,8 +417,17 @@ EOF
     end
 EOF
   puts <<EOF
-    # A union no member selects: every member, as a struct prints.
+    # A union whose own member selects which member holds the value
+    # (CUstreamBatchMemOpParams: operation), from print_keyed_unions.
+    def self.keyed_union(_union, key, selected)
+      @keyed_member = [key, selected]
+    end
+
+    # The selected member, or every member, as a struct prints.
     def to_s
+      key, selected = self.class.instance_variable_get(:@keyed_member)
+      return self[selected[self[key]]].to_s if key && selected.key?(self[key])
+
       s = "{ "
       s << members.zip(values).collect { |k, v|
         v.kind_of?(Array) ? "\#{k}: [ \#{v.join(", ")} ]" : "\#{k}: \#{v}"
@@ -771,12 +780,20 @@ def print_keyed_unions(naming, path)
     (type.members || api.union(type)&.members).to_a.map(&:name)
   end
   api.types.each do |t|
-    next unless typedef_kind(api, t) == :struct && (members = api.struct(t.type, opaque_ok: true)&.members)
+    kind = typedef_kind(api, t)
+    members = if kind == :struct then api.struct(t.type, opaque_ok: true)&.members
+              elsif kind == :union then api.union(t.type)&.members
+              end
+    next unless members
 
     unamed = 0
     names = members.to_h { |m| [m, m.name || "_unamed_#{unamed += 1}"] }
-    members.each do |u|
-      fields = union_members.call(u.type) or next
+    # A union keyed by its own member: the union is its own value.
+    unions = kind == :union ? [nil] : members
+    unions.each do |u|
+      fields = u ? union_members.call(u.type) : members.map(&:name)
+      next unless fields
+
       members.each do |k|
         next unless k.type.is_a?(YAMLCAst::CustomType) || k.type.is_a?(YAMLCAst::Enum)
 
@@ -785,7 +802,8 @@ def print_keyed_unions(naming, path)
         next if rows.empty?
 
         selected = rows.map { |r| "#{r['name']}: #{r['member'].to_sym.inspect}" }.join(', ')
-        puts "  #{naming.class_name(t.name)}.keyed_union(#{names[u].to_sym.inspect}, #{names[k].to_sym.inspect}, { #{selected} })"
+        union = u ? names[u].to_sym.inspect : 'nil'
+        puts "  #{naming.class_name(t.name)}.keyed_union(#{union}, #{names[k].to_sym.inspect}, { #{selected} })"
         break
       end
     end
