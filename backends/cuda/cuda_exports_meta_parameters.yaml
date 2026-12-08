@@ -1,77 +1,76 @@
----
 meta_parameters:
   cuexp_function_get_name:
-    - [OutScalar, pName]
-    - [OutPtrString, pName]
+  - [OutScalar, pName]
+  - [OutPtrString, pName]
   cuexp_6e163fbe_d8:
-    - [OutScalar, pB]
+  - [OutScalar, pB]
   cuexpFunction_get_arg_count:
-    - [OutScalar, pArgCount]
+  - [OutScalar, pArgCount]
   cuexpFunction_get_arg_descriptor:
-    - [OutScalar, pArgDescQuery]
+  - [OutScalar, pArgDescQuery]
   cuexp_6e163fbe_130:
-    - [OutScalar, pA]
+  - [OutScalar, pA]
   cuexp_6e163fbe_1a8:
-    - [OutScalar, pB]
+  - [OutScalar, pB]
   cuexp_6e163fbe_1b8:
-    - [OutScalar, pB]
+  - [OutScalar, pB]
   cuexp_get_thread_context:
-    - [OutScalar, phContext]
+  - [OutScalar, phContext]
   cuexp_a094798c_08:
-    - [InScalar, b]
-    - [OutScalar, b]
+  - [InScalar, b]
+  - [OutScalar, b]
   cuexp_a094798c_10:
-    - [OutScalar, a]
-    - [OutScalar, b]
+  - [OutScalar, a]
+  - [OutScalar, b]
   cuexp_a094798c_18:
-    - [OutScalar, b]
+  - [OutScalar, b]
   cuexp_a094798c_20:
-    - [OutScalar, b]
+  - [OutScalar, b]
   cuexp_a094798c_30:
-    - [OutScalar, a]
-    - [OutScalar, b]
+  - [OutScalar, a]
+  - [OutScalar, b]
   cuexpContext_kvstore_get:
-    - [OutScalar, value]
+  - [OutScalar, value]
   cuexp_get_primary_context:
-    - [OutScalar, phContext]
+  - [OutScalar, phContext]
   cuexp_get_module_from_cubin:
-    - [OutScalar, phModule]
+  - [OutScalar, phModule]
   cuexp_register_module:
-    - [OutScalar, phModule]
+  - [OutScalar, phModule]
   cuexp_get_module_from_cubin_ext2:
-    - [OutScalar, phModule]
+  - [OutScalar, phModule]
   cuexp_integrity_check:
-    - [OutScalar, pHash]
+  - [OutScalar, pHash]
   cuexp_context_check:
-    - [OutScalar, pResult1]
-    - [OutScalar, pResult2]
+  - [OutScalar, pResult1]
+  - [OutScalar, pResult2]
   cuexpContext_getDevice:
-    - [OutScalar, pDevice]
+  - [OutScalar, pDevice]
   cuexpContext_getContextNumber:
-    - [OutScalar, contextNumber]
+  - [OutScalar, contextNumber]
   cuexp_21318c60_80:
-    - [OutScalar, pB]
+  - [OutScalar, pB]
   cuexp_21318c60_138:
-    - [OutScalar, pC]
+  - [OutScalar, pC]
   cuexpDevice_get:
-    - [OutScalar, pDevice]
+  - [OutScalar, pDevice]
   cuexpDevice_getCount:
-    - [OutScalar, pCount]
+  - [OutScalar, pCount]
   cuexpDevice_getAttribute:
-    - [OutScalar, pl]
+  - [OutScalar, pl]
   cuexp_b10541e1_30:
-    - [OutScalar, pB]
+  - [OutScalar, pB]
   cuexp_b10541e1_40:
-    - [OutScalar, pRes]
+  - [OutScalar, pRes]
   cuexp_a6b1ff99_28:
-    - [OutScalar, a]
+  - [OutScalar, a]
   cuexp_127d4831_28:
-    - [InOutScalar, pB]
+  - [InOutScalar, pB]
   cuexp_127d4831_30:
-    - [InOutScalar, pB]
+  - [InOutScalar, pB]
   cuexp_7cb63f9b_1e0:
-    - [InOutScalar, b]
+  - [InOutScalar, b]
   cuexp_2c8e0ad8_18:
-    - [OutScalar, pRes]
+  - [OutScalar, pRes]
   cuexp_getCudaState:
-    - [OutScalar, pState]
+  - [OutScalar, pState]
