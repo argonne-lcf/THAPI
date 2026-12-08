@@ -12,7 +12,13 @@ static void _log_export(CUuuid *pExportTableId, size_t exportOffset) {
   tracepoint(lttng_ust_cuda_exports, export_called, pExportTableId, exportOffset);
 }
 
+#if defined(__aarch64__)
+#define WRAPPER_SIZE 0x70
+#else
 #define WRAPPER_SIZE 0x50
+#endif
+
+#if defined(__x86_64__)
 union _ptr_u {
   intptr_t ptr;
   unsigned char s[8];
@@ -77,6 +83,49 @@ _wrap_export(void *func, CUuuid *pExportTableId, size_t offset, void **pDestTabl
   memcpy(pDest, code, sizeof(code));
   *pDestTable = pDest;
 }
+#elif defined(__aarch64__)
+static void
+_wrap_export(void *func, CUuuid *pExportTableId, size_t offset, void **pDestTable, void *pDest) {
+  /*
+     0:	a9ba7bfd 	stp	x29, x30, [sp, #-96]!
+     4:	910003fd 	mov	x29, sp
+     8:	a90107e0 	stp	x0, x1, [sp, #16]
+     c:	a9020fe2 	stp	x2, x3, [sp, #32]
+    10:	a90317e4 	stp	x4, x5, [sp, #48]
+    14:	a9041fe6 	stp	x6, x7, [sp, #64]
+    18:	f9002be8 	str	x8, [sp, #80]
+    1c:	580001a0 	ldr	x0, 50 <pExportTableId>
+    20:	580001c1 	ldr	x1, 58 <offset>
+    24:	580001f0 	ldr	x16, 60 <_log_export>
+    28:	d63f0200 	blr	x16
+    2c:	a94107e0 	ldp	x0, x1, [sp, #16]
+    30:	a9420fe2 	ldp	x2, x3, [sp, #32]
+    34:	a94317e4 	ldp	x4, x5, [sp, #48]
+    38:	a9441fe6 	ldp	x6, x7, [sp, #64]
+    3c:	f9402be8 	ldr	x8, [sp, #80]
+    40:	a8c67bfd 	ldp	x29, x30, [sp], #96
+    44:	58000130 	ldr	x16, 68 <func>
+    48:	d61f0200 	br	x16
+    4c:	d503201f 	nop
+  */
+  struct {
+    uint32_t insn[20];
+    uint64_t literal[4];
+  } code = {{0xa9ba7bfd, 0x910003fd, 0xa90107e0, 0xa9020fe2, 0xa90317e4, 0xa9041fe6, 0xf9002be8,
+             0x580001a0, 0x580001c1, 0x580001f0, 0xd63f0200, 0xa94107e0, 0xa9420fe2, 0xa94317e4,
+             0xa9441fe6, 0xf9402be8, 0xa8c67bfd, 0x58000130, 0xd61f0200, 0xd503201f},
+            {(uint64_t)pExportTableId, offset, (uint64_t)&_log_export, (uint64_t)func}};
+
+  _Static_assert(sizeof(code) <= WRAPPER_SIZE, "export wrapper too large");
+  memcpy(pDest, &code, sizeof(code));
+  *pDestTable = pDest;
+}
+#else
+static void
+_wrap_export(void *func, CUuuid *pExportTableId, size_t offset, void **pDestTable, void *pDest) {
+  *pDestTable = func;
+}
+#endif
 
 static const void *_wrap_export_table(const void *pExportTable, const CUuuid *pExportTableId) {
   size_t export_table_sz = *(size_t *)pExportTable;
@@ -107,6 +156,7 @@ static const void *_wrap_export_table(const void *pExportTable, const CUuuid *pE
       new_entries[i] = entries[i];
   }
 
+  __builtin___clear_cache((char *)mem, (char *)mem + WRAPPER_SIZE * num_entries);
   if (mprotect(mem, sz, PROT_READ | PROT_EXEC)) {
     munmap(mem, sz);
     return pExportTable;
@@ -143,6 +193,7 @@ static const void *_wrap_buggy_export_table(const void *pExportTable,
                    (void **)((intptr_t)mem + i * WRAPPER_SIZE));
   }
 
+  __builtin___clear_cache((char *)mem, (char *)mem + WRAPPER_SIZE * num_entries);
   if (mprotect(mem, sz, PROT_READ | PROT_EXEC)) {
     munmap(mem, sz);
     return pExportTable;
