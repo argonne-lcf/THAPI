@@ -33,38 +33,47 @@ _wrap_export(void *func, CUuuid *pExportTableId, size_t offset, void **pDestTabl
      6:	41 51                	push   %r9
      8:	41 52                	push   %r10
      a:	41 53                	push   %r11
-     c:	48 b8 f0 ee db ea 0d 	movabs $0xdeadbeef0,%rax
-    13:	00 00 00
-    16:	48 bf f1 ee db ea 0d 	movabs $0xdeadbeef1,%rdi
-    1d:	00 00 00
-    20:	48 be f2 ee db ea 0d 	movabs $0xdeadbeef2,%rsi
-    27:	00 00 00
-    2a:	ff d0                	callq  *%rax
-    2c:	41 5b                	pop    %r11
-    2e:	41 5a                	pop    %r10
-    30:	41 59                	pop    %r9
-    32:	41 58                	pop    %r8
-    34:	59                   	pop    %rcx
-    35:	5a                   	pop    %rdx
-    36:	5e                   	pop    %rsi
-    37:	5f                   	pop    %rdi
-    38:	48 b8 f4 ee db ea 0d 	movabs $0xdeadbeef4,%rax
-    3f:	00 00 00
-    42:	ff e0                	jmpq   *%rax
+     c:	48 83 ec 08          	sub    $0x8,%rsp
+    10:	48 b8 f0 ee db ea 0d 	movabs $0xdeadbeef0,%rax
+    17:	00 00 00
+    1a:	48 bf f1 ee db ea 0d 	movabs $0xdeadbeef1,%rdi
+    21:	00 00 00
+    24:	48 be f2 ee db ea 0d 	movabs $0xdeadbeef2,%rsi
+    2b:	00 00 00
+    2e:	ff d0                	callq  *%rax
+    30:	48 83 c4 08          	add    $0x8,%rsp
+    34:	41 5b                	pop    %r11
+    36:	41 5a                	pop    %r10
+    38:	41 59                	pop    %r9
+    3a:	41 58                	pop    %r8
+    3c:	59                   	pop    %rcx
+    3d:	5a                   	pop    %rdx
+    3e:	5e                   	pop    %rsi
+    3f:	5f                   	pop    %rdi
+    40:	48 b8 f4 ee db ea 0d 	movabs $0xdeadbeef4,%rax
+    47:	00 00 00
+    4a:	ff e0                	jmpq   *%rax
+
+     The caller's call and the 8 pushes leave %rsp 8 bytes off a 16-byte
+     boundary; the sub/add keep the call to _log_export ABI-aligned.
   */
 
   unsigned char code[] = {
       /* Saving registers */
       0x57, 0x56, 0x52, 0x51, 0x41, 0x50, 0x41, 0x51, 0x41, 0x52, 0x41, 0x53,
+      /* Aligning the stack */
+      0x48, 0x83, 0xec, 0x08,
       /* Calling _log_export */
       0x48, 0xb8, l.s[0], l.s[1], l.s[2], l.s[3], l.s[4], l.s[5], l.s[6], l.s[7], 0x48, 0xbf,
       u.s[0], u.s[1], u.s[2], u.s[3], u.s[4], u.s[5], u.s[6], u.s[7], 0x48, 0xbe, o.s[0], o.s[1],
       o.s[2], o.s[3], o.s[4], o.s[5], o.s[6], o.s[7], 0xff, 0xd0,
-      /* Restoring registers */
-      0x41, 0x5b, 0x41, 0x5a, 0x41, 0x59, 0x41, 0x58, 0x59, 0x5a, 0x5e, 0x5f,
+      /* Restoring the stack and registers */
+      0x48, 0x83, 0xc4, 0x08, 0x41, 0x5b, 0x41, 0x5a, 0x41, 0x59, 0x41, 0x58, 0x59, 0x5a, 0x5e,
+      0x5f,
       /* Call original export */
       0x48, 0xb8, f.s[0], f.s[1], f.s[2], f.s[3], f.s[4], f.s[5], f.s[6], f.s[7], 0xff, 0xe0};
 
+  _Static_assert(sizeof(code) <= WRAPPER_SIZE, "export wrapper too large");
   memcpy(pDest, code, sizeof(code));
   *pDestTable = pDest;
 }

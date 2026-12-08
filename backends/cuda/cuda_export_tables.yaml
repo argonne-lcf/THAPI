@@ -137,6 +137,14 @@
     name: cuexp_21318c60_138
     declaration: "CUresult cuexp_21318c60_138(CUcontext hContext, void *b, void **pC)"
 - uuid: [0xb1, 0x05, 0x41, 0xe1, 0xf7, 0xc7, 0xc7, 0x4a, 0x9f, 0x64, 0xf2, 0x23, 0xbe, 0x99, 0xf1, 0xe2]
+  structures:
+  - name: cuexp_device_attribute
+    declaration: |
+      struct cuexp_device_attribute_st {
+        unsigned int type;
+        unsigned int reserved;
+        unsigned long long value;
+      }
   functions:
   - offset: 0x8
     name: cuexpDevice_get
@@ -146,7 +154,7 @@
     declaration: "CUresult cuexpDevice_getCount(unsigned int *pCount)"
   - offset: 0x28
     name: cuexpDevice_getAttribute
-    declaration: "CUresult cuexpDevice_getAttribute(int ordinal,CUdevice_attribute attrib,int flag,long *pl)"
+    declaration: "CUresult cuexpDevice_getAttribute(int ordinal,CUdevice_attribute attrib,int flag,cuexp_device_attribute *pl)"
   - offset: 0x30
     name: cuexp_b10541e1_30
     declaration: "CUresult cuexp_b10541e1_30(CUdevice device, void **pB)"
