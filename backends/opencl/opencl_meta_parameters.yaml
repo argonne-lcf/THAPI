@@ -2,10 +2,10 @@
 meta_parameters:
   clGetPlatformIDs:
     - [ OutScalar, num_platforms ]
-    - [ OutArray, platforms, num_entries ]
+    - [ OutArray, platforms, num_entries, num_platforms ]
   clGetDeviceIDs:
     - [ OutScalar, num_devices ]
-    - [ OutArray, devices, num_entries ]
+    - [ OutArray, devices, num_entries, num_devices ]
   clCreateContext:
     - [ InArray, devices, num_devices ]
   clEnqueueNDRangeKernel:
@@ -16,7 +16,7 @@ meta_parameters:
     - [ OutScalar, old_properties ]
   clGetSupportedImageFormats:
     - [ OutScalar, num_image_formats ]
-    - [ OutArray, image_formats, num_entries ]
+    - [ OutArray, image_formats, num_entries, num_image_formats ]
   clCreateProgramWithSource:
     - [ InArray, strings, count ]
     - [ InArray, lengths, count ]
@@ -31,7 +31,7 @@ meta_parameters:
   clCreateKernel:
     - [ InString, kernel_name ]
   clCreateKernelsInProgram:
-    - [ OutArray, kernels, num_kernels ]
+    - [ OutArray, kernels, num_kernels, num_kernels_ret ]
     - [ OutScalar, num_kernels_ret ]
   clSetKernelArg:
     - [ InArray, arg_value, arg_size ]
@@ -82,10 +82,10 @@ meta_parameters:
     - [ InFixedArray, region, 3 ]
   clCreateSubDevicesEXT:
     - [ OutScalar, num_devices ]
-    - [ OutArray, out_devices, num_entries ]
+    - [ OutArray, out_devices, num_entries, num_devices ]
   clCreateSubDevices:
     - [ OutScalar, num_devices_ret ]
-    - [ OutArray, out_devices, num_devices ]
+    - [ OutArray, out_devices, num_devices, num_devices_ret ]
   clCreateProgramWithBuiltInKernels:
     - [ InArray, device_list, num_devices ]
     - [ InString, kernel_names ]

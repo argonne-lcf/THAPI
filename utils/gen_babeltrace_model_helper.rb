@@ -212,8 +212,8 @@ def name_keys(c, dir, event)
     c.meta_parameters.find { |m| m.name == name && !m.respond_to?(:key_field) && m.lttng_type_for(dir) }
   end
   c.meta_parameters.select { |m| m.respond_to?(:key_field) }.each do |k|
-    value = c.meta_parameters.find { |m| m.name == k.value && m.lttng_type_for(dir) }
-    field = value && members[value.lttng_type_for(dir).name.to_s]
+    value = k.respond_to?(:own_value?) ? k : c.meta_parameters.find { |m| m.name == k.value && m.lttng_type_for(dir) }
+    field = value.lttng_type_for(dir) && members[value.lttng_type_for(dir).name.to_s] if value
     key_meta = traced.call(k.name) unless k.value == k.name
     key_name = key_meta ? key_meta.lttng_type_for(dir).name.to_s : k.key_field
     key = members[key_name]
@@ -222,6 +222,9 @@ def name_keys(c, dir, event)
     fc = key[:field_class]
     (field[:metadata] ||= {}).merge!(key: key_name, key_type: (fc[:element_field_class] || fc)[:cast_type])
     field[:metadata][:pairs] = true if fc[:element_field_class] && key_name != field[:name]
+    field[:metadata][:blob] = true if field[:field_class][:type].start_with?('blob')
+    sizes = k.respond_to?(:sizes) && k.sizes && traced.call(k.sizes)
+    field[:metadata][:sizes] = sizes.lttng_type_for(dir).name.to_s if sizes
   end
 end
 

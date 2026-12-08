@@ -126,8 +126,9 @@ meta_parameters:
     - [OutArray, data, data_size]
     - [OutKeyedBy, data, attribute]
   hipMemRangeGetAttributes:
-    - [InArray, attributes, num_attributes]
-    - [InArray, data_sizes, num_attributes]
+    - [InOutArray, attributes, num_attributes]
+    - [InOutArray, data_sizes, num_attributes]
+    - [OutKeyedPointees, data, num_attributes, attributes, data_sizes]
   hipMallocAsync:
     - [OutScalar, dev_ptr]
   hipMemPoolSetAttribute:

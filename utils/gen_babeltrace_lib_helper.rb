@@ -121,12 +121,20 @@ def render_keyed(naming, name, metadata)
            %([ \#{#{mod}.keyed_list(#{readers}, #{table.call('KEY_NAMES')}, #{value}).join(", ")} ])
          elsif metadata[:be_class]
            %(\#{#{mod}.keyed_member(#{table.call('KEYED_MEMBERS')}, #{key}, #{value}, #{metadata[:be_class]})})
+         elsif metadata[:pairs] && value_blob?(metadata)
+           sizes = metadata[:sizes] ? %(defi["#{metadata[:sizes]}"]) : 'nil'
+           %([ \#{#{mod}.keyed_pointees(#{readers}, #{key}, #{value}, #{sizes}).join(", ")} ])
          elsif metadata[:pairs]
            %([ \#{#{key}.zip(#{value}).collect { |k, v| #{mod}.keyed_word(#{readers}, k, v) }.join(", ")} ])
          else
            %(\#{#{mod}.keyed_to_s(#{readers}, #{key}, #{value})})
          end
   %(s << "#{name}: #{text}")
+end
+
+# A keyed value recorded as gathered bytes (OutKeyedPointees), not as words.
+def value_blob?(metadata)
+  metadata[:blob]
 end
 
 # The unpack directive of a scalar type, from its size and sign.
@@ -251,6 +259,28 @@ def print_keyed_table(naming, path, value_of: nil)
         union = klass.new(FFI::MemoryPointer.from_string(bytes))
         member = members[key]
         member ? union[member].to_s : union.to_s
+      end
+
+      # The values an array of pointers pointed to, gathered (OutKeyedPointees):
+      # each as large as `sizes` says, or as the type its key names.
+      def self.keyed_pointees(readers, keys, bytes, sizes)
+        offset = 0
+        keys.each_with_index.collect do |key, i|
+          size = sizes ? sizes[i] : keyed_size(readers[key])
+          chunk = bytes.byteslice(offset, size) || ''
+          offset += size
+          readers.key?(key) && chunk.bytesize == size ? keyed_to_s(readers, key, chunk) : chunk.inspect
+        end
+      end
+
+      # The size of what a reader reads (0 for a key the table lacks).
+      def self.keyed_size(reader)
+        return 0 unless reader
+
+        format, _, klass = reader
+        return klass.size if klass.is_a?(Class)
+
+        { 'c' => 1, 's' => 2, 'l' => 4, 'q' => 8, 'j' => 8, 'f' => 4, 'd' => 8 }.fetch(format[0].downcase, 0)
       end
 
       # One value of a property list or of an option array: an integer word.

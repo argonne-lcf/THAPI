@@ -378,14 +378,16 @@ meta_parameters:
     - [OutArray, data, dataSize]
     - [OutKeyedBy, data, attribute]
   cuMemRangeGetAttributes:
-    - [InArray, attributes, numAttributes]
-    - [InArray, dataSizes, numAttributes]
+    - [InOutArray, attributes, numAttributes]
+    - [InOutArray, dataSizes, numAttributes]
+    - [OutKeyedPointees, data, numAttributes, attributes, dataSizes]
   cuPointerSetAttribute:
     - [InKeyedBlob, value, attribute, cuda_keyed.yaml]
     - [InKeyedBy, value, attribute]
   cuPointerGetAttributes:
-    - [InArray, attributes, numAttributes]
+    - [InOutArray, attributes, numAttributes]
     - [OutArray, data, numAttributes]
+    - [OutKeyedPointees, data, numAttributes, attributes, cuda_keyed.yaml]
   cuStreamCreate:
     - [OutScalar, phStream]
   cuStreamCreateWithPriority:
