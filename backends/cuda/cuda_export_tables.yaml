@@ -1,4 +1,3 @@
----
 - uuid: [0x6e, 0x16, 0x3f, 0xbe, 0xb9, 0x58, 0x44, 0x4d, 0x83, 0x5c, 0xe1, 0x82, 0xaf, 0xf1, 0x99, 0x1e]
   structures:
   - name: cuexp_function_arg_desc_query
@@ -81,15 +80,47 @@
     declaration: "CUresult cuexpContext_kvstore_get(void **value, CUcontext hContext, void *handle)"
 - uuid: [0x6b, 0xd5, 0xfb, 0x6c, 0x5b, 0xf4, 0xe7, 0x4a, 0x89, 0x87, 0xd9, 0x39, 0x12, 0xfd, 0x9d, 0xf9]
   functions:
+  - offset: 0x8
+    name: cuexp_get_module_from_cubin
+    declaration: "CUresult cuexp_get_module_from_cubin(CUmodule *phModule, void *fatbincWrapper)"
   - offset: 0x10
     name: cuexp_get_primary_context
     declaration: "CUresult cuexp_get_primary_context(CUcontext *phContext, unsigned int ordinal)"
+  - offset: 0x20
+    name: cuexp_primary_ctx_retain_with_flags
+    declaration: "CUresult cuexp_primary_ctx_retain_with_flags(CUdevice device, unsigned int flags)"
   - offset: 0x30
     name: cuexp_register_module
     declaration: "CUresult cuexp_register_module(CUmodule* phModule, int* fatBinary, void *a, void *b, unsigned int ordinal)"
   - offset: 0x38
     name: cuexp_unregister_module
     declaration: "void cuexp_unregister_module(int *fatBinary)"
+  - offset: 0x40
+    name: cuexp_get_module_from_cubin_ext2
+    declaration: "CUresult cuexp_get_module_from_cubin_ext2(void *fatbinHeader, CUmodule *phModule, void *a, void *b, unsigned int c)"
+  - offset: 0x60
+    name: cuexp_load_compilers
+    declaration: "CUresult cuexp_load_compilers(void)"
+- uuid: [0xd4, 0x08, 0x20, 0x55, 0xbd, 0xe6, 0x70, 0x4b, 0x8d, 0x34, 0xba, 0x12, 0x3c, 0x66, 0xe1, 0xf2]
+  structures:
+  - name: cuexp_integrity_hash
+    declaration: |
+      struct cuexp_integrity_hash_st {
+        unsigned long long low;
+        unsigned long long high;
+      }
+  functions:
+  - offset: 0x8
+    name: cuexp_integrity_check
+    declaration: "CUresult cuexp_integrity_check(unsigned int version, unsigned long long unixSeconds, cuexp_integrity_hash *pHash)"
+- uuid: [0x26, 0x3e, 0x88, 0x60, 0x7c, 0xd2, 0x61, 0x43, 0x92, 0xf6, 0xbb, 0xd5, 0x00, 0x6d, 0xfa, 0x7e]
+  functions:
+  - offset: 0x10
+    name: cuexp_context_check
+    declaration: "CUresult cuexp_context_check(CUcontext hContext, unsigned int *pResult1, void **pResult2)"
+  - offset: 0x18
+    name: cuexp_get_driver_flag
+    declaration: "unsigned int cuexp_get_driver_flag(void)"
 - uuid: [0x21, 0x31, 0x8c, 0x60, 0x97, 0x14, 0x32, 0x48, 0x8c, 0xa6, 0x41, 0xff, 0x73, 0x24, 0xc8, 0xf2]
   functions:
   - offset: 0x18
@@ -105,6 +136,14 @@
     name: cuexp_21318c60_138
     declaration: "CUresult cuexp_21318c60_138(CUcontext hContext, void *b, void **pC)"
 - uuid: [0xb1, 0x05, 0x41, 0xe1, 0xf7, 0xc7, 0xc7, 0x4a, 0x9f, 0x64, 0xf2, 0x23, 0xbe, 0x99, 0xf1, 0xe2]
+  structures:
+  - name: cuexp_device_attribute
+    declaration: |
+      struct cuexp_device_attribute_st {
+        unsigned int type;
+        unsigned int reserved;
+        unsigned long long value;
+      }
   functions:
   - offset: 0x8
     name: cuexpDevice_get
@@ -114,7 +153,7 @@
     declaration: "CUresult cuexpDevice_getCount(unsigned int *pCount)"
   - offset: 0x28
     name: cuexpDevice_getAttribute
-    declaration: "CUresult cuexpDevice_getAttribute(int ordinal,CUdevice_attribute attrib,int flag,long *pl)"
+    declaration: "CUresult cuexpDevice_getAttribute(int ordinal,CUdevice_attribute attrib,int flag,cuexp_device_attribute *pl)"
   - offset: 0x30
     name: cuexp_b10541e1_30
     declaration: "CUresult cuexp_b10541e1_30(CUdevice device, void **pB)"
