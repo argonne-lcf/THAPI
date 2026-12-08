@@ -373,27 +373,8 @@ meta_parameters:
     - [InScalar, prop]
     - [OutScalar, granularity]
   cuPointerGetAttribute:
-    - [OutLTTng, data, lttng_ust_field_variable_length_blob, data_val, data, size_t, "\
-      attribute == CU_POINTER_ATTRIBUTE_CONTEXT ? sizeof(CUcontext) : \
-      attribute == CU_POINTER_ATTRIBUTE_MEMORY_TYPE ? sizeof(unsigned int) : \
-      attribute == CU_POINTER_ATTRIBUTE_DEVICE_POINTER ? sizeof(CUdeviceptr) : \
-      attribute == CU_POINTER_ATTRIBUTE_HOST_POINTER ? sizeof(void *) : \
-      attribute == CU_POINTER_ATTRIBUTE_P2P_TOKENS ? sizeof(CUDA_POINTER_ATTRIBUTE_P2P_TOKENS) : \
-      attribute == CU_POINTER_ATTRIBUTE_SYNC_MEMOPS ? sizeof(int) : \
-      attribute == CU_POINTER_ATTRIBUTE_BUFFER_ID ? sizeof(unsigned long long) : \
-      attribute == CU_POINTER_ATTRIBUTE_IS_MANAGED ? sizeof(int) : \
-      attribute == CU_POINTER_ATTRIBUTE_DEVICE_ORDINAL ? sizeof(int) : \
-      attribute == CU_POINTER_ATTRIBUTE_IS_LEGACY_CUDA_IPC_CAPABLE ? sizeof(int) : \
-      attribute == CU_POINTER_ATTRIBUTE_RANGE_START_ADDR ? sizeof(void *) : \
-      attribute == CU_POINTER_ATTRIBUTE_RANGE_SIZE ? sizeof(size_t) : \
-      attribute == CU_POINTER_ATTRIBUTE_MAPPED ? sizeof(int) : \
-      attribute == CU_POINTER_ATTRIBUTE_ALLOWED_HANDLE_TYPES ? sizeof(CUmemAllocationHandleType) : \
-      attribute == CU_POINTER_ATTRIBUTE_IS_GPU_DIRECT_RDMA_CAPABLE ? sizeof(int) : \
-      attribute == CU_POINTER_ATTRIBUTE_ACCESS_FLAGS ? sizeof(CUDA_POINTER_ATTRIBUTE_ACCESS_FLAGS) : \
-      attribute == CU_POINTER_ATTRIBUTE_MEMPOOL_HANDLE ? sizeof(CUmemoryPool) : \
-      attribute == CU_POINTER_ATTRIBUTE_MAPPING_SIZE ? sizeof(size_t) : \
-      attribute == CU_POINTER_ATTRIBUTE_MAPPING_BASE_ADDR ? sizeof(void *) : \
-      attribute == CU_POINTER_ATTRIBUTE_MEMORY_BLOCK_ID ? sizeof(unsigned long long) : 0"]
+    - [OutKeyedBlob, data, attribute, cuda_keyed.yaml]
+    - [OutKeyedBy, data, attribute]
   cuMemRangeGetAttribute:
     - [OutArray, data, dataSize]
   cuMemRangeGetAttributes:

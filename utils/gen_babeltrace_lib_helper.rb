@@ -122,11 +122,13 @@ end
 # How to read the value of one key: the unpack format of its bytes, whether it
 # is an array, the class that names its values, and the `kind` of a value the
 # backend reads itself (<MODULE>::KEYED_KINDS).
-def keyed_reader(naming, row)
+def keyed_reader(naming, types_by_name, row)
   api = naming.api
   type = row['type']
-  named = naming.scoped_class_name(type) if (api.enum_names + api.bitfield_names + api.struct_names).include?(type)
-  format = if row['string'] || api.struct_names.include?(type) then 'Z*'
+  struct = typedef_target(types_by_name, type)
+  struct = nil unless api.struct_names.include?(struct)
+  named = naming.scoped_class_name(struct || type) if struct || (api.enum_names + api.bitfield_names).include?(type)
+  format = if row['string'] || struct then 'Z*'
            elsif row['pointer'] || api.object?(type) || type == 'uintptr_t' then 'J'
            else unpack_directive(type)
            end
@@ -145,10 +147,11 @@ end
 def print_keyed_table(naming, path, value_of: nil)
   value_of ||= ->(type, name) { "#{naming.scoped_class_name(type)}[#{name.to_sym.inspect}]" }
   mod = naming.module_name
+  types_by_name = naming.api.types.to_h { |t| [t.name, t] }
   puts "#{mod}::KEYED = {"
   yaml_load_file_cached(path).each do |type, groups|
     readers = groups.values.flatten.to_h do |r|
-      [value_of.call(type, r['name']), "#{keyed_reader(naming, r)}, # #{r['name']}"]
+      [value_of.call(type, r['name']), "#{keyed_reader(naming, types_by_name, r)}, # #{r['name']}"]
     end
     puts "  #{type.inspect} => {"
     readers.each { |value, reader| puts "    #{value} => #{reader}" if value }

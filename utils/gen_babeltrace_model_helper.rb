@@ -79,9 +79,7 @@ end
 # Resolve the typedef chain to its underlying name, and when that names a struct
 # say which FFI class reads it back.
 def name_packed_struct(registry, member, type)
-  types_by_name = registry.types_by_name
-  t = type.sub(' *', '')
-  t = types_by_name[t].type.name while types_by_name.include?(t) && types_by_name[t].type.is_a?(YAMLCAst::CustomType)
+  t = typedef_target(registry.types_by_name, type.sub(' *', ''))
   member[:metadata] = { be_class: registry.class_namer.call(t) } if registry.struct_names.include?(t)
 end
 

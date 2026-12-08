@@ -6,6 +6,13 @@ require 'set'
 # are in.
 SRC_DIR = ENV['SRC_DIR'] || '.'
 
+# The name at the end of a typedef chain: a header can alias a typedef again
+# (CUDA_POINTER_ATTRIBUTE_P2P_TOKENS is CUDA_POINTER_ATTRIBUTE_P2P_TOKENS_v1).
+def typedef_target(types_by_name, name)
+  name = types_by_name[name].type.name while types_by_name[name]&.type.is_a?(YAMLCAst::CustomType)
+  name
+end
+
 def yaml_load_file_cached(path)
   @yaml_cache ||= {}
   @yaml_cache[path] ||= YAML.load_file(path)

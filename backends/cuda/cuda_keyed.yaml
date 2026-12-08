@@ -1,0 +1,49 @@
+# The type of the value each key selects, for the keyed values
+# (OutKeyedBlob, OutKeyedBy in cuda_meta_parameters.yaml). A key that is not
+# here is not recorded.
+CUpointer_attribute:
+  cuda:
+  - name: CU_POINTER_ATTRIBUTE_CONTEXT
+    type: CUcontext
+  - name: CU_POINTER_ATTRIBUTE_MEMORY_TYPE
+    type: CUmemorytype
+  - name: CU_POINTER_ATTRIBUTE_DEVICE_POINTER
+    type: CUdeviceptr
+    pointer: true
+  - name: CU_POINTER_ATTRIBUTE_HOST_POINTER
+    type: void *
+    pointer: true
+  - name: CU_POINTER_ATTRIBUTE_P2P_TOKENS
+    type: CUDA_POINTER_ATTRIBUTE_P2P_TOKENS
+  - name: CU_POINTER_ATTRIBUTE_SYNC_MEMOPS
+    type: int
+  - name: CU_POINTER_ATTRIBUTE_BUFFER_ID
+    type: unsigned long long
+  - name: CU_POINTER_ATTRIBUTE_IS_MANAGED
+    type: int
+  - name: CU_POINTER_ATTRIBUTE_DEVICE_ORDINAL
+    type: int
+  - name: CU_POINTER_ATTRIBUTE_IS_LEGACY_CUDA_IPC_CAPABLE
+    type: int
+  - name: CU_POINTER_ATTRIBUTE_RANGE_START_ADDR
+    type: void *
+    pointer: true
+  - name: CU_POINTER_ATTRIBUTE_RANGE_SIZE
+    type: size_t
+  - name: CU_POINTER_ATTRIBUTE_MAPPED
+    type: int
+  - name: CU_POINTER_ATTRIBUTE_ALLOWED_HANDLE_TYPES
+    type: CUmemAllocationHandleType
+  - name: CU_POINTER_ATTRIBUTE_IS_GPU_DIRECT_RDMA_CAPABLE
+    type: int
+  - name: CU_POINTER_ATTRIBUTE_ACCESS_FLAGS
+    type: CUDA_POINTER_ATTRIBUTE_ACCESS_FLAGS
+  - name: CU_POINTER_ATTRIBUTE_MEMPOOL_HANDLE
+    type: CUmemoryPool
+  - name: CU_POINTER_ATTRIBUTE_MAPPING_SIZE
+    type: size_t
+  - name: CU_POINTER_ATTRIBUTE_MAPPING_BASE_ADDR
+    type: void *
+    pointer: true
+  - name: CU_POINTER_ATTRIBUTE_MEMORY_BLOCK_ID
+    type: unsigned long long
