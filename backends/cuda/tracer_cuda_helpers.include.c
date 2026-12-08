@@ -739,16 +739,9 @@ static int _has_hes_device(void) {
   return 0;
 }
 
-/* The application's CUPTI if it has one, so that we share it. CUPTI loads
-   libnvperf_host.so by name; when we were given a path to libcupti, load it
-   first from the same directory so that name resolves. */
-static void *_dlopen_cupti(void) {
-  /* We define none of the names we look up, so they come from its CUPTI */
-  if (dlsym(RTLD_DEFAULT, "cuptiGetVersion"))
-    return dlsym(RTLD_DEFAULT, "cuptiSubscribe_v2") ? dlopen(NULL, RTLD_LAZY) : NULL;
-  const char *path = getenv("LTTNG_UST_CUDA_LIBCUPTI");
-  if (!path)
-    return dlopen("libcupti.so", RTLD_LAZY | RTLD_LOCAL);
+/* A CUPTI with CUPTI 13 subscribers at path, or NULL. CUPTI loads
+   libnvperf_host.so by name: load it first from the same directory. */
+static void *_dlopen_cupti_at(const char *path) {
   const char *slash = strrchr(path, '/');
   if (slash) {
     char nvperf[4096];
@@ -756,8 +749,43 @@ static void *_dlopen_cupti(void) {
         (int)sizeof(nvperf))
       dlopen(nvperf, RTLD_LAZY | RTLD_LOCAL);
   }
-  return dlopen(path, RTLD_LAZY | RTLD_LOCAL);
+  void *h = dlopen(path, RTLD_LAZY | RTLD_LOCAL);
+  if (h && !dlsym(h, "cuptiSubscribe_v2")) {
+    dlclose(h);
+    h = NULL;
+  }
+  return h;
 }
+
+/* The application's CUPTI if it has one, so that we share it; else the
+   first CUPTI 13 we find. */
+static int _cupti_global;
+static void *_dlopen_cupti(void) {
+  /* We define none of the names we look up, so they come from its CUPTI */
+  if (dlsym(RTLD_DEFAULT, "cuptiGetVersion")) {
+    if (!dlsym(RTLD_DEFAULT, "cuptiSubscribe_v2"))
+      return NULL;
+    _cupti_global = 1;
+    return dlopen(NULL, RTLD_LAZY);
+  }
+  char path[4096];
+  void *h = NULL;
+  const char *e = getenv("LTTNG_UST_CUDA_LIBCUPTI");
+  if (e)
+    h = _dlopen_cupti_at(e);
+  if (!h)
+    h = _dlopen_cupti_at("libcupti.so.13");
+  const char *roots[] = {getenv("CUDA_HOME"), getenv("CUDA_PATH"), "/usr/local/cuda"};
+  for (size_t i = 0; !h && i < sizeof(roots) / sizeof(roots[0]); i++)
+    if (roots[i] && snprintf(path, sizeof(path), "%s/extras/CUPTI/lib64/libcupti.so.13", roots[i]) <
+                        (int)sizeof(path))
+      h = _dlopen_cupti_at(path);
+  if (!h)
+    h = _dlopen_cupti_at("libcupti.so");
+  return h;
+}
+
+static void _cupti_redirect_all(void);
 
 /* Why we keep the cudaEvent pair, with LTTNG_UST_CUDA_VERBOSE */
 static void _hw_profile_fallback(const char *why, int r) {
@@ -799,6 +827,7 @@ static void _hw_profile_init(void) {
     return _hw_profile_fallback("cuptiSubscribe_v2", r);
   }
   _cupti_handle = h;
+  _cupti_redirect_all();
   if ((r = enable_domain(1, _cupti_subscriber, _CUPTI_CB_DOMAIN_STATE)))
     return _hw_profile_fallback("cuptiEnableDomain", r);
   /* Not supported (or no perfworks) */
@@ -969,20 +998,47 @@ static void _load_cuda(void) {
 
 THAPI_INIT_ONCE(_init_cuda, _load_cuda)
 
-/* Application CUPTI calls. Once our subscriber exists, the application's
-   older single-subscriber calls run on a CUPTI 13 subscriber of its own. Its
-   first CUPTI call brings our subscriber up first, so it never matters which
-   side calls CUPTI first. The application keeps its records; when it asks
-   for HES, it shares ours; cuptiFinalize only drops its own subscriber. */
+/* Application CUPTI calls. Once our subscriber exists, CUPTI refuses the
+   older single-subscriber calls, so we run them on a CUPTI 13 subscriber of
+   the application's own. We define them, which catches applications linked
+   with CUPTI, and their first call brings our subscriber up first, so it
+   never matters which side calls CUPTI first. Once we are subscribed, the
+   CUPTI entry points jump to ours, which catches dlsym(handle) too. The
+   application keeps its records; when it asks for HES, it shares ours;
+   cuptiFinalize only drops its own subscriber. */
+#define _CUPTI_ERROR_NOT_COMPATIBLE 14
 static void *_cupti_app_subscriber;
 static pthread_mutex_t _cupti_app_mutex = PTHREAD_MUTEX_INITIALIZER;
 static void (*_cupti_app_requested)(uint8_t **, size_t *, size_t *);
 static void (*_cupti_app_completed)(void *, uint32_t, uint8_t *, size_t, size_t);
+static int _cupti_redirected;
 
 #define _CUPTI_SYM(var, handle, name)                                                              \
   static void *var;                                                                                \
   if (!var)                                                                                        \
   var = dlsym(handle, name)
+
+/* The original, while CUPTI entry points are not redirected to ours */
+#define _CUPTI_REAL(name, type, args)                                                              \
+  do {                                                                                             \
+    if (_cupti_redirected)                                                                         \
+      return _CUPTI_ERROR_NOT_COMPATIBLE;                                                          \
+    _CUPTI_SYM(real, RTLD_NEXT, #name);                                                            \
+    return ((type)real)args;                                                                       \
+  } while (0)
+
+/* CUPTI calling one of these from inside itself, while we forward it, would
+   loop: answer what CUPTI would answer then */
+#define _CUPTI_FORWARD(call)                                                                       \
+  do {                                                                                             \
+    static __thread int busy;                                                                      \
+    if (busy)                                                                                      \
+      return _CUPTI_ERROR_NOT_COMPATIBLE;                                                          \
+    busy = 1;                                                                                      \
+    int r_ = (call);                                                                               \
+    busy = 0;                                                                                      \
+    return r_;                                                                                     \
+  } while (0)
 
 static int _cupti_shared(void) {
   _init_tracer();
@@ -1027,11 +1083,10 @@ int cuptiActivityRegisterCallbacks(void *requested, void *completed) {
     _cupti_app_requested = (void (*)(uint8_t **, size_t *, size_t *))requested;
     _cupti_app_completed = (void (*)(void *, uint32_t, uint8_t *, size_t, size_t))completed;
     _CUPTI_SYM(v2, _cupti_handle, "cuptiActivityRegisterCallbacks_v2");
-    return ((int (*)(void *, void *, void *))v2)(app, (void *)_cupti_app_buffer_requested,
-                                                 (void *)_cupti_app_buffer_completed);
+    _CUPTI_FORWARD(((int (*)(void *, void *, void *))v2)(app, (void *)_cupti_app_buffer_requested,
+                                                         (void *)_cupti_app_buffer_completed));
   }
-  _CUPTI_SYM(real, RTLD_NEXT, "cuptiActivityRegisterCallbacks");
-  return ((int (*)(void *, void *))real)(requested, completed);
+  _CUPTI_REAL(cuptiActivityRegisterCallbacks, int (*)(void *, void *), (requested, completed));
 }
 
 /* name(int kind) -> name_v2(subscriber, kind, NULL) */
@@ -1040,10 +1095,9 @@ int cuptiActivityRegisterCallbacks(void *requested, void *completed) {
     void *app = _cupti_app();                                                                      \
     if (app) {                                                                                     \
       _CUPTI_SYM(v2, _cupti_handle, #name "_v2");                                                  \
-      return ((int (*)(void *, int, void *))v2)(app, kind, NULL);                                  \
+      _CUPTI_FORWARD(((int (*)(void *, int, void *))v2)(app, kind, NULL));                         \
     }                                                                                              \
-    _CUPTI_SYM(real, RTLD_NEXT, #name);                                                            \
-    return ((int (*)(int))real)(kind);                                                             \
+    _CUPTI_REAL(name, int (*)(int), (kind));                                                       \
   }
 
 _CUPTI_APP_KIND(cuptiActivityEnable)
@@ -1054,10 +1108,10 @@ int cuptiActivityGetNextRecord(uint8_t *buffer, size_t valid, void **record) {
   void *app = _cupti_app();
   if (app) {
     _CUPTI_SYM(v2, _cupti_handle, "cuptiActivityGetNextRecord_v2");
-    return ((int (*)(void *, uint8_t *, size_t, void **))v2)(app, buffer, valid, record);
+    _CUPTI_FORWARD(((int (*)(void *, uint8_t *, size_t, void **))v2)(app, buffer, valid, record));
   }
-  _CUPTI_SYM(real, RTLD_NEXT, "cuptiActivityGetNextRecord");
-  return ((int (*)(uint8_t *, size_t, void **))real)(buffer, valid, record);
+  _CUPTI_REAL(cuptiActivityGetNextRecord, int (*)(uint8_t *, size_t, void **),
+              (buffer, valid, record));
 }
 
 /* name(int attr, size_t *size, void *value) -> name_v2(subscriber, ...) */
@@ -1066,10 +1120,9 @@ int cuptiActivityGetNextRecord(uint8_t *buffer, size_t valid, void **record) {
     void *app = _cupti_app();                                                                      \
     if (app) {                                                                                     \
       _CUPTI_SYM(v2, _cupti_handle, #name "_v2");                                                  \
-      return ((int (*)(void *, int, size_t *, void *))v2)(app, attr, size, value);                 \
+      _CUPTI_FORWARD(((int (*)(void *, int, size_t *, void *))v2)(app, attr, size, value));        \
     }                                                                                              \
-    _CUPTI_SYM(real, RTLD_NEXT, #name);                                                            \
-    return ((int (*)(int, size_t *, void *))real)(attr, size, value);                              \
+    _CUPTI_REAL(name, int (*)(int, size_t *, void *), (attr, size, value));                        \
   }
 
 _CUPTI_APP_ATTR(cuptiActivityGetAttribute)
@@ -1079,20 +1132,18 @@ int cuptiActivityPushExternalCorrelationId(int kind, uint64_t id) {
   void *app = _cupti_app();
   if (app) {
     _CUPTI_SYM(v2, _cupti_handle, "cuptiActivityPushExternalCorrelationId_v2");
-    return ((int (*)(void *, int, uint64_t))v2)(app, kind, id);
+    _CUPTI_FORWARD(((int (*)(void *, int, uint64_t))v2)(app, kind, id));
   }
-  _CUPTI_SYM(real, RTLD_NEXT, "cuptiActivityPushExternalCorrelationId");
-  return ((int (*)(int, uint64_t))real)(kind, id);
+  _CUPTI_REAL(cuptiActivityPushExternalCorrelationId, int (*)(int, uint64_t), (kind, id));
 }
 
 int cuptiActivityPopExternalCorrelationId(int kind, uint64_t *id) {
   void *app = _cupti_app();
   if (app) {
     _CUPTI_SYM(v2, _cupti_handle, "cuptiActivityPopExternalCorrelationId_v2");
-    return ((int (*)(void *, int, uint64_t *))v2)(app, kind, id);
+    _CUPTI_FORWARD(((int (*)(void *, int, uint64_t *))v2)(app, kind, id));
   }
-  _CUPTI_SYM(real, RTLD_NEXT, "cuptiActivityPopExternalCorrelationId");
-  return ((int (*)(int, uint64_t *))real)(kind, id);
+  _CUPTI_REAL(cuptiActivityPopExternalCorrelationId, int (*)(int, uint64_t *), (kind, id));
 }
 
 /* name(uint32_t cbid, uint8_t enable) -> name_v2(subscriber, cbid, enable) */
@@ -1101,10 +1152,9 @@ int cuptiActivityPopExternalCorrelationId(int kind, uint64_t *id) {
     void *app = _cupti_app();                                                                      \
     if (app) {                                                                                     \
       _CUPTI_SYM(v2, _cupti_handle, #name "_v2");                                                  \
-      return ((int (*)(void *, uint32_t, uint8_t))v2)(app, cbid, enable);                          \
+      _CUPTI_FORWARD(((int (*)(void *, uint32_t, uint8_t))v2)(app, cbid, enable));                 \
     }                                                                                              \
-    _CUPTI_SYM(real, RTLD_NEXT, #name);                                                            \
-    return ((int (*)(uint32_t, uint8_t))real)(cbid, enable);                                       \
+    _CUPTI_REAL(name, int (*)(uint32_t, uint8_t), (cbid, enable));                                 \
   }
 
 _CUPTI_APP_API(cuptiActivityEnableDriverApi)
@@ -1112,22 +1162,24 @@ _CUPTI_APP_API(cuptiActivityEnableRuntimeApi)
 
 /* Older switches that are attributes for CUPTI 13 subscribers. A switch that
    is shared and already where the application wants it is a success. */
+static int _cupti_app_flag(void *app, int attr, uint8_t want) {
+  _CUPTI_SYM(set, _cupti_handle, "cuptiActivitySetAttribute_v2");
+  _CUPTI_SYM(get, _cupti_handle, "cuptiActivityGetAttribute_v2");
+  size_t size = sizeof(want);
+  uint8_t have = !want;
+  int r = ((int (*)(void *, int, size_t *, void *))set)(app, attr, &size, &want);
+  if (r != 0 && ((int (*)(void *, int, size_t *, void *))get)(app, attr, &size, &have) == 0 &&
+      have == want)
+    return 0;
+  return r;
+}
+
 #define _CUPTI_APP_FLAG(name, attr)                                                                \
   int name(uint8_t enable) {                                                                       \
     void *app = _cupti_app();                                                                      \
-    if (app) {                                                                                     \
-      _CUPTI_SYM(set, _cupti_handle, "cuptiActivitySetAttribute_v2");                              \
-      _CUPTI_SYM(get, _cupti_handle, "cuptiActivityGetAttribute_v2");                              \
-      size_t size = sizeof(enable);                                                                \
-      uint8_t have = !enable;                                                                      \
-      int r = ((int (*)(void *, int, size_t *, void *))set)(app, attr, &size, &enable);            \
-      if (r != 0 && ((int (*)(void *, int, size_t *, void *))get)(app, attr, &size, &have) == 0 && \
-          have == enable)                                                                          \
-        return 0;                                                                                  \
-      return r;                                                                                    \
-    }                                                                                              \
-    _CUPTI_SYM(real, RTLD_NEXT, #name);                                                            \
-    return ((int (*)(uint8_t))real)(enable);                                                       \
+    if (app)                                                                                       \
+      _CUPTI_FORWARD(_cupti_app_flag(app, attr, enable));                                          \
+    _CUPTI_REAL(name, int (*)(uint8_t), (enable));                                                 \
   }
 
 _CUPTI_APP_FLAG(cuptiActivityEnableHWTrace, _CUPTI_ACTIVITY_ATTR_ENABLE_HES)
@@ -1138,17 +1190,24 @@ _CUPTI_APP_FLAG(cuptiActivityEnableCudaEventDeviceTimestamps,
                 _CUPTI_ACTIVITY_ATTR_ENABLE_CUDA_EVENT_DEVICE_TIMESTAMPS)
 _CUPTI_APP_FLAG(cuptiActivityEnableDeviceGraph, _CUPTI_ACTIVITY_ATTR_ENABLE_DEVICE_GRAPH_TRACE)
 
+/* The periodic flush only returns full buffers, which CUPTI's worker thread
+   returns anyway: nothing the application can tell apart. */
+int cuptiActivityFlushPeriod(uint32_t time) {
+  if (_cupti_shared())
+    return 0;
+  _CUPTI_REAL(cuptiActivityFlushPeriod, int (*)(uint32_t), (time));
+}
+
 int cuptiSubscribe(void **subscriber, void *callback, void *userdata) {
   if (_cupti_shared()) {
     _CUPTI_SYM(v2, _cupti_handle, "cuptiSubscribe_v2");
     struct _cupti_subscriber_params params = {.structSize = sizeof(params),
                                               .subscriberName = "application",
                                               .allowMultipleSubscribers = 1};
-    return ((int (*)(void **, void *, void *, struct _cupti_subscriber_params *))v2)(
-        subscriber, callback, userdata, &params);
+    _CUPTI_FORWARD(((int (*)(void **, void *, void *, struct _cupti_subscriber_params *))v2)(
+        subscriber, callback, userdata, &params));
   }
-  _CUPTI_SYM(real, RTLD_NEXT, "cuptiSubscribe");
-  return ((int (*)(void **, void *, void *))real)(subscriber, callback, userdata);
+  _CUPTI_REAL(cuptiSubscribe, int (*)(void **, void *, void *), (subscriber, callback, userdata));
 }
 
 int cuptiFinalize(void) {
@@ -1161,6 +1220,64 @@ int cuptiFinalize(void) {
     pthread_mutex_unlock(&_cupti_app_mutex);
     return 0;
   }
-  _CUPTI_SYM(real, RTLD_NEXT, "cuptiFinalize");
-  return ((int (*)(void))real)();
+  _CUPTI_REAL(cuptiFinalize, int (*)(void), ());
+}
+
+/* Make the CUPTI entry point jump to ours. Ours never call it back. */
+static int _cupti_redirect(void *from, void *to) {
+#if defined(__x86_64__)
+  unsigned char code[12] = {0x48, 0xb8, 0, 0, 0,    0,
+                            0,    0,    0, 0, 0xff, 0xe0}; /* movabs rax; jmp rax */
+  memcpy(code + 2, &to, sizeof(to));
+#elif defined(__aarch64__)
+  uint32_t code[4] = {0x58000050, 0xd61f0200, 0, 0}; /* ldr x16, .+8; br x16 */
+  memcpy(code + 2, &to, sizeof(to));
+#else
+  (void)to;
+  return 0;
+#endif
+  uintptr_t page = (uintptr_t)sysconf(_SC_PAGESIZE);
+  uintptr_t start = (uintptr_t)from & ~(page - 1);
+  size_t len = (uintptr_t)from + sizeof(code) - start;
+  if (mprotect((void *)start, len, PROT_READ | PROT_WRITE | PROT_EXEC))
+    return 0;
+  memcpy(from, code, sizeof(code));
+  mprotect((void *)start, len, PROT_READ | PROT_EXEC);
+  __builtin___clear_cache((char *)from, (char *)from + sizeof(code));
+  return 1;
+}
+
+static void _cupti_redirect_all(void) {
+  static const struct {
+    const char *name;
+    void *ours;
+  } entries[] = {
+      {"cuptiActivityRegisterCallbacks", (void *)cuptiActivityRegisterCallbacks},
+      {"cuptiActivityEnable", (void *)cuptiActivityEnable},
+      {"cuptiActivityDisable", (void *)cuptiActivityDisable},
+      {"cuptiActivityEnableAndDump", (void *)cuptiActivityEnableAndDump},
+      {"cuptiActivityGetNextRecord", (void *)cuptiActivityGetNextRecord},
+      {"cuptiActivityGetAttribute", (void *)cuptiActivityGetAttribute},
+      {"cuptiActivitySetAttribute", (void *)cuptiActivitySetAttribute},
+      {"cuptiActivityPushExternalCorrelationId", (void *)cuptiActivityPushExternalCorrelationId},
+      {"cuptiActivityPopExternalCorrelationId", (void *)cuptiActivityPopExternalCorrelationId},
+      {"cuptiActivityEnableDriverApi", (void *)cuptiActivityEnableDriverApi},
+      {"cuptiActivityEnableRuntimeApi", (void *)cuptiActivityEnableRuntimeApi},
+      {"cuptiActivityEnableHWTrace", (void *)cuptiActivityEnableHWTrace},
+      {"cuptiActivityEnableLatencyTimestamps", (void *)cuptiActivityEnableLatencyTimestamps},
+      {"cuptiActivityEnableAllSyncRecords", (void *)cuptiActivityEnableAllSyncRecords},
+      {"cuptiActivityEnableCudaEventDeviceTimestamps",
+       (void *)cuptiActivityEnableCudaEventDeviceTimestamps},
+      {"cuptiActivityEnableDeviceGraph", (void *)cuptiActivityEnableDeviceGraph},
+      {"cuptiActivityFlushPeriod", (void *)cuptiActivityFlushPeriod},
+      {"cuptiSubscribe", (void *)cuptiSubscribe},
+      {"cuptiFinalize", (void *)cuptiFinalize},
+  };
+  /* Linked with the application: CUPTI's come after ours */
+  void *h = _cupti_global ? RTLD_NEXT : _cupti_handle;
+  for (size_t i = 0; i < sizeof(entries) / sizeof(entries[0]); i++) {
+    void *f = dlsym(h, entries[i].name);
+    if (f && f != entries[i].ours && _cupti_redirect(f, entries[i].ours))
+      _cupti_redirected = 1;
+  }
 }
