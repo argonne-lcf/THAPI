@@ -879,7 +879,7 @@ meta_parameters:
     - [InOutScalar, nbGroups]
     - [OutArray, result, nbGroups]
     - [InScalar, input]
-    - [OutScalar, remaining]
+    - [OutScalar, remainder]
   cuEventElapsedTime_v2:
     - [OutScalar, pMilliseconds]
   cuFuncGetName:

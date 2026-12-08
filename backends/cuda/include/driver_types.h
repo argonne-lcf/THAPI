@@ -1110,6 +1110,13 @@ enum __device_builtin__ cudaError
     cudaErrorInvalidResourceConfiguration =    915,
 
     /**
+     * This error indicates that the requested operation is not permitted because the
+     * stream is in a detached state. This can occur if the green context associated
+     * with the stream has been destroyed, limiting the stream's operational capabilities.
+     */
+    cudaErrorStreamDetached               =    917,
+
+    /**
      * This indicates that an unknown internal error has occurred.
      */
     cudaErrorUnknown                      =    999
@@ -1162,6 +1169,17 @@ enum __device_builtin__ cudaChannelFormatKind
     cudaChannelFormatKindUnsignedNormalized1010102      =   31      /**< 4 channel unsigned normalized (10-bit, 10-bit, 10-bit, 2-bit) format */
 
 };
+
+/**
+ * An opaque descriptor handle. The descriptor encapsulates multiple created and configured resources.
+ * Created via ::cudaDeviceResourceGenerateDesc
+ */
+typedef __device_builtin__ struct CUdevResourceDesc_st *cudaDevResourceDesc_t;
+
+/**
+ * An opaque handle to a CUDA execution context. It represents an execution context created via CUDA Runtime APIs such as ::cudaGreenCtxCreate.
+ */
+typedef __device_builtin__ struct cudaExecutionContext_st* cudaExecutionContext_t;
 
 /**
  * CUDA Channel format descriptor
@@ -1310,7 +1328,8 @@ struct __device_builtin__ cudaMemcpy3DParms
  */
 struct __device_builtin__ cudaMemcpyNodeParams {
     int flags;                            /**< Must be zero */
-    int reserved[3];                      /**< Must be zero */
+    int reserved;                         /**< Must be zero */
+    cudaExecutionContext_t ctx;           /**< Context in which to run the memcpy. If NULL will try to use the current context. */
     struct cudaMemcpy3DParms copyParams;  /**< Parameters for the memory copy */
 };
 
@@ -1354,6 +1373,7 @@ struct __device_builtin__  cudaMemsetParamsV2 {
     unsigned int elementSize;               /**< Size of each element in bytes. Must be 1, 2, or 4. */
     size_t width;                           /**< Width of the row in elements */
     size_t height;                          /**< Number of rows */
+    cudaExecutionContext_t ctx;             /**< Context in which to run the memset. If NULL will try to use the current context. */
 };
 
 /**
@@ -2883,6 +2903,7 @@ struct __device_builtin__ cudaExternalSemaphoreHandleDesc {
     unsigned int reserved[16];
 };
 
+
 /**
  * External semaphore signal parameters, compatible with driver type
  */
@@ -2980,6 +3001,108 @@ struct __device_builtin__ cudaExternalSemaphoreWaitParams {
     unsigned int flags;
     unsigned int reserved[16];
 };
+
+#define RESOURCE_ABI_BYTES 40
+
+enum __device_builtin__ cudaDevSmResourceGroup_flags {
+    cudaDevSmResourceGroupDefault = 0,
+    cudaDevSmResourceGroupBackfill = 0x1
+};
+
+enum __device_builtin__ cudaDevSmResourceSplitByCount_flags {
+    cudaDevSmResourceSplitIgnoreSmCoscheduling = 0x1,
+    cudaDevSmResourceSplitMaxPotentialClusterSize = 0x2
+};
+
+/**
+ * Type of resource
+ */
+enum __device_builtin__ cudaDevResourceType {
+    cudaDevResourceTypeInvalid    = 0,
+    cudaDevResourceTypeSm         = 1, /**< Streaming multiprocessors related information */
+    cudaDevResourceTypeWorkqueueConfig = 1000, /**< Workqueue configuration related information */
+    cudaDevResourceTypeWorkqueue = 10000, /**< Pre-existing workqueue related information */
+};
+
+/**
+ * Data for SM-related resources
+ * All parameters in this structure are OUTPUT only. Do not write to any of the fields in this structure.
+ */
+struct __device_builtin__ cudaDevSmResource {
+    unsigned int smCount; /**< The amount of streaming multiprocessors available in this resource. */
+    unsigned int minSmPartitionSize;  /**< The minimum number of streaming multiprocessors required to partition this resource. */
+    unsigned int smCoscheduledAlignment; /**< The number of streaming multiprocessors in this resource that are guaranteed to
+                                            be co-scheduled on the same GPU processing cluster. smCount will be a multiple of this value,
+                                            unless the backfill flag is set. */
+    unsigned int flags; /**< The flags set on this SM resource. For available flags see ::cudaDevSmResourceGroup_flags. */
+};
+
+/**
+ * Sharing scope for workqueues
+ */
+enum __device_builtin__ cudaDevWorkqueueConfigScope {
+    cudaDevWorkqueueConfigScopeDeviceCtx = 0, /**< Use all shared workqueue resources on the device. Default driver behaviour. */
+    cudaDevWorkqueueConfigScopeGreenCtxBalanced = 1, /**< When possible, use non-overlapping workqueue resources with other balanced green contexts. */
+};
+
+/**
+ * Data for workqueue configuration related resources
+ */
+struct __device_builtin__ cudaDevWorkqueueConfigResource {
+    int device; /**< The device on which the workqueue resources are available */
+    unsigned int wqConcurrencyLimit; /**< The expected maximum number of concurrent stream-ordered workloads */
+    enum cudaDevWorkqueueConfigScope sharingScope; /**< The sharing scope for the workqueue resources */
+};
+
+/**
+ * Handle to a pre-existing workqueue related resource
+ */
+struct __device_builtin__ cudaDevWorkqueueResource {
+    unsigned char reserved[RESOURCE_ABI_BYTES]; /**< Reserved for future use */
+};
+
+/**
+ * Input data for splitting SMs
+ */
+typedef __device_builtin__ struct cudaDevSmResourceGroupParams_st {
+    unsigned int smCount;                       /**< The amount of SMs available in this resource. */
+    unsigned int coscheduledSmCount;            /**< The amount of co-scheduled SMs grouped together for locality purposes. */
+    unsigned int preferredCoscheduledSmCount;   /**< When possible, combine co-scheduled groups together into larger groups of this size. */
+    unsigned int flags;                         /**< Combination of \p cudaDevSmResourceGroup_flags values to indicate this this group is created. */
+    unsigned int reserved[12];                  /**< Reserved for future use - ensure this is is zero initialized. */
+} cudaDevSmResourceGroupParams;
+
+/**
+ * A tagged union describing different resources identified by the type field. This structure should not be directly modified outside of the API that created it.
+ * \code
+ * struct {
+ *     enum cudaDevResourceType type;
+ *     union {
+ *         struct cudaDevSmResource sm;
+ *         struct cudaDevWorkqueueConfigResource wqConfig;
+ *         struct cudaDevWorkqueueResource wq;
+ *     };
+ * };
+ * \endcode
+ * - If \p type is \p cudaDevResourceTypeInvalid, this resoure is not valid and cannot be further accessed.
+ * - If \p type is \p cudaDevResourceTypeSm, the ::cudaDevSmResource structure \p sm is filled in. For example,
+ * \p sm.smCount will reflect the amount of streaming multiprocessors available in this resource.
+ * - If \p type is \p cudaDevResourceTypeWorkqueueConfig, the ::cudaDevWorkqueueConfigResource structure \p wqConfig is filled in.
+ * - If \p type is \p cudaDevResourceTypeWorkqueue, the ::cudaDevWorkqueueResource structure \p wq is filled in.
+ */
+typedef __device_builtin__ struct cudaDevResource_st {
+    enum cudaDevResourceType type; /**< Type of resource, dictates which union field was last set */
+    unsigned char _internal_padding[92];
+    union {
+        struct cudaDevSmResource sm; /**< Resource corresponding to cudaDevResourceTypeSm \p type. */
+        struct cudaDevWorkqueueConfigResource wqConfig; /**< Resource corresponding to cudaDevResourceTypeWorkqueueConfig \p type. */
+        struct cudaDevWorkqueueResource wq; /**< Resource corresponding to cudaDevResourceTypeWorkqueue \p type. */
+        unsigned char _oversize[RESOURCE_ABI_BYTES];
+    };
+    struct cudaDevResource_st* nextResource;
+} cudaDevResource;
+
+#undef RESOURCE_ABI_BYTES
 
 /*******************************************************************************
 *                                                                              *
@@ -3302,6 +3425,7 @@ struct __device_builtin__ cudaKernelNodeParamsV2 {
     unsigned int sharedMemBytes;    /**< Dynamic shared-memory size per thread block in bytes */
     void **kernelParams;            /**< Array of pointers to individual kernel arguments*/
     void **extra;                   /**< Pointer to kernel arguments in the "extra" format */
+    cudaExecutionContext_t ctx;     /**< Context in which to run the kernel. If NULL will try to use the current context. */
 };
 
 /**
@@ -3382,6 +3506,7 @@ struct __device_builtin__ cudaConditionalNodeParams {
                                                   phGraph_out[n] is executed when the condition is equal to n.  If the condition >= \p size,
                                                   no body graph is executed.
                                          */
+    cudaExecutionContext_t ctx;              /**< CUDA Execution Context */
 };
 
 /**

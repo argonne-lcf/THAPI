@@ -1,12 +1,24 @@
 require_relative 'gen_cuda_library_base'
 
-# cuda 13 spells some flag values `1u << n`, which Ruby cannot read, and
-# declares a coredump flag the bindings must not carry.
+# The value of every enumerator the headers give one. cuda 13.1 spells some
+# values with other enums' constants (CU_STREAM_ATOMIC_REDUCTION_UNSIGNED_32
+# is CU_ATOMIC_CAPABILITY_UNSIGNED | ...), and C integer suffixes (1u<<1):
+# Ruby reads neither.
+ENUMERATOR_VALUES = API.enums.flat_map { |e| e.members.to_a }.select(&:val).to_h { |m| [m.name, m.val] }
+
+def ruby_enum_value(value)
+  value = value.gsub(/\b[A-Za-z_]\w*\b/) do |id|
+    ENUMERATOR_VALUES.key?(id) ? "(#{ruby_enum_value(ENUMERATOR_VALUES[id])})" : id
+  end
+  value.gsub(/\b(0x\h+|\d+)[uUlL]+\b/, '\1')
+end
+
+# cuda declares a coredump flag the bindings must not carry.
 def print_enum(naming, name, enum)
   print_enum_with_namespace(
     naming, name, enum,
     filter_members: ->(m) { m.name != 'CU_COREDUMP_LIGHTWEIGHT_FLAGS' },
-    fix_values: ->(v) { v.gsub('1u <<', '1 <<') }
+    fix_values: ->(v) { ruby_enum_value(v) }
   )
 end
 
@@ -26,6 +38,7 @@ puts <<~EOF
     CU_IPC_HANDLE_SIZE = 64
     CUDA_IPC_HANDLE_SIZE = 64
     RESOURCE_ABI_EXTERNAL_BYTES = 48
+    RESOURCE_ABI_BYTES = 40
     extend FFI::Library
 
 EOF
@@ -43,6 +56,8 @@ puts <<EOF
   typedef :uint64, #{to_ffi_name('CUmemGenericAllocationHandle_v1')}
   typedef #{to_ffi_name('CUmemGenericAllocationHandle_v1')}, #{to_ffi_name('CUmemGenericAllocationHandle')}
   typedef :uint64, #{to_ffi_name('CUgraphConditionalHandle')}
+  typedef :int, #{to_ffi_name('CUdevice_v1')}
+  typedef #{to_ffi_name('CUdevice_v1')}, #{to_ffi_name('CUdevice')}
 EOF
 
 # The plain pointer and integer typedefs cuda declares are spelled out by hand

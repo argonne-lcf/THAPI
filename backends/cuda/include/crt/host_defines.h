@@ -227,6 +227,10 @@
 #define __tile__ \
         __location__(tile)
 #endif /* defined(__CUDACC__) || !defined(__tile__) */
+#if defined(__CUDACC__) || !defined(__tile__)
+#define __tile__ \
+        __location__(tile)
+#endif /* defined(__CUDACC__) || !defined(__tile__) */
 #if defined(__CUDACC__) || !defined(__tile_builtin__)
 #define __tile_builtin__ \
         __location__(tile_builtin)
