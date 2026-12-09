@@ -325,6 +325,7 @@ cl_context_info:
   - name: CL_CONTEXT_PROPERTIES
     type: cl_context_properties
     array: true
+    kind: list
   1_1:
   - name: CL_CONTEXT_NUM_DEVICES
     type: cl_uint
@@ -348,6 +349,7 @@ cl_command_queue_info:
   - name: CL_QUEUE_PROPERTIES_ARRAY
     type: cl_queue_properties
     array: true
+    kind: list
 cl_mem_info:
   1_0:
   - name: CL_MEM_TYPE
@@ -377,6 +379,7 @@ cl_mem_info:
   - name: CL_MEM_PROPERTIES
     type: cl_mem_properties
     array: true
+    kind: list
 cl_image_info:
   1_0:
   - name: CL_IMAGE_FORMAT
@@ -412,6 +415,7 @@ cl_pipe_info:
   - name: CL_PIPE_PROPERTIES
     type: cl_pipe_properties
     array: true
+    kind: list
 cl_sampler_info:
   1_0:
   - name: CL_SAMPLER_REFERENCE_COUNT
@@ -431,6 +435,11 @@ cl_sampler_info:
     type: cl_float
   - name: CL_SAMPLER_LOD_MAX
     type: cl_float
+  3_0:
+  - name: CL_SAMPLER_PROPERTIES
+    type: cl_sampler_properties
+    array: true
+    kind: list
 cl_program_info:
   1_0:
   - name: CL_PROGRAM_REFERENCE_COUNT
