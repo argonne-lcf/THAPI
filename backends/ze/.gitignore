@@ -4,6 +4,7 @@
 *.c
 *.h
 *.yaml
+!ze_keyed.yaml
 *.tp
 babeltrace_ze_lib.rb
 ze_library.rb

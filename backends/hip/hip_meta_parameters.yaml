@@ -93,24 +93,8 @@ meta_parameters:
   hipPointerGetAttributes:
     - [OutScalar, attributes]
   hipPointerGetAttribute:
-    - [OutLTTng, data, lttng_ust_field_variable_length_blob, data_val, data, size_t, "\
-      attribute == HIP_POINTER_ATTRIBUTE_CONTEXT ? 0 : \
-      attribute == HIP_POINTER_ATTRIBUTE_MEMORY_TYPE ? sizeof(unsigned int) : \
-      attribute == HIP_POINTER_ATTRIBUTE_DEVICE_POINTER ? sizeof(hipDeviceptr_t) : \
-      attribute == HIP_POINTER_ATTRIBUTE_HOST_POINTER ? sizeof(void *) : \
-      attribute == HIP_POINTER_ATTRIBUTE_P2P_TOKENS ? 0 : \
-      attribute == HIP_POINTER_ATTRIBUTE_SYNC_MEMOPS ? sizeof(int) : \
-      attribute == HIP_POINTER_ATTRIBUTE_BUFFER_ID ? sizeof(unsigned long long) : \
-      attribute == HIP_POINTER_ATTRIBUTE_IS_MANAGED ? sizeof(int) : \
-      attribute == HIP_POINTER_ATTRIBUTE_DEVICE_ORDINAL ? sizeof(int) : \
-      attribute == HIP_POINTER_ATTRIBUTE_IS_LEGACY_HIP_IPC_CAPABLE ? 0 : \
-      attribute == HIP_POINTER_ATTRIBUTE_RANGE_START_ADDR ? sizeof(void *) : \
-      attribute == HIP_POINTER_ATTRIBUTE_RANGE_SIZE ? sizeof(size_t) : \
-      attribute == HIP_POINTER_ATTRIBUTE_MAPPED ? sizeof(int) : \
-      attribute == HIP_POINTER_ATTRIBUTE_ALLOWED_HANDLE_TYPES ? 0 : \
-      attribute == HIP_POINTER_ATTRIBUTE_IS_GPU_DIRECT_RDMA_CAPABLE ? 0 : \
-      attribute == HIP_POINTER_ATTRIBUTE_ACCESS_FLAGS ? sizeof(hipMemAccessFlags) : \
-      attribute == HIP_POINTER_ATTRIBUTE_MEMPOOL_HANDLE ? 0 : 0"]
+    - [OutKeyedBlob, data, attribute, hip_keyed.yaml]
+    - [OutKeyedBy, data, attribute]
   hipImportExternalSemaphore:
     - [InScalar, semHandleDesc]
     - [OutScalar, extSem_out]
@@ -140,31 +124,19 @@ meta_parameters:
     - [OutScalar, dev_ptr]
   hipMemRangeGetAttribute:
     - [OutArray, data, data_size]
+    - [OutKeyedBy, data, attribute]
   hipMemRangeGetAttributes:
-    - [InArray, attributes, num_attributes]
-    - [InArray, data_sizes, num_attributes]
+    - [InOutArray, attributes, num_attributes]
+    - [InOutArray, data_sizes, num_attributes]
+    - [OutKeyedPointees, data, num_attributes, attributes, data_sizes]
   hipMallocAsync:
     - [OutScalar, dev_ptr]
   hipMemPoolSetAttribute:
-    - [InLTTng, value, lttng_ust_field_variable_length_blob, value_val, value, size_t, "\
-      attr == hipMemPoolReuseFollowEventDependencies ? sizeof(int) : \
-      attr == hipMemPoolReuseAllowOpportunistic ? sizeof(int) : \
-      attr == hipMemPoolReuseAllowInternalDependencies ? sizeof(int) : \
-      attr == hipMemPoolAttrReleaseThreshold ? sizeof(uint64_t) : \
-      attr == hipMemPoolAttrReservedMemCurrent ? 0 : \
-      attr == hipMemPoolAttrReservedMemHigh ? 0 : \
-      attr == hipMemPoolAttrUsedMemCurrent ? 0 : \
-      attr == hipMemPoolAttrUsedMemHigh ? 0 : 0"]
+    - [InKeyedBlob, value, attr, hip_keyed.yaml]
+    - [InKeyedBy, value, attr]
   hipMemPoolGetAttribute:
-    - [OutLTTng, value, lttng_ust_field_variable_length_blob, value_val, value, size_t, "\
-      attr == hipMemPoolReuseFollowEventDependencies ? sizeof(int) : \
-      attr == hipMemPoolReuseAllowOpportunistic ? sizeof(int) : \
-      attr == hipMemPoolReuseAllowInternalDependencies ? sizeof(int) : \
-      attr == hipMemPoolAttrReleaseThreshold ? sizeof(uint64_t) : \
-      attr == hipMemPoolAttrReservedMemCurrent ? 0 : \
-      attr == hipMemPoolAttrReservedMemHigh ? 0 : \
-      attr == hipMemPoolAttrUsedMemCurrent ? 0 : \
-      attr == hipMemPoolAttrUsedMemHigh ? 0 : 0"]
+    - [OutKeyedBlob, value, attr, hip_keyed.yaml]
+    - [OutKeyedBy, value, attr]
   hipMemPoolSetAccess:
     - [InArray, desc_list, count]
   hipMemPoolGetAccess:
@@ -284,15 +256,21 @@ meta_parameters:
   hipLinkCreate:
     - [InArray, options, numOptions]
     - [InArray, optionValues, numOptions]
+    - [InKeyedBy, optionValues, options]
     - [OutScalar, stateOut]
   hipLinkAddData:
     - [InString, name]
     - [InArray, options, numOptions]
     - [InArray, optionValues, numOptions]
+    - [InKeyedBy, optionValues, options]
   hipLinkAddFile:
     - [InString, path]
     - [InArray, options, numOptions]
     - [InArray, optionValues, numOptions]
+    - [InKeyedBy, optionValues, options]
+  hipPointerSetAttribute:
+    - [InKeyedBlob, value, attribute, hip_keyed.yaml]
+    - [InKeyedBy, value, attribute]
   hipStreamBatchMemOp:
     - [InArray, paramArray, count]
   hipGraphAddBatchMemOpNode:
@@ -302,6 +280,7 @@ meta_parameters:
   hipModuleLoadDataEx:
     - [InArray, options, numOptions]
     - [InArray, optionValues, numOptions]
+    - [InKeyedBy, optionValues, options]
     - [OutScalar, module]
   hipLaunchCooperativeKernelMultiDevice:
     - [InArray, launchParamsList, numDevices]
@@ -482,8 +461,10 @@ meta_parameters:
     - [InScalar, pNodeParams]
   hipGraphKernelNodeSetAttribute:
     - [InScalar, value]
+    - [InKeyedBy, value, attr]
   hipGraphKernelNodeGetAttribute:
     - [OutScalar, value]
+    - [OutKeyedBy, value, attr]
   hipGraphExecMemcpyNodeSetParams:
     - [InScalar, pNodeParams]
   hipGraphAddMemcpyNode1D:
@@ -534,15 +515,11 @@ meta_parameters:
   hipGraphEventWaitNodeGetEvent:
     - [OutScalar, event_out]
   hipDeviceGetGraphMemAttribute:
-    - [OutLTTng, value, lttng_ust_field_variable_length_blob, value_val, value, size_t, "\
-      attr == hipGraphMemAttrUsedMemCurrent ? sizeof(uint64_t) : \
-      attr == hipGraphMemAttrUsedMemHigh ? sizeof(uint64_t) : \
-      attr == hipGraphMemAttrReservedMemCurrent ? sizeof(uint64_t) : \
-      attr == hipGraphMemAttrReservedMemHigh ? sizeof(uint64_t) : 0"]
+    - [OutKeyedBlob, value, attr, hip_keyed.yaml]
+    - [OutKeyedBy, value, attr]
   hipDeviceSetGraphMemAttribute:
-    - [InLTTng, value, lttng_ust_field_variable_length_blob, value_val, value, size_t, "\
-      attr == hipGraphMemAttrUsedMemHigh ? sizeof(uint64_t) : \
-      attr == hipGraphMemAttrReservedMemHigh ? sizeof(uint64_t) : 0"]
+    - [InKeyedBlob, value, attr, hip_keyed.yaml]
+    - [InKeyedBy, value, attr]
   hipUserObjectCreate:
     - [OutScalar, object_out]
   hipMemAddressReserve:

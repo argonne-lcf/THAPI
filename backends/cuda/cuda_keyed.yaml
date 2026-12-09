@@ -1,0 +1,361 @@
+# The type of the value each key selects, for the keyed values
+# (OutKeyedBlob, OutKeyedBy in cuda_meta_parameters.yaml). A row with a
+# `member` names the union member a key selects, for a struct that holds the
+# key and the union (CUlaunchAttribute). Every key of a key type has a row (the
+# generators check it): a row with only a name is a key that takes no value.
+CUpointer_attribute:
+  cuda:
+  - name: CU_POINTER_ATTRIBUTE_CONTEXT
+    type: CUcontext
+  - name: CU_POINTER_ATTRIBUTE_MEMORY_TYPE
+    type: CUmemorytype
+  - name: CU_POINTER_ATTRIBUTE_DEVICE_POINTER
+    type: CUdeviceptr
+    pointer: true
+  - name: CU_POINTER_ATTRIBUTE_HOST_POINTER
+    type: void *
+    pointer: true
+  - name: CU_POINTER_ATTRIBUTE_P2P_TOKENS
+    type: CUDA_POINTER_ATTRIBUTE_P2P_TOKENS
+  - name: CU_POINTER_ATTRIBUTE_SYNC_MEMOPS
+    type: int
+  - name: CU_POINTER_ATTRIBUTE_BUFFER_ID
+    type: unsigned long long
+  - name: CU_POINTER_ATTRIBUTE_IS_MANAGED
+    type: int
+  - name: CU_POINTER_ATTRIBUTE_DEVICE_ORDINAL
+    type: int
+  - name: CU_POINTER_ATTRIBUTE_IS_LEGACY_CUDA_IPC_CAPABLE
+    type: int
+  - name: CU_POINTER_ATTRIBUTE_RANGE_START_ADDR
+    type: void *
+    pointer: true
+  - name: CU_POINTER_ATTRIBUTE_RANGE_SIZE
+    type: size_t
+  - name: CU_POINTER_ATTRIBUTE_MAPPED
+    type: int
+  - name: CU_POINTER_ATTRIBUTE_ALLOWED_HANDLE_TYPES
+    type: CUmemAllocationHandleType
+  - name: CU_POINTER_ATTRIBUTE_IS_GPU_DIRECT_RDMA_CAPABLE
+    type: int
+  - name: CU_POINTER_ATTRIBUTE_ACCESS_FLAGS
+    type: CUDA_POINTER_ATTRIBUTE_ACCESS_FLAGS
+  - name: CU_POINTER_ATTRIBUTE_MEMPOOL_HANDLE
+    type: CUmemoryPool
+  - name: CU_POINTER_ATTRIBUTE_MAPPING_SIZE
+    type: size_t
+  - name: CU_POINTER_ATTRIBUTE_MAPPING_BASE_ADDR
+    type: void *
+    pointer: true
+  - name: CU_POINTER_ATTRIBUTE_MEMORY_BLOCK_ID
+    type: unsigned long long
+  - name: CU_POINTER_ATTRIBUTE_IS_HW_DECOMPRESS_CAPABLE
+    type: int
+# cuModuleLoadDataEx, cuLink*: the value of each option (Option type in cuda.h).
+CUjit_option:
+  cuda:
+  - name: CU_JIT_MAX_REGISTERS
+    type: unsigned int
+  - name: CU_JIT_THREADS_PER_BLOCK
+    type: unsigned int
+  - name: CU_JIT_WALL_TIME
+    type: float
+  - name: CU_JIT_INFO_LOG_BUFFER
+    type: char *
+    pointer: true
+  - name: CU_JIT_INFO_LOG_BUFFER_SIZE_BYTES
+    type: unsigned int
+  - name: CU_JIT_ERROR_LOG_BUFFER
+    type: char *
+    pointer: true
+  - name: CU_JIT_ERROR_LOG_BUFFER_SIZE_BYTES
+    type: unsigned int
+  - name: CU_JIT_OPTIMIZATION_LEVEL
+    type: unsigned int
+  - name: CU_JIT_TARGET
+    type: CUjit_target
+  - name: CU_JIT_FALLBACK_STRATEGY
+    type: CUjit_fallback
+  - name: CU_JIT_GENERATE_DEBUG_INFO
+    type: int
+  - name: CU_JIT_LOG_VERBOSE
+    type: int
+  - name: CU_JIT_GENERATE_LINE_INFO
+    type: int
+  - name: CU_JIT_CACHE_MODE
+    type: CUjit_cacheMode
+  - name: CU_JIT_GLOBAL_SYMBOL_NAMES
+    type: const char **
+    pointer: true
+  - name: CU_JIT_GLOBAL_SYMBOL_ADDRESSES
+    type: void **
+    pointer: true
+  - name: CU_JIT_GLOBAL_SYMBOL_COUNT
+    type: unsigned int
+  - name: CU_JIT_LTO
+    type: int
+  - name: CU_JIT_FTZ
+    type: int
+  - name: CU_JIT_PREC_DIV
+    type: int
+  - name: CU_JIT_PREC_SQRT
+    type: int
+  - name: CU_JIT_FMA
+    type: int
+  - name: CU_JIT_REFERENCED_KERNEL_NAMES
+    type: const char **
+    pointer: true
+  - name: CU_JIT_REFERENCED_KERNEL_COUNT
+    type: unsigned int
+  - name: CU_JIT_REFERENCED_VARIABLE_NAMES
+    type: const char **
+    pointer: true
+  - name: CU_JIT_REFERENCED_VARIABLE_COUNT
+    type: unsigned int
+  - name: CU_JIT_OPTIMIZE_UNUSED_DEVICE_VARIABLES
+    type: int
+  - name: CU_JIT_POSITION_INDEPENDENT_CODE
+    type: int
+  - name: CU_JIT_MIN_CTA_PER_SM
+    type: unsigned int
+  - name: CU_JIT_MAX_THREADS_PER_BLOCK
+    type: int
+  - name: CU_JIT_OVERRIDE_DIRECTIVE_VALUES
+    type: int
+  - name: CU_JIT_SPLIT_COMPILE
+    type: unsigned int
+  # Takes no value.
+  - name: CU_JIT_TARGET_FROM_CUCONTEXT
+  # Deprecated or internal: the header gives no value type.
+  - name: CU_JIT_NEW_SM3X_OPT
+  - name: CU_JIT_FAST_COMPILE
+CUlibraryOption:
+  cuda:
+  - name: CU_LIBRARY_HOST_UNIVERSAL_FUNCTION_AND_DATA_TABLE
+    type: void *
+    pointer: true
+  - name: CU_LIBRARY_BINARY_IS_PRESERVED
+    type: unsigned int
+CUlaunchAttributeID:
+  cuda:
+  - name: CU_LAUNCH_ATTRIBUTE_ACCESS_POLICY_WINDOW
+    member: accessPolicyWindow
+  - name: CU_LAUNCH_ATTRIBUTE_COOPERATIVE
+    member: cooperative
+  - name: CU_LAUNCH_ATTRIBUTE_SYNCHRONIZATION_POLICY
+    member: syncPolicy
+  - name: CU_LAUNCH_ATTRIBUTE_CLUSTER_DIMENSION
+    member: clusterDim
+  - name: CU_LAUNCH_ATTRIBUTE_CLUSTER_SCHEDULING_POLICY_PREFERENCE
+    member: clusterSchedulingPolicyPreference
+  - name: CU_LAUNCH_ATTRIBUTE_PROGRAMMATIC_STREAM_SERIALIZATION
+    member: programmaticStreamSerializationAllowed
+  - name: CU_LAUNCH_ATTRIBUTE_PROGRAMMATIC_EVENT
+    member: programmaticEvent
+  - name: CU_LAUNCH_ATTRIBUTE_PRIORITY
+    member: priority
+  - name: CU_LAUNCH_ATTRIBUTE_MEM_SYNC_DOMAIN_MAP
+    member: memSyncDomainMap
+  - name: CU_LAUNCH_ATTRIBUTE_MEM_SYNC_DOMAIN
+    member: memSyncDomain
+  - name: CU_LAUNCH_ATTRIBUTE_PREFERRED_CLUSTER_DIMENSION
+    member: preferredClusterDim
+  - name: CU_LAUNCH_ATTRIBUTE_LAUNCH_COMPLETION_EVENT
+    member: launchCompletionEvent
+  - name: CU_LAUNCH_ATTRIBUTE_DEVICE_UPDATABLE_KERNEL_NODE
+    member: deviceUpdatableKernelNode
+  - name: CU_LAUNCH_ATTRIBUTE_PREFERRED_SHARED_MEMORY_CARVEOUT
+    member: sharedMemCarveout
+  - name: CU_LAUNCH_ATTRIBUTE_NVLINK_UTIL_CENTRIC_SCHEDULING
+    member: nvlinkUtilCentricScheduling
+  # An ignored entry: no member.
+  - name: CU_LAUNCH_ATTRIBUTE_IGNORE
+# The union member each key selects, in the structs that hold both.
+CUexecAffinityType:
+  cuda:
+  - name: CU_EXEC_AFFINITY_TYPE_SM_COUNT
+    member: smCount
+CUresourcetype:
+  cuda:
+  - name: CU_RESOURCE_TYPE_ARRAY
+    member: array
+  - name: CU_RESOURCE_TYPE_MIPMAPPED_ARRAY
+    member: mipmap
+  - name: CU_RESOURCE_TYPE_LINEAR
+    member: linear
+  - name: CU_RESOURCE_TYPE_PITCH2D
+    member: pitch2D
+CUexternalMemoryHandleType:
+  cuda:
+  - name: CU_EXTERNAL_MEMORY_HANDLE_TYPE_OPAQUE_FD
+    member: fd
+  - name: CU_EXTERNAL_MEMORY_HANDLE_TYPE_OPAQUE_WIN32
+    member: win32
+  - name: CU_EXTERNAL_MEMORY_HANDLE_TYPE_OPAQUE_WIN32_KMT
+    member: win32
+  - name: CU_EXTERNAL_MEMORY_HANDLE_TYPE_D3D12_HEAP
+    member: win32
+  - name: CU_EXTERNAL_MEMORY_HANDLE_TYPE_D3D12_RESOURCE
+    member: win32
+  - name: CU_EXTERNAL_MEMORY_HANDLE_TYPE_D3D11_RESOURCE
+    member: win32
+  - name: CU_EXTERNAL_MEMORY_HANDLE_TYPE_D3D11_RESOURCE_KMT
+    member: win32
+  - name: CU_EXTERNAL_MEMORY_HANDLE_TYPE_NVSCIBUF
+    member: nvSciBufObject
+  - name: CU_EXTERNAL_MEMORY_HANDLE_TYPE_DMABUF_FD
+    member: fd
+CUexternalSemaphoreHandleType:
+  cuda:
+  - name: CU_EXTERNAL_SEMAPHORE_HANDLE_TYPE_OPAQUE_FD
+    member: fd
+  - name: CU_EXTERNAL_SEMAPHORE_HANDLE_TYPE_OPAQUE_WIN32
+    member: win32
+  - name: CU_EXTERNAL_SEMAPHORE_HANDLE_TYPE_OPAQUE_WIN32_KMT
+    member: win32
+  - name: CU_EXTERNAL_SEMAPHORE_HANDLE_TYPE_D3D12_FENCE
+    member: win32
+  - name: CU_EXTERNAL_SEMAPHORE_HANDLE_TYPE_D3D11_FENCE
+    member: win32
+  - name: CU_EXTERNAL_SEMAPHORE_HANDLE_TYPE_NVSCISYNC
+    member: nvSciSyncObj
+  - name: CU_EXTERNAL_SEMAPHORE_HANDLE_TYPE_D3D11_KEYED_MUTEX
+    member: win32
+  - name: CU_EXTERNAL_SEMAPHORE_HANDLE_TYPE_D3D11_KEYED_MUTEX_KMT
+    member: win32
+  - name: CU_EXTERNAL_SEMAPHORE_HANDLE_TYPE_TIMELINE_SEMAPHORE_FD
+    member: fd
+  - name: CU_EXTERNAL_SEMAPHORE_HANDLE_TYPE_TIMELINE_SEMAPHORE_WIN32
+    member: win32
+CUarraySparseSubresourceType:
+  cuda:
+  - name: CU_ARRAY_SPARSE_SUBRESOURCE_TYPE_SPARSE_LEVEL
+    member: sparseLevel
+  - name: CU_ARRAY_SPARSE_SUBRESOURCE_TYPE_MIPTAIL
+    member: miptail
+CUmemHandleType:
+  cuda:
+  - name: CU_MEM_HANDLE_TYPE_GENERIC
+    member: memHandle
+CUmemcpy3DOperandType:
+  cuda:
+  - name: CU_MEMCPY_OPERAND_TYPE_POINTER
+    member: ptr
+  - name: CU_MEMCPY_OPERAND_TYPE_ARRAY
+    member: array
+CUgraphNodeType:
+  cuda:
+  - name: CU_GRAPH_NODE_TYPE_KERNEL
+    member: kernel
+  - name: CU_GRAPH_NODE_TYPE_MEMCPY
+    member: memcpy
+  - name: CU_GRAPH_NODE_TYPE_MEMSET
+    member: memset
+  - name: CU_GRAPH_NODE_TYPE_HOST
+    member: host
+  - name: CU_GRAPH_NODE_TYPE_GRAPH
+    member: graph
+  - name: CU_GRAPH_NODE_TYPE_WAIT_EVENT
+    member: eventWait
+  - name: CU_GRAPH_NODE_TYPE_EVENT_RECORD
+    member: eventRecord
+  - name: CU_GRAPH_NODE_TYPE_EXT_SEMAS_SIGNAL
+    member: extSemSignal
+  - name: CU_GRAPH_NODE_TYPE_EXT_SEMAS_WAIT
+    member: extSemWait
+  - name: CU_GRAPH_NODE_TYPE_MEM_ALLOC
+    member: alloc
+  - name: CU_GRAPH_NODE_TYPE_MEM_FREE
+    member: free
+  - name: CU_GRAPH_NODE_TYPE_BATCH_MEM_OP
+    member: memOp
+  - name: CU_GRAPH_NODE_TYPE_CONDITIONAL
+    member: conditional
+  # An empty node has no parameters.
+  - name: CU_GRAPH_NODE_TYPE_EMPTY
+CUdevResourceType:
+  cuda:
+  - name: CU_DEV_RESOURCE_TYPE_SM
+    member: sm
+  # Not a valid resource: nothing to read.
+  - name: CU_DEV_RESOURCE_TYPE_INVALID
+CUstreamBatchMemOpType:
+  cuda:
+  - name: CU_STREAM_MEM_OP_WAIT_VALUE_32
+    member: waitValue
+  - name: CU_STREAM_MEM_OP_WRITE_VALUE_32
+    member: writeValue
+  - name: CU_STREAM_MEM_OP_WAIT_VALUE_64
+    member: waitValue
+  - name: CU_STREAM_MEM_OP_WRITE_VALUE_64
+    member: writeValue
+  - name: CU_STREAM_MEM_OP_BARRIER
+    member: memoryBarrier
+  - name: CU_STREAM_MEM_OP_FLUSH_REMOTE_WRITES
+    member: flushRemoteWrites
+# Attributes passed as a `void *` value.
+CUmemPool_attribute:
+  cuda:
+  - name: CU_MEMPOOL_ATTR_REUSE_FOLLOW_EVENT_DEPENDENCIES
+    type: int
+  - name: CU_MEMPOOL_ATTR_REUSE_ALLOW_OPPORTUNISTIC
+    type: int
+  - name: CU_MEMPOOL_ATTR_REUSE_ALLOW_INTERNAL_DEPENDENCIES
+    type: int
+  - name: CU_MEMPOOL_ATTR_RELEASE_THRESHOLD
+    type: cuuint64_t
+  - name: CU_MEMPOOL_ATTR_RESERVED_MEM_CURRENT
+    type: cuuint64_t
+  - name: CU_MEMPOOL_ATTR_RESERVED_MEM_HIGH
+    type: cuuint64_t
+  - name: CU_MEMPOOL_ATTR_USED_MEM_CURRENT
+    type: cuuint64_t
+  - name: CU_MEMPOOL_ATTR_USED_MEM_HIGH
+    type: cuuint64_t
+CUgraphMem_attribute:
+  cuda:
+  - name: CU_GRAPH_MEM_ATTR_USED_MEM_CURRENT
+    type: cuuint64_t
+  - name: CU_GRAPH_MEM_ATTR_USED_MEM_HIGH
+    type: cuuint64_t
+  - name: CU_GRAPH_MEM_ATTR_RESERVED_MEM_CURRENT
+    type: cuuint64_t
+  - name: CU_GRAPH_MEM_ATTR_RESERVED_MEM_HIGH
+    type: cuuint64_t
+CUmem_range_attribute:
+  cuda:
+  - name: CU_MEM_RANGE_ATTRIBUTE_READ_MOSTLY
+    type: int
+  - name: CU_MEM_RANGE_ATTRIBUTE_PREFERRED_LOCATION
+    type: int
+  - name: CU_MEM_RANGE_ATTRIBUTE_ACCESSED_BY
+    type: int
+    array: true
+  - name: CU_MEM_RANGE_ATTRIBUTE_LAST_PREFETCH_LOCATION
+    type: int
+  - name: CU_MEM_RANGE_ATTRIBUTE_PREFERRED_LOCATION_TYPE
+    type: CUmemLocationType
+  - name: CU_MEM_RANGE_ATTRIBUTE_PREFERRED_LOCATION_ID
+    type: int
+  - name: CU_MEM_RANGE_ATTRIBUTE_LAST_PREFETCH_LOCATION_TYPE
+    type: CUmemLocationType
+  - name: CU_MEM_RANGE_ATTRIBUTE_LAST_PREFETCH_LOCATION_ID
+    type: int
+CUcoredumpSettings:
+  cuda:
+  - name: CU_COREDUMP_ENABLE_ON_EXCEPTION
+    type: _Bool
+  - name: CU_COREDUMP_TRIGGER_HOST
+    type: _Bool
+  - name: CU_COREDUMP_LIGHTWEIGHT
+    type: _Bool
+  - name: CU_COREDUMP_ENABLE_USER_TRIGGER
+    type: _Bool
+  - name: CU_COREDUMP_FILE
+    type: char
+    string: true
+  - name: CU_COREDUMP_PIPE
+    type: char
+    string: true
+  - name: CU_COREDUMP_GENERATION_FLAGS
+    type: int

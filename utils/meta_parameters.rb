@@ -198,10 +198,13 @@ class InScalar < ScalarMetaParameter
   prepend In
 end
 
+# `count`, when given, names the parameter the call returns the number of
+# elements in (clGetDeviceIDs' num_devices): an output array holds no more than
+# that, whatever its capacity `size`.
 class ArrayMetaParameter < MetaParameter
   attr_reader :size
 
-  def initialize(command, name, size)
+  def initialize(command, name, size, count = nil)
     @size = size
     super(command, name)
     a = command[name]
@@ -222,6 +225,7 @@ class ArrayMetaParameter < MetaParameter
     else
       checks = check_for_null("#{name}")
       size = "(#{size} < 0 ? 0 : (size_t)#{size})" if INT_SIGN_MAP["#{s.type}"]
+      size = "(#{count} && *#{count} < #{size} ? *#{count} : #{size})" if count
       sz = sanitize_expression("#{size}", checks)
       st = INT_SIGN_MAP["#{s.type}"] ? 'size_t' : "#{s.type}"
     end
@@ -234,6 +238,13 @@ class ArrayMetaParameter < MetaParameter
 end
 
 class OutArray < ArrayMetaParameter
+  prepend Out
+end
+
+# An input array an output depends on (the keys of OutKeyedPointees): recorded
+# at entry and again at exit, next to the output.
+class InOutArray < ArrayMetaParameter
+  prepend In
   prepend Out
 end
 
@@ -381,4 +392,156 @@ end
 
 class InLTTng < LTTngMetaParameter
   prepend In
+end
+
+# A value whose type is set by the value of another parameter, its key:
+# clGetDeviceInfo's param_value by param_name, cuPointerGetAttribute's data by
+# attribute. The model names the field that holds the key, so a printer decodes
+# the value with no knowledge of the function.
+#
+# The key of an input value is in the entry event already, as itself.
+class InKeyedBy < MetaParameter
+  attr_reader :value
+
+  def initialize(command, value, key)
+    super(command, key)
+    @value = value
+  end
+
+  def key_field
+    name
+  end
+end
+
+# A property list: keys, each followed by its value, and a 0 after the last
+# key (clCreateContext's properties). A key whose row in `table` has a
+# `list_end` takes a list of values ended by that constant
+# (CL_DEVICE_PARTITION_BY_COUNTS); the walk must know it, or it reads past the
+# array. The list is keyed by itself: the printer names each value by its key.
+class InPropertyList < InArray
+  attr_reader :value
+
+  def initialize(command, name, table)
+    @value = name
+    sname = "_#{name}_size"
+    rows = keyed_rows(File.join(SRC_DIR, table)).fetch(command[name].type.type.name)
+    cases = rows.select { |r| r['list_end'] }.map do |r|
+      "case #{r['name']}:\n        while(#{name}[#{sname}++] != #{r['list_end']});\n        break;"
+    end
+    command.tracepoint_parameters.push TracepointParameter.new(
+      name: sname, type: YAMLCAst::CustomType.new(name: 'size_t'), dir: :start, fill: <<C
+  #{sname} = 0;
+  if(#{name} != NULL) {
+    while(#{name}[#{sname}] != 0) {
+      switch(#{name}[#{sname}++]) {
+      #{cases.join("\n      ")}
+      default:
+        #{sname}++; //value
+        break;
+      }
+    }
+    #{sname}++; //terminator
+  }
+C
+    )
+    super(command, name, sname)
+  end
+
+  def key_field
+    lttng_type.name.to_s
+  end
+end
+
+# A keyed output whose size the call does not give (hipPointerGetAttribute's
+# data): recorded as large as the type its key names in `table`, the
+# backend's keyed table (print_keyed_table).
+class OutKeyedBlob < OutLTTng
+  def initialize(command, name, key, table)
+    rows = keyed_rows(File.join(SRC_DIR, table)).fetch(command[key].type.to_s).select { |r| r['type'] }
+    size = "#{rows.map { |r| "#{key} == #{r['name']} ? sizeof(#{r['type']}) : " }.join}0"
+    super(command, name, 'lttng_ust_field_variable_length_blob', "#{name}_val", name, 'size_t', size)
+  end
+end
+
+# The same for an input value (cuMemPoolSetAttribute's value).
+class InKeyedBlob < InLTTng
+  def initialize(command, name, key, table)
+    rows = keyed_rows(File.join(SRC_DIR, table)).fetch(command[key].type.to_s).select { |r| r['type'] }
+    size = "#{rows.map { |r| "#{key} == #{r['name']} ? sizeof(#{r['type']}) : " }.join}0"
+    super(command, name, 'lttng_ust_field_variable_length_blob', "#{name}_val", name, 'size_t', size)
+  end
+end
+
+# The key of an output value is recorded again at exit, next to the value.
+class OutKeyedBy < LTTngMetaParameter
+  prepend Out
+
+  attr_reader :value
+
+  def initialize(command, value, key)
+    @value = value
+    super(command, key, 'ctf_integer_hex', command[key].type.to_s, "_#{key}", key)
+  end
+
+  def key_field
+    "_#{name}"
+  end
+end
+
+# An output array of pointers whose pointees the call fills
+# (cuPointerGetAttributes' data): the pointees, gathered into one blob,
+# `<name>_pointees`. Each is as large as the type its key (`key`, an array)
+# names in `table`, or as its entry in `sizes`, the parameter that gives them
+# (cuMemRangeGetAttributes' dataSizes). The blob is keyed by the key array.
+class OutKeyedPointees < MetaParameter
+  prepend Out
+
+  attr_reader :value, :sizes
+
+  BUFFER = 4096
+
+  def initialize(command, name, count, key, table_or_sizes)
+    super(command, key)
+    @value = "#{name}_pointees"
+    @sizes = table_or_sizes if command[table_or_sizes]
+    each = if @sizes
+             "#{@sizes}[_i]"
+           else
+             rows = keyed_rows(File.join(SRC_DIR, table_or_sizes)).fetch(command[key].type.type.name)
+                                                                  .select { |r| r['type'] }
+             "(#{rows.map { |r| "#{key}[_i] == #{r['name']} ? sizeof(#{r['type']}) : " }.join}0)"
+           end
+    buf = "_#{@value}"
+    sname = "#{buf}_size"
+    nulls = [name, key, @sizes].compact.map { |n| "#{n} != NULL" }.join(' && ')
+    command.tracepoint_parameters.push TracepointParameter.new(
+      name: buf, type: YAMLCAst::CustomType.new(name: 'uint8_t *'), dir: :stop, fill: <<C
+  static __thread uint8_t #{buf}_buffer[#{BUFFER}];
+  #{buf} = #{buf}_buffer;
+C
+    )
+    command.tracepoint_parameters.push TracepointParameter.new(
+      name: sname, type: YAMLCAst::CustomType.new(name: 'size_t'), dir: :stop, fill: <<C
+  #{sname} = 0;
+  if (#{nulls}) {
+    for (size_t _i = 0; _i < (size_t)#{count}; _i++) {
+      size_t _s = #{each};
+      if (#{name}[_i] == NULL || #{sname} + _s > #{BUFFER})
+        break;
+      memcpy(#{buf} + #{sname}, #{name}[_i], _s);
+      #{sname} += _s;
+    }
+  }
+C
+    )
+    @lttng_type = LTTng::TracepointField.new('lttng_ust_field_variable_length_blob', @value, buf, 'size_t', sname)
+  end
+
+  def own_value?
+    true
+  end
+
+  def key_field
+    name
+  end
 end

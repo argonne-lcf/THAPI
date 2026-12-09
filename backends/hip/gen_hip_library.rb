@@ -34,6 +34,7 @@ print_typedefs(NAMING, struct: lambda { |name, t|
   struct = API.struct(t.type, opaque_ok: true)
   print_struct_prepending_uuid(NAMING, name, struct) if struct
 })
+print_keyed_unions(NAMING, File.join(SRC_DIR, 'hip_keyed.yaml'))
 
 puts <<~EOF
   end

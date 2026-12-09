@@ -1,0 +1,246 @@
+# The type of the value each key selects, for the keyed values
+# (OutKeyedBlob, OutKeyedBy in hip_meta_parameters.yaml), and the union member
+# a key selects (`member`, print_keyed_unions). Every key of a key type has a
+# row (the generators check it): a row with only a name is a key whose value is
+# not recorded, because HIP does not support it or it takes none.
+# CONTEXT is here although the HIP headers say it is not supported: ROCm 6.4.3
+# returns it for a hipMalloc pointer.
+hipPointer_attribute:
+  hip:
+  - name: HIP_POINTER_ATTRIBUTE_CONTEXT
+    type: hipCtx_t
+  - name: HIP_POINTER_ATTRIBUTE_MEMORY_TYPE
+    type: hipMemoryType
+  - name: HIP_POINTER_ATTRIBUTE_DEVICE_POINTER
+    type: hipDeviceptr_t
+    pointer: true
+  - name: HIP_POINTER_ATTRIBUTE_HOST_POINTER
+    type: void *
+    pointer: true
+  - name: HIP_POINTER_ATTRIBUTE_SYNC_MEMOPS
+    type: int
+  - name: HIP_POINTER_ATTRIBUTE_BUFFER_ID
+    type: unsigned long long
+  - name: HIP_POINTER_ATTRIBUTE_IS_MANAGED
+    type: int
+  - name: HIP_POINTER_ATTRIBUTE_DEVICE_ORDINAL
+    type: int
+  - name: HIP_POINTER_ATTRIBUTE_RANGE_START_ADDR
+    type: void *
+    pointer: true
+  - name: HIP_POINTER_ATTRIBUTE_RANGE_SIZE
+    type: size_t
+  - name: HIP_POINTER_ATTRIBUTE_MAPPED
+    type: int
+  - name: HIP_POINTER_ATTRIBUTE_ACCESS_FLAGS
+    type: hipMemAccessFlags
+  # Not supported by HIP.
+  - name: HIP_POINTER_ATTRIBUTE_P2P_TOKENS
+  - name: HIP_POINTER_ATTRIBUTE_IS_LEGACY_HIP_IPC_CAPABLE
+  - name: HIP_POINTER_ATTRIBUTE_ALLOWED_HANDLE_TYPES
+  - name: HIP_POINTER_ATTRIBUTE_IS_GPU_DIRECT_RDMA_CAPABLE
+  - name: HIP_POINTER_ATTRIBUTE_MEMPOOL_HANDLE
+# hipModuleLoadDataEx: the value of each option, as cuda.h gives it for CUjit_option.
+hipJitOption:
+  hip:
+  - name: hipJitOptionMaxRegisters
+    type: unsigned int
+  - name: hipJitOptionThreadsPerBlock
+    type: unsigned int
+  - name: hipJitOptionWallTime
+    type: float
+  - name: hipJitOptionInfoLogBuffer
+    type: char *
+    pointer: true
+  - name: hipJitOptionInfoLogBufferSizeBytes
+    type: unsigned int
+  - name: hipJitOptionErrorLogBuffer
+    type: char *
+    pointer: true
+  - name: hipJitOptionErrorLogBufferSizeBytes
+    type: unsigned int
+  - name: hipJitOptionOptimizationLevel
+    type: unsigned int
+  - name: hipJitOptionTarget
+    type: unsigned int
+  - name: hipJitOptionFallbackStrategy
+    type: unsigned int
+  - name: hipJitOptionGenerateDebugInfo
+    type: int
+  - name: hipJitOptionLogVerbose
+    type: int
+  - name: hipJitOptionGenerateLineInfo
+    type: int
+  - name: hipJitOptionCacheMode
+    type: unsigned int
+  # Takes no value.
+  - name: hipJitOptionTargetFromContext
+  # Deprecated or internal: the header gives no value type.
+  - name: hipJitOptionSm3xOpt
+  - name: hipJitOptionFastCompile
+  - name: hipJitOptionGlobalSymbolNames
+    type: const char **
+    pointer: true
+  - name: hipJitOptionGlobalSymbolAddresses
+    type: void **
+    pointer: true
+  - name: hipJitOptionGlobalSymbolCount
+    type: unsigned int
+  - name: hipJitOptionLto
+    type: int
+  - name: hipJitOptionFtz
+    type: int
+  - name: hipJitOptionPrecDiv
+    type: int
+  - name: hipJitOptionPrecSqrt
+    type: int
+  - name: hipJitOptionFma
+    type: int
+  - name: hipJitOptionPositionIndependentCode
+    type: int
+  - name: hipJitOptionMinCTAPerSM
+    type: unsigned int
+  - name: hipJitOptionMaxThreadsPerBlock
+    type: int
+  - name: hipJitOptionOverrideDirectiveValues
+    type: int
+  - name: hipJitOptionIRtoISAOptExt
+    type: const char **
+    pointer: true
+  - name: hipJitOptionIRtoISAOptCountExt
+    type: unsigned int
+# The union member each key selects, in the structs that hold both.
+hipResourceType:
+  hip:
+  - name: hipResourceTypeArray
+    member: array
+  - name: hipResourceTypeMipmappedArray
+    member: mipmap
+  - name: hipResourceTypeLinear
+    member: linear
+  - name: hipResourceTypePitch2D
+    member: pitch2D
+HIPresourcetype:
+  hip:
+  - name: HIP_RESOURCE_TYPE_ARRAY
+    member: array
+  - name: HIP_RESOURCE_TYPE_MIPMAPPED_ARRAY
+    member: mipmap
+  - name: HIP_RESOURCE_TYPE_LINEAR
+    member: linear
+  - name: HIP_RESOURCE_TYPE_PITCH2D
+    member: pitch2D
+hipExternalMemoryHandleType:
+  hip:
+  - name: hipExternalMemoryHandleTypeOpaqueFd
+    member: fd
+  - name: hipExternalMemoryHandleTypeOpaqueWin32
+    member: win32
+  - name: hipExternalMemoryHandleTypeOpaqueWin32Kmt
+    member: win32
+  - name: hipExternalMemoryHandleTypeD3D12Heap
+    member: win32
+  - name: hipExternalMemoryHandleTypeD3D12Resource
+    member: win32
+  - name: hipExternalMemoryHandleTypeD3D11Resource
+    member: win32
+  - name: hipExternalMemoryHandleTypeD3D11ResourceKmt
+    member: win32
+  - name: hipExternalMemoryHandleTypeNvSciBuf
+    member: nvSciBufObject
+hipExternalSemaphoreHandleType:
+  hip:
+  - name: hipExternalSemaphoreHandleTypeOpaqueFd
+    member: fd
+  - name: hipExternalSemaphoreHandleTypeOpaqueWin32
+    member: win32
+  - name: hipExternalSemaphoreHandleTypeOpaqueWin32Kmt
+    member: win32
+  - name: hipExternalSemaphoreHandleTypeD3D12Fence
+    member: win32
+  - name: hipExternalSemaphoreHandleTypeD3D11Fence
+    member: win32
+  - name: hipExternalSemaphoreHandleTypeNvSciSync
+    member: NvSciSyncObj
+  - name: hipExternalSemaphoreHandleTypeKeyedMutex
+    member: win32
+  - name: hipExternalSemaphoreHandleTypeKeyedMutexKmt
+    member: win32
+  - name: hipExternalSemaphoreHandleTypeTimelineSemaphoreFd
+    member: fd
+  - name: hipExternalSemaphoreHandleTypeTimelineSemaphoreWin32
+    member: win32
+hipArraySparseSubresourceType:
+  hip:
+  - name: hipArraySparseSubresourceTypeSparseLevel
+    member: sparseLevel
+  - name: hipArraySparseSubresourceTypeMiptail
+    member: miptail
+hipMemHandleType:
+  hip:
+  - name: hipMemHandleTypeGeneric
+    member: memHandle
+hipLaunchAttributeID:
+  hip:
+  - name: hipLaunchAttributeAccessPolicyWindow
+    member: accessPolicyWindow
+  - name: hipLaunchAttributeCooperative
+    member: cooperative
+  - name: hipLaunchAttributePriority
+    member: priority
+# Attributes passed as a `void *` value.
+hipMemPoolAttr:
+  hip:
+  - name: hipMemPoolReuseFollowEventDependencies
+    type: int
+  - name: hipMemPoolReuseAllowOpportunistic
+    type: int
+  - name: hipMemPoolReuseAllowInternalDependencies
+    type: int
+  - name: hipMemPoolAttrReleaseThreshold
+    type: uint64_t
+  - name: hipMemPoolAttrReservedMemCurrent
+    type: uint64_t
+  - name: hipMemPoolAttrReservedMemHigh
+    type: uint64_t
+  - name: hipMemPoolAttrUsedMemCurrent
+    type: uint64_t
+  - name: hipMemPoolAttrUsedMemHigh
+    type: uint64_t
+hipGraphMemAttributeType:
+  hip:
+  - name: hipGraphMemAttrUsedMemCurrent
+    type: uint64_t
+  - name: hipGraphMemAttrUsedMemHigh
+    type: uint64_t
+  - name: hipGraphMemAttrReservedMemCurrent
+    type: uint64_t
+  - name: hipGraphMemAttrReservedMemHigh
+    type: uint64_t
+hipMemRangeAttribute:
+  hip:
+  - name: hipMemRangeAttributeReadMostly
+    type: int
+  - name: hipMemRangeAttributePreferredLocation
+    type: int
+  - name: hipMemRangeAttributeAccessedBy
+    type: int
+    array: true
+  - name: hipMemRangeAttributeLastPrefetchLocation
+    type: int
+  - name: hipMemRangeAttributeCoherencyMode
+    type: hipMemRangeCoherencyMode
+hipStreamBatchMemOpType:
+  hip:
+  - name: hipStreamMemOpWaitValue32
+    member: waitValue
+  - name: hipStreamMemOpWriteValue32
+    member: writeValue
+  - name: hipStreamMemOpWaitValue64
+    member: waitValue
+  - name: hipStreamMemOpWriteValue64
+    member: writeValue
+  - name: hipStreamMemOpBarrier
+    member: memoryBarrier
+  - name: hipStreamMemOpFlushRemoteWrites
+    member: flushRemoteWrites

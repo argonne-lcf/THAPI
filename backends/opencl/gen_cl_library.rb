@@ -31,10 +31,4 @@ end
 
 print_typedefs(NAMING, enum: nil, function_pointer: nil, scalar: nil)
 
-# The keys of a device-partition property list that take a list of values, and
-# the constant that ends it: what the tracer walks the list with.
-puts '  PARTITION_VALUE_LISTS = {'
-DeviceFissionPropertyList::VALUE_LISTS.each { |type, lists| puts "    #{NAMING.class_name(type)} => #{lists}," }
-puts '  }.freeze'
-
 puts 'end'

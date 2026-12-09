@@ -15,7 +15,7 @@ require_relative 'yaml_ast'
 #
 # The row types are resolved with const_get against the top level: the classes
 # in utils/meta_parameters, plus any a backend defines for an API-specific
-# layout (opencl's DeviceFissionPropertyList).
+# layout.
 def load_meta_parameters(*filenames)
   spec = Hash.new { [] }
   filenames.each do |filename|

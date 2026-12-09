@@ -88,6 +88,7 @@ meta_parameters:
   cuModuleLoadDataEx:
     - [InArray, options, numOptions]
     - [InArray, optionValues, numOptions]
+    - [InKeyedBy, optionValues, options]
     - [OutScalar, module]
   cuModuleLoadFatBinary:
     - [OutScalar, module]
@@ -107,27 +108,33 @@ meta_parameters:
   cuLinkCreate:
     - [InArray, options, numOptions]
     - [InArray, optionValues, numOptions]
+    - [InKeyedBy, optionValues, options]
     - [OutScalar, stateOut]
   cuLinkCreate_v2:
     - [InArray, options, numOptions]
     - [InArray, optionValues, numOptions]
+    - [InKeyedBy, optionValues, options]
     - [OutScalar, stateOut]
   cuLinkAddData:
     - [InString, name]
     - [InArray, options, numOptions]
     - [InArray, optionValues, numOptions]
+    - [InKeyedBy, optionValues, options]
   cuLinkAddData_v2:
     - [InString, name]
     - [InArray, options, numOptions]
     - [InArray, optionValues, numOptions]
+    - [InKeyedBy, optionValues, options]
   cuLinkAddFile:
     - [InString, path]
     - [InArray, options, numOptions]
     - [InArray, optionValues, numOptions]
+    - [InKeyedBy, optionValues, options]
   cuLinkAddFile_v2:
     - [InString, path]
     - [InArray, options, numOptions]
     - [InArray, optionValues, numOptions]
+    - [InKeyedBy, optionValues, options]
   cuLinkComplete:
     - [OutScalar, cubinOut]
     - [OutScalar, sizeOut]
@@ -140,15 +147,19 @@ meta_parameters:
   cuLibraryLoadData:
     - [InArray, jitOptions, numJitOptions]
     - [InArray, jitOptionsValues, numJitOptions]
+    - [InKeyedBy, jitOptionsValues, jitOptions]
     - [InArray, libraryOptions, numLibraryOptions]
     - [InArray, libraryOptionValues, numLibraryOptions]
+    - [InKeyedBy, libraryOptionValues, libraryOptions]
     - [OutScalar, library]
   cuLibraryLoadFromFile:
     - [InString, fileName]
     - [InArray, jitOptions, numJitOptions]
     - [InArray, jitOptionsValues, numJitOptions]
+    - [InKeyedBy, jitOptionsValues, jitOptions]
     - [InArray, libraryOptions, numLibraryOptions]
     - [InArray, libraryOptionValues, numLibraryOptions]
+    - [InKeyedBy, libraryOptionValues, libraryOptions]
     - [OutScalar, library]
   cuLibraryGetKernel:
     - [InString, name]
@@ -327,23 +338,11 @@ meta_parameters:
   cuMemAllocAsync_ptsz:
     - [OutScalar, dptr]
   cuMemPoolSetAttribute:
-    - [InLTTng, value, lttng_ust_field_variable_length_blob, value_val, value, size_t, "\
-      attr == CU_MEMPOOL_ATTR_REUSE_FOLLOW_EVENT_DEPENDENCIES ? sizeof(int) : \
-      attr == CU_MEMPOOL_ATTR_REUSE_ALLOW_OPPORTUNISTIC ? sizeof(int) : \
-      attr == CU_MEMPOOL_ATTR_REUSE_ALLOW_INTERNAL_DEPENDENCIES ? sizeof(int) : \
-      attr == CU_MEMPOOL_ATTR_RELEASE_THRESHOLD ? sizeof(cuuint64_t) : \
-      attr == CU_MEMPOOL_ATTR_RESERVED_MEM_HIGH ? sizeof(cuuint64_t) : \
-      attr == CU_MEMPOOL_ATTR_USED_MEM_HIGH ? sizeof(cuuint64_t) : 0"]
+    - [InKeyedBlob, value, attr, cuda_keyed.yaml]
+    - [InKeyedBy, value, attr]
   cuMemPoolGetAttribute:
-    - [OutLTTng, value, lttng_ust_field_variable_length_blob, value_val, value, size_t, "\
-      attr == CU_MEMPOOL_ATTR_REUSE_FOLLOW_EVENT_DEPENDENCIES ? sizeof(int) : \
-      attr == CU_MEMPOOL_ATTR_REUSE_ALLOW_OPPORTUNISTIC ? sizeof(int) : \
-      attr == CU_MEMPOOL_ATTR_REUSE_ALLOW_INTERNAL_DEPENDENCIES ? sizeof(int) : \
-      attr == CU_MEMPOOL_ATTR_RELEASE_THRESHOLD ? sizeof(cuuint64_t) : \
-      attr == CU_MEMPOOL_ATTR_RESERVED_MEM_CURRENT ? sizeof(cuuint64_t) : \
-      attr == CU_MEMPOOL_ATTR_RESERVED_MEM_HIGH ? sizeof(cuuint64_t) : \
-      attr == CU_MEMPOOL_ATTR_USED_MEM_CURRENT ? sizeof(cuuint64_t) : \
-      attr == CU_MEMPOOL_ATTR_USED_MEM_HIGH ? sizeof(cuuint64_t) : 0"]
+    - [OutKeyedBlob, value, attr, cuda_keyed.yaml]
+    - [OutKeyedBy, value, attr]
   cuMemPoolSetAccess:
     - [InArray, map, count]
   cuMemPoolGetAccess:
@@ -373,49 +372,38 @@ meta_parameters:
     - [InScalar, prop]
     - [OutScalar, granularity]
   cuPointerGetAttribute:
-    - [OutLTTng, data, lttng_ust_field_variable_length_blob, data_val, data, size_t, "\
-      attribute == CU_POINTER_ATTRIBUTE_CONTEXT ? sizeof(CUcontext) : \
-      attribute == CU_POINTER_ATTRIBUTE_MEMORY_TYPE ? sizeof(unsigned int) : \
-      attribute == CU_POINTER_ATTRIBUTE_DEVICE_POINTER ? sizeof(CUdeviceptr) : \
-      attribute == CU_POINTER_ATTRIBUTE_HOST_POINTER ? sizeof(void *) : \
-      attribute == CU_POINTER_ATTRIBUTE_P2P_TOKENS ? sizeof(CUDA_POINTER_ATTRIBUTE_P2P_TOKENS) : \
-      attribute == CU_POINTER_ATTRIBUTE_SYNC_MEMOPS ? sizeof(int) : \
-      attribute == CU_POINTER_ATTRIBUTE_BUFFER_ID ? sizeof(unsigned long long) : \
-      attribute == CU_POINTER_ATTRIBUTE_IS_MANAGED ? sizeof(int) : \
-      attribute == CU_POINTER_ATTRIBUTE_DEVICE_ORDINAL ? sizeof(int) : \
-      attribute == CU_POINTER_ATTRIBUTE_IS_LEGACY_CUDA_IPC_CAPABLE ? sizeof(int) : \
-      attribute == CU_POINTER_ATTRIBUTE_RANGE_START_ADDR ? sizeof(void *) : \
-      attribute == CU_POINTER_ATTRIBUTE_RANGE_SIZE ? sizeof(size_t) : \
-      attribute == CU_POINTER_ATTRIBUTE_MAPPED ? sizeof(int) : \
-      attribute == CU_POINTER_ATTRIBUTE_ALLOWED_HANDLE_TYPES ? sizeof(CUmemAllocationHandleType) : \
-      attribute == CU_POINTER_ATTRIBUTE_IS_GPU_DIRECT_RDMA_CAPABLE ? sizeof(int) : \
-      attribute == CU_POINTER_ATTRIBUTE_ACCESS_FLAGS ? sizeof(CUDA_POINTER_ATTRIBUTE_ACCESS_FLAGS) : \
-      attribute == CU_POINTER_ATTRIBUTE_MEMPOOL_HANDLE ? sizeof(CUmemoryPool) : \
-      attribute == CU_POINTER_ATTRIBUTE_MAPPING_SIZE ? sizeof(size_t) : \
-      attribute == CU_POINTER_ATTRIBUTE_MAPPING_BASE_ADDR ? sizeof(void *) : \
-      attribute == CU_POINTER_ATTRIBUTE_MEMORY_BLOCK_ID ? sizeof(unsigned long long) : 0"]
+    - [OutKeyedBlob, data, attribute, cuda_keyed.yaml]
+    - [OutKeyedBy, data, attribute]
   cuMemRangeGetAttribute:
     - [OutArray, data, dataSize]
+    - [OutKeyedBy, data, attribute]
   cuMemRangeGetAttributes:
-    - [InArray, attributes, numAttributes]
-    - [InArray, dataSizes, numAttributes]
+    - [InOutArray, attributes, numAttributes]
+    - [InOutArray, dataSizes, numAttributes]
+    - [OutKeyedPointees, data, numAttributes, attributes, dataSizes]
   cuPointerSetAttribute:
-    - [InLTTng, value, lttng_ust_field_variable_length_blob, value_val, value, size_t, "attribute == CU_POINTER_ATTRIBUTE_SYNC_MEMOPS ? sizeof(uint8_t) : 0"]
+    - [InKeyedBlob, value, attribute, cuda_keyed.yaml]
+    - [InKeyedBy, value, attribute]
   cuPointerGetAttributes:
-    - [InArray, attributes, numAttributes]
+    - [InOutArray, attributes, numAttributes]
     - [OutArray, data, numAttributes]
+    - [OutKeyedPointees, data, numAttributes, attributes, cuda_keyed.yaml]
   cuStreamCreate:
     - [OutScalar, phStream]
   cuStreamCreateWithPriority:
     - [OutScalar, phStream]
   cuStreamGetAttribute:
     - [OutScalar, value]
+    - [OutKeyedBy, value, attr]
   cuStreamGetAttribute_ptsz:
     - [OutScalar, value_out]
+    - [OutKeyedBy, value_out, attr]
   cuStreamSetAttribute:
     - [InScalar, param]
+    - [InKeyedBy, param, attr]
   cuStreamSetAttribute_ptsz:
     - [InScalar, value]
+    - [InKeyedBy, value, attr]
   cuStreamGetPriority:
     - [OutScalar, priority]
   cuStreamGetPriority_ptsz:
@@ -626,15 +614,11 @@ meta_parameters:
   cuGraphMemFreeNodeGetParams:
     - [OutScalar, dptr_out]
   cuDeviceGetGraphMemAttribute:
-    - [OutLTTng, value, lttng_ust_field_variable_length_blob, value_val, value, size_t, "\
-      attr == CU_GRAPH_MEM_ATTR_USED_MEM_CURRENT ? sizeof(cuuint64_t) : \
-      attr == CU_GRAPH_MEM_ATTR_USED_MEM_HIGH ? sizeof(cuuint64_t) : \
-      attr == CU_GRAPH_MEM_ATTR_RESERVED_MEM_CURRENT ? sizeof(cuuint64_t) : \
-      attr == CU_GRAPH_MEM_ATTR_RESERVED_MEM_HIGH ? sizeof(cuuint64_t) : 0"]
+    - [OutKeyedBlob, value, attr, cuda_keyed.yaml]
+    - [OutKeyedBy, value, attr]
   cuDeviceSetGraphMemAttribute:
-    - [InLTTng, value, lttng_ust_field_variable_length_blob, value_val, value, size_t, "\
-      attr == CU_GRAPH_MEM_ATTR_USED_MEM_HIGH ? sizeof(cuuint64_t) : \
-      attr == CU_GRAPH_MEM_ATTR_RESERVED_MEM_HIGH ? sizeof(cuuint64_t) : 0"]
+    - [InKeyedBlob, value, attr, cuda_keyed.yaml]
+    - [InKeyedBy, value, attr]
   cuGraphClone:
     - [OutScalar, phGraphClone]
   cuGraphNodeFindInClone:
@@ -706,8 +690,10 @@ meta_parameters:
     - [OutScalar, resultInfo]
   cuGraphKernelNodeGetAttribute:
     - [OutScalar, value_out]
+    - [OutKeyedBy, value_out, attr]
   cuGraphKernelNodeSetAttribute:
     - [InScalar, value]
+    - [InKeyedBy, value, attr]
   cuGraphDebugDotPrint:
     - [InString, path]
   cuUserObjectCreate:
@@ -826,15 +812,19 @@ meta_parameters:
   cuCoredumpGetAttribute:
     - [InOutScalar, size]
     - [OutArray, value, size]
+    - [OutKeyedBy, value, attrib]
   cuCoredumpGetAttributeGlobal:
     - [InOutScalar, size]
     - [OutArray, value, size]
+    - [OutKeyedBy, value, attrib]
   cuCoredumpSetAttribute:
     - [InOutScalar, size]
     - [InArray, value, size]
+    - [InKeyedBy, value, attrib]
   cuCoredumpSetAttributeGlobal:
     - [InOutScalar, size]
     - [InArray, value, size]
+    - [InKeyedBy, value, attrib]
   cuGetExportTable:
     - [InScalar, pExportTableId]
     - [OutScalar, ppExportTable]

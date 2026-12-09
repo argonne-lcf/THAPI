@@ -120,6 +120,7 @@ EXTRA_DIST += \
 
 ML_CUDA_FILES = \
 	$(srcdir)/cuda_meta_parameters.yaml \
+	$(srcdir)/cuda_keyed.yaml \
 	$(srcdir)/cuda_exports_meta_parameters.yaml
 
 EXTRA_DIST += $(ML_CUDA_FILES)

@@ -212,7 +212,8 @@ EXTRA_DIST += \
 	hip_missing_apis.h
 
 ML_HIP_FILES = \
-	$(srcdir)/hip_meta_parameters.yaml
+	$(srcdir)/hip_meta_parameters.yaml \
+	$(srcdir)/hip_keyed.yaml
 
 EXTRA_DIST += \
 	$(ML_HIP_FILES)

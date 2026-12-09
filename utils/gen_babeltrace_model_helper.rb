@@ -75,20 +75,22 @@ def element_field_class(registry, lttng, lttng_name)
   fc
 end
 
-# Raw bytes -- whether recorded as text or as a blob -- may really be a struct.
-# Resolve the typedef chain to its underlying name, and when that names a struct
-# say which FFI class reads it back.
+# Raw bytes -- whether recorded as text or as a blob -- may really be a struct
+# or a union. Resolve the typedef chain to its underlying name, and when that
+# names one say which FFI class reads it back.
 def name_packed_struct(registry, member, type)
-  types_by_name = registry.types_by_name
-  t = type.sub(' *', '')
-  t = types_by_name[t].type.name while types_by_name.include?(t) && types_by_name[t].type.is_a?(YAMLCAst::CustomType)
-  member[:metadata] = { be_class: registry.class_namer.call(t) } if registry.struct_names.include?(t)
+  t = typedef_target(registry.types_by_name, type.sub(' *', ''))
+  union = registry.types_by_name[t]&.type.is_a?(YAMLCAst::Union)
+  member[:metadata] = { be_class: registry.class_namer.call(t) } if registry.struct_names.include?(t) || union
 end
 
-# An integer whose type is an enum or a set of flags names the class that
-# reads it back, whether the field holds one or an array of them.
+# An integer whose type is an enum or a set of flags, or a typedef of one,
+# names the class that reads it back, whether the field holds one or an array.
 def name_enum(registry, member, type)
-  return unless registry.enum_names.include?(type) || registry.bitfield_names.include?(type)
+  named = ->(t) { registry.enum_names.include?(t) || registry.bitfield_names.include?(t) }
+  # A typedef of an enum typedef (CUstreamAttrID is CUlaunchAttributeID).
+  type = typedef_target(registry.types_by_name, type) unless named.call(type)
+  return unless named.call(type)
 
   member[:metadata] = { be_class: registry.class_namer.call(type) }
 end
@@ -175,7 +177,7 @@ def get_fields_types_name(c, dir)
           when :stop  then Out
           end
 
-  fields + c.meta_parameters.select { |m| phase.nil? || m.is_a?(phase) }.collect do |m|
+  fields + c.meta_parameters.select { |m| (phase.nil? || m.is_a?(phase)) && m.lttng_type_for(dir) }.collect do |m|
     meta_parameter_types_name(m, dir)
   end.flatten(1)
 end
@@ -194,7 +196,36 @@ end
 
 # The name has to match the one the tracepoint provider declares.
 def gen_event_bt_model(registry, provider, c, dir = nil)
-  gen_bt_event(registry, provider, tracepoint_event_name(c, dir), get_fields_types_name(c, dir))
+  event = gen_bt_event(registry, provider, tracepoint_event_name(c, dir), get_fields_types_name(c, dir))
+  name_keys(c, dir, event)
+  event
+end
+
+# A keyed value (InKeyedBy, OutKeyedBy, InPropertyList) names the field of its
+# event that holds its key, and the key's type: the printer decodes the value
+# by them. The key field is a scalar (one value), another array (a value per
+# key: cuModuleLoadDataEx's options), or the value field itself (a property
+# list, keys and values alternating).
+def name_keys(c, dir, event)
+  members = event.dig(:payload_field_class, :members).to_a.to_h { |m| [m[:name], m] }
+  traced = lambda do |name|
+    c.meta_parameters.find { |m| m.name == name && !m.respond_to?(:key_field) && m.lttng_type_for(dir) }
+  end
+  c.meta_parameters.select { |m| m.respond_to?(:key_field) }.each do |k|
+    value = k.respond_to?(:own_value?) ? k : c.meta_parameters.find { |m| m.name == k.value && m.lttng_type_for(dir) }
+    field = value.lttng_type_for(dir) && members[value.lttng_type_for(dir).name.to_s] if value
+    key_meta = traced.call(k.name) unless k.value == k.name
+    key_name = key_meta ? key_meta.lttng_type_for(dir).name.to_s : k.key_field
+    key = members[key_name]
+    next unless field && key
+
+    fc = key[:field_class]
+    (field[:metadata] ||= {}).merge!(key: key_name, key_type: (fc[:element_field_class] || fc)[:cast_type])
+    field[:metadata][:pairs] = true if fc[:element_field_class] && key_name != field[:name]
+    field[:metadata][:blob] = true if field[:field_class][:type].start_with?('blob')
+    sizes = k.respond_to?(:sizes) && k.sizes && traced.call(k.sizes)
+    field[:metadata][:sizes] = sizes.lttng_type_for(dir).name.to_s if sizes
+  end
 end
 
 # The event classes of a declared event, as [name, the key of its fields]: one,

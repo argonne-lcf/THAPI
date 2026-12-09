@@ -52,10 +52,11 @@
          <enum value="0x1062"        name="CL_DEVICE_BUILT_IN_KERNELS_WITH_VERSION"/>
          <enum value="0x1063"        name="CL_DEVICE_ATOMIC_MEMORY_CAPABILITIES"/>
          <enum value="0x1064"        name="CL_DEVICE_ATOMIC_FENCE_CAPABILITIES"/>
-@@ -2983,6 +2975,90 @@
+@@ -2982,6 +2974,90 @@
+             <param><type>cl_GLint</type>                   <name>miplevel</name></param>
              <param><type>cl_GLuint</type>                  <name>texture</name></param>
              <param><type>cl_int</type>*                    <name>errcode_ret</name></param>
-         </command>
++        </command>
 +        <command suffix="CL_API_SUFFIX__VERSION_1_0">
 +            <proto><type>cl_mem</type>                          <name>clCreateImageWithPropertiesINTEL</name></proto>
 +            <param><type>cl_context</type>                      <name>context</name></param>
@@ -139,37 +140,9 @@
 +            <param><type>cl_uint</type>                    <name>num_events_in_wait_list</name></param>
 +            <param>const <type>cl_event</type>*            <name>event_wait_list</name></param>
 +            <param><type>cl_event</type>*                  <name>event</name></param>
-+        </command>
+         </command>
          <command suffix="CL_API_SUFFIX__VERSION_1_2">
              <proto><type>cl_int</type>                     <name>clGetDeviceIDsFromVA_APIMediaAdapterINTEL</name></proto>
-             <param><type>cl_platform_id</type>             <name>platform</name></param>
-@@ -5073,7 +5149,7 @@
-             <enum name="CL_DEVICE_PARTITION_BY_COUNTS_LIST_END"/>
-             <enum name="CL_DEVICE_PARTITION_BY_AFFINITY_DOMAIN"/>
-         </require>
--        <require comment="cl_device_affinity_domain">
-+        <require comment="cl_device_affinity_domain - bitfield">
-             <enum name="CL_DEVICE_AFFINITY_DOMAIN_NUMA"/>
-             <enum name="CL_DEVICE_AFFINITY_DOMAIN_L4_CACHE"/>
-             <enum name="CL_DEVICE_AFFINITY_DOMAIN_L3_CACHE"/>
-@@ -5218,7 +5294,7 @@
-             <enum name="CL_QUEUE_ON_DEVICE"/>
-             <enum name="CL_QUEUE_ON_DEVICE_DEFAULT"/>
-         </require>
--        <require comment="cl_device_svm_capabilities">
-+        <require comment="cl_device_svm_capabilities - bitfield">
-             <enum name="CL_DEVICE_SVM_COARSE_GRAIN_BUFFER"/>
-             <enum name="CL_DEVICE_SVM_FINE_GRAIN_BUFFER"/>
-             <enum name="CL_DEVICE_SVM_FINE_GRAIN_SYSTEM"/>
-@@ -5258,7 +5334,7 @@
-         <require comment="cl_program_build_info">
-             <enum name="CL_PROGRAM_BUILD_GLOBAL_VARIABLE_TOTAL_SIZE"/>
-         </require>
--        <require comment="cl_kernel_arg_type_qualifier">
-+        <require comment="cl_kernel_arg_type_qualifier - bitfield">
-             <enum name="CL_KERNEL_ARG_TYPE_PIPE"/>
-         </require>
-         <require comment="cl_kernel_exec_info">
 @@ -5597,12 +5673,12 @@
              <require>
                  <type name="CL/cl.h"/>
@@ -181,7 +154,7 @@
                  <enum name="CL_COMMAND_RELEASE_EGL_OBJECTS_KHR"/>
              </require>
 -            <require comment="Error type for clCreateFromEGLImageKHR">
-+            <require comment="Error codes for clCreateFromEGLImageKHR">
++            <require comment="Error codes">
                  <enum name="CL_INVALID_EGL_OBJECT_KHR"/>
                  <enum name="CL_EGL_RESOURCE_NOT_ACQUIRED_KHR"/>
              </require>
@@ -194,15 +167,6 @@
                  <enum name="CL_AFFINITY_DOMAIN_L1_CACHE_EXT"/>
                  <enum name="CL_AFFINITY_DOMAIN_L2_CACHE_EXT"/>
                  <enum name="CL_AFFINITY_DOMAIN_L3_CACHE_EXT"/>
-@@ -5907,7 +5983,7 @@
-             <require>
-                 <type name="cl_mem_migration_flags_ext"/>
-             </require>
--            <require comment="cl_mem_migration_flags_ext">
-+            <require comment="cl_mem_migration_flags_ext - bitfield">
-                 <enum name="CL_MIGRATE_MEM_OBJECT_HOST_EXT"/>
-             </require>
-             <require comment="cl_command_type">
 @@ -6712,7 +6788,7 @@
                  <enum name="CL_DEVICE_CROSS_DEVICE_SHARED_MEM_CAPABILITIES_INTEL"/>
                  <enum name="CL_DEVICE_SHARED_SYSTEM_MEM_CAPABILITIES_INTEL"/>

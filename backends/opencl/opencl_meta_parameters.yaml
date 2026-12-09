@@ -2,15 +2,12 @@
 meta_parameters:
   clGetPlatformIDs:
     - [ OutScalar, num_platforms ]
-    - [ OutArray, platforms, num_entries ]
+    - [ OutArray, platforms, num_entries, num_platforms ]
   clGetDeviceIDs:
     - [ OutScalar, num_devices ]
-    - [ OutArray, devices, num_entries ]
+    - [ OutArray, devices, num_entries, num_devices ]
   clCreateContext:
-    - [ InNullArray, properties ]
     - [ InArray, devices, num_devices ]
-  clCreateContextFromType:
-    - [ InNullArray, properties ]
   clEnqueueNDRangeKernel:
     - [ InArray, global_work_offset, work_dim ]
     - [ InArray, global_work_size, work_dim ]
@@ -19,7 +16,7 @@ meta_parameters:
     - [ OutScalar, old_properties ]
   clGetSupportedImageFormats:
     - [ OutScalar, num_image_formats ]
-    - [ OutArray, image_formats, num_entries ]
+    - [ OutArray, image_formats, num_entries, num_image_formats ]
   clCreateProgramWithSource:
     - [ InArray, strings, count ]
     - [ InArray, lengths, count ]
@@ -34,7 +31,7 @@ meta_parameters:
   clCreateKernel:
     - [ InString, kernel_name ]
   clCreateKernelsInProgram:
-    - [ OutArray, kernels, num_kernels ]
+    - [ OutArray, kernels, num_kernels, num_kernels_ret ]
     - [ OutScalar, num_kernels_ret ]
   clSetKernelArg:
     - [ InArray, arg_value, arg_size ]
@@ -84,13 +81,11 @@ meta_parameters:
     - [ InFixedArray, dst_origin, 3 ]
     - [ InFixedArray, region, 3 ]
   clCreateSubDevicesEXT:
-    - [ DeviceFissionPropertyList, properties ]
     - [ OutScalar, num_devices ]
-    - [ OutArray, out_devices, num_entries ]
+    - [ OutArray, out_devices, num_entries, num_devices ]
   clCreateSubDevices:
-    - [ DeviceFissionPropertyList, properties ]
     - [ OutScalar, num_devices_ret ]
-    - [ OutArray, out_devices, num_devices ]
+    - [ OutArray, out_devices, num_devices, num_devices_ret ]
   clCreateProgramWithBuiltInKernels:
     - [ InArray, device_list, num_devices ]
     - [ InString, kernel_names ]
@@ -123,24 +118,14 @@ meta_parameters:
     - [ InString, func_name ]
   clGetExtensionFunctionAddressForPlatform:
     - [ InString, func_name ]
-  clCreateFromEGLImageKHR:
-    - [ InNullArray, properties ]
   clEnqueueAcquireEGLObjectsKHR:
     - [ InArray, mem_objects, num_objects ]
   clEnqueueReleaseEGLObjectsKHR:
     - [ InArray, mem_objects, num_objects ]
-  clCreateCommandQueueWithProperties:
-    - [ InNullArray, properties ]
-  clCreateCommandQueueWithPropertiesKHR:
-    - [ InNullArray, properties ]
-  clCreatePipe:
-    - [ InNullArray, properties ]
   clEnqueueSVMFree:
     - [ InArray, svm_pointers, num_svm_pointers ]
   clEnqueueSVMMemFill:
     - [ InArray, pattern, pattern_size ]
-  clCreateSamplerWithProperties:
-    - [ InNullArray, sampler_properties ]
   clSetKernelExecInfo:
     - [ InArray, param_value, param_value_size ]
   clEnqueueSVMMigrateMem:
@@ -155,20 +140,14 @@ meta_parameters:
     - [ InArray, input_value, input_value_size ]
   clSetProgramSpecializationConstant:
     - [ InArray, spec_value, spec_size ]
-  clCreateBufferWithProperties:
-    - [ InNullArray, properties ]
   clCreateImageWithProperties:
-    - [ InNullArray, properties ]
     - [ InScalar, image_format ]
     - [ InScalar, image_desc ]
   clGetKernelSuggestedLocalWorkSizeKHR:
     - [ InArray, global_work_offset, work_dim]
     - [ InArray, global_work_size, work_dim]
     - [ OutArray, suggested_local_work_size, work_dim]
-  clCreateBufferWithPropertiesINTEL:
-    - [ InNullArray, properties ]
   clCreateImageWithPropertiesINTEL:
-    - [ InNullArray, properties ]
     - [ InScalar, image_format ]
     - [ InScalar, image_desc ]
   clGetImageParamsINTEL:
@@ -183,12 +162,6 @@ meta_parameters:
     - [ InArray, values, count ]
     - [ OutArray, offsets, count ]
     - [ OutArray, values, count ]
-  clHostMemAllocINTEL:
-    - [ InNullArray, properties ]
-  clDeviceMemAllocINTEL:
-    - [ InNullArray, properties ]
-  clSharedMemAllocINTEL:
-    - [ InNullArray, properties ]
   clEnqueueMemFillINTEL:
     - [ InArray, pattern, pattern_size ]
   clGetDeviceFunctionPointerINTEL:

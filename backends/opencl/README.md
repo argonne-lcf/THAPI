@@ -136,8 +136,7 @@ Only the first kind is about entry points; the others adapt the registry to THAP
 | Hunk | Why | Without it |
 |---|---|---|
 | Intel `<command>`s (and their types) | Intel entry points that neither the headers nor upstream `cl.xml` declare. The same list as `opencl_missing_apis.h` (`check_missing_apis.sh` checks both agree). | not traced |
-| A type name put in a `<require comment>` | `gen_opencl_xml_yaml.rb` gives each type of `supported_enums.yaml` the values of the `<require>`s whose comment contains its name, followed by a space or the end. | a type no comment names stops the generator (`no <require comment> of cl.xml names ...`); otherwise its values are missing from `cl_library.rb` |
-| ` - bitfield` added to a comment | marks the type as a bitfield | the type is an enum in `cl_library.rb`: one name printed instead of OR'ed flags |
+| A type name put in a `<require comment>` | `gen_opencl_xml_yaml.rb` gives each type the headers declare the values of the `<require>`s whose comment names it (`Error codes` names `cl_errcode`). | its values are missing from `cl_library.rb`: printed as numbers |
 | C casts in enum values replaced by plain values | `gen_cl_library.rb` reads a value as a literal or `(1 << n)`; a cast is neither | those values are printed without a name |
 | `_KHR` aliases of core enums removed | same value as the core name; an enum's value-to-name table keeps the last one | the `_KHR` name printed instead of the core one |
 
