@@ -53,24 +53,24 @@ struct data_s {
   std::unordered_map<hpt_t, fn_ts_t> hpt_profiled_function_name_and_ts;
   std::unordered_map<hp_event_t, fn_ts_t> hp_event_to_function_name_and_ts;
 
-  // State for hardware kernel times (HES, see tracer_cuda_helpers.include.c).
-  // The launch (hw_kernel_launch, in the launching thread) and the kernel
-  // record (hw_kernel_times, from CUPTI buffers) share CUPTI's correlation id.
+  // State for CUPTI kernel times (see tracer_cuda_helpers.include.c).
+  // The launch (cupti_kernel_launch, in the launching thread) and the kernel
+  // record (cupti_kernel_times, from CUPTI buffers) share CUPTI's correlation id.
   // Either can come first.
-  struct hw_launch_s {
+  struct cupti_launch_s {
     thapi_function_name fn_name;
     int64_t launch_ts;
     thread_id_t vtid;
     CUdevice dev;
   };
-  struct hw_times_s {
+  struct cupti_times_s {
     uint64_t start;
     uint64_t end;
   };
-  std::unordered_map<std::tuple<hostname_t, process_id_t, uint32_t>, hw_launch_s>
-      hw_correlation_to_launch;
-  std::unordered_map<std::tuple<hostname_t, process_id_t, uint32_t>, hw_times_s>
-      hw_correlation_to_times;
+  std::unordered_map<std::tuple<hostname_t, process_id_t, uint32_t>, cupti_launch_s>
+      cupti_correlation_to_launch;
+  std::unordered_map<std::tuple<hostname_t, process_id_t, uint32_t>, cupti_times_s>
+      cupti_correlation_to_times;
 
   // Encapsulate complex context management state
   CUDAContextManager context_manager;
@@ -291,58 +291,55 @@ static void profiling_callback_results(void *btx_handle,
                                    fn_name.c_str(), delta, dev, dev, err, metadata);
 }
 
-static void hw_kernel_push(void *btx_handle,
-                           const char *hostname,
-                           int64_t vpid,
-                           const data_t::hw_launch_s &l,
-                           const data_t::hw_times_s &times) {
+static void cupti_kernel_push(void *btx_handle,
+                              const char *hostname,
+                              int64_t vpid,
+                              const data_t::cupti_launch_s &l,
+                              const data_t::cupti_times_s &times) {
   btx_push_message_interval_device(btx_handle, hostname, vpid, l.vtid, l.launch_ts, BACKEND_CUDA,
                                    l.fn_name.c_str(), times.end - times.start, l.dev, l.dev, false,
                                    "");
 }
 
-static void hw_kernel_launch_callback(void *btx_handle,
-                                      void *usr_data,
-                                      int64_t ts,
-                                      const char *hostname,
-                                      int64_t vpid,
-                                      uint64_t vtid,
-                                      uint32_t correlationId) {
+static void cupti_kernel_launch_callback(void *btx_handle,
+                                         void *usr_data,
+                                         int64_t ts,
+                                         const char *hostname,
+                                         int64_t vpid,
+                                         uint64_t vtid,
+                                         uint32_t correlationId) {
   auto state = static_cast<data_t *>(usr_data);
   const auto [fn_name, launch_ts] =
       thapi_at(state->hpt_profiled_function_name_and_ts, hpt_t{hostname, vpid, vtid});
   auto dev =
       thapi_at(state->hpt_function_name_to_dev, hpt_function_name_t{hostname, vpid, vtid, fn_name});
-  const data_t::hw_launch_s launch{fn_name, launch_ts, vtid, dev};
-  auto it = state->hw_correlation_to_times.find({hostname, vpid, correlationId});
-  if (it == state->hw_correlation_to_times.end()) {
-    state->hw_correlation_to_launch[{hostname, vpid, correlationId}] = launch;
+  const data_t::cupti_launch_s launch{fn_name, launch_ts, vtid, dev};
+  auto it = state->cupti_correlation_to_times.find({hostname, vpid, correlationId});
+  if (it == state->cupti_correlation_to_times.end()) {
+    state->cupti_correlation_to_launch[{hostname, vpid, correlationId}] = launch;
     return;
   }
-  hw_kernel_push(btx_handle, hostname, vpid, launch, it->second);
-  state->hw_correlation_to_times.erase(it);
+  cupti_kernel_push(btx_handle, hostname, vpid, launch, it->second);
+  state->cupti_correlation_to_times.erase(it);
 }
 
-static void hw_kernel_times_callback(void *btx_handle,
-                                     void *usr_data,
-                                     int64_t ts,
-                                     const char *hostname,
-                                     int64_t vpid,
-                                     uint64_t vtid,
-                                     uint32_t correlationId,
-                                     uint32_t deviceId,
-                                     uint32_t streamId,
-                                     int64_t gridId,
-                                     uint64_t start,
-                                     uint64_t end) {
+static void cupti_kernel_times_callback(void *btx_handle,
+                                        void *usr_data,
+                                        int64_t ts,
+                                        const char *hostname,
+                                        int64_t vpid,
+                                        uint64_t vtid,
+                                        uint32_t correlationId,
+                                        uint64_t start,
+                                        uint64_t end) {
   auto state = static_cast<data_t *>(usr_data);
-  auto it = state->hw_correlation_to_launch.find({hostname, vpid, correlationId});
-  if (it == state->hw_correlation_to_launch.end()) {
-    state->hw_correlation_to_times[{hostname, vpid, correlationId}] = {start, end};
+  auto it = state->cupti_correlation_to_launch.find({hostname, vpid, correlationId});
+  if (it == state->cupti_correlation_to_launch.end()) {
+    state->cupti_correlation_to_times[{hostname, vpid, correlationId}] = {start, end};
     return;
   }
-  hw_kernel_push(btx_handle, hostname, vpid, it->second, {start, end});
-  state->hw_correlation_to_launch.erase(it);
+  cupti_kernel_push(btx_handle, hostname, vpid, it->second, {start, end});
+  state->cupti_correlation_to_launch.erase(it);
 }
 
 // ===============================
@@ -535,10 +532,10 @@ void btx_register_usr_callbacks(void *btx_handle) {
   btx_register_callbacks_lttng_ust_cuda_profiling_event_profiling(btx_handle, &profiling_callback);
   btx_register_callbacks_lttng_ust_cuda_profiling_event_profiling_results(
       btx_handle, &profiling_callback_results);
-  btx_register_callbacks_lttng_ust_cuda_profiling_hw_kernel_launch(btx_handle,
-                                                                   &hw_kernel_launch_callback);
-  btx_register_callbacks_lttng_ust_cuda_profiling_hw_kernel_times(btx_handle,
-                                                                  &hw_kernel_times_callback);
+  btx_register_callbacks_lttng_ust_cuda_profiling_cupti_kernel_launch(
+      btx_handle, &cupti_kernel_launch_callback);
+  btx_register_callbacks_lttng_ust_cuda_profiling_cupti_kernel_times(btx_handle,
+                                                                     &cupti_kernel_times_callback);
 
   // Context handling
   REGISTER_ASSOCIATED_CALLBACK(primary_ctx_retain_entry);

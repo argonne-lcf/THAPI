@@ -603,18 +603,18 @@ static void _profile_event_results(struct _cuda_event_s *ev) {
 }
 
 /* Kernel times from CUPTI kernel records, measured by the GPU itself (HES)
-   on Blackwell and later; on older GPUs CUPTI instruments the kernels. CUPTI
-   is dlopen'ed, never linked. We use our own CUPTI 13 subscriber. CUPTI calls us back
-   inside each launch with the correlation id of its kernel record; we trace
-   the id at launch and the kernel records, and the babeltrace plugin joins
-   them.
+   on Blackwell and later; on older GPUs CUPTI instruments the kernels.
+   CUPTI is dlopen'ed, never linked, and we use our own CUPTI 13 subscriber.
+   CUPTI calls us back inside each launch with the correlation id of its
+   kernel record; we trace the id at launch and the kernel records, and the
+   babeltrace plugin joins them.
    Once a CUPTI 13 subscriber exists, CUPTI refuses the older
    single-subscriber calls, so we also define those and run them on a
    subscriber of the application's own (see "Application CUPTI calls"). */
-#define _CUPTI_ACTIVITY_KIND_CONCURRENT_KERNEL 10
-#define _CUPTI_ACTIVITY_ATTR_ZEROED_OUT_ACTIVITY_BUFFER 5
 #define _CUPTI_ACTIVITY_KIND_DEVICE 8
 #define _CUPTI_ACTIVITY_KIND_CONTEXT 9
+#define _CUPTI_ACTIVITY_KIND_CONCURRENT_KERNEL 10
+#define _CUPTI_ACTIVITY_ATTR_ZEROED_OUT_ACTIVITY_BUFFER 5
 #define _CUPTI_ACTIVITY_ATTR_ENABLE_HES 13
 #define _CUPTI_ACTIVITY_ATTR_ENABLE_KERNEL_LATENCY_TIMESTAMPS 15
 #define _CUPTI_ACTIVITY_ATTR_ENABLE_ALL_SYNC_RECORDS 16
@@ -626,27 +626,18 @@ static void _profile_event_results(struct _cuda_event_s *ev) {
 #define _CUPTI_CBID_STATE_FATAL_ERROR 1
 #define _CUPTI_CBID_STATE_ERROR 2
 
-struct _cupti_activity {
-  uint32_t kind;
-};
-
-/* Start of CUpti_ActivityKernel4 to CUpti_ActivityKernel11 (CUDA 9 to 13) */
+/* Start of CUpti_ActivityKernel4 to CUpti_ActivityKernel11 (CUDA 9 to 13).
+   Every record starts with its kind. */
 struct _cupti_kernel {
   uint32_t kind;
   uint32_t unused0[3];
   uint64_t start;
   uint64_t end;
-  uint64_t completed;
-  uint32_t deviceId;
-  uint32_t contextId;
-  uint32_t streamId;
-  uint32_t unused1[10];
+  uint32_t unused1[15];
   uint32_t correlationId;
-  int64_t gridId;
 };
 _Static_assert(offsetof(struct _cupti_kernel, start) == 16, "CUpti_ActivityKernel layout");
 _Static_assert(offsetof(struct _cupti_kernel, correlationId) == 92, "CUpti_ActivityKernel layout");
-_Static_assert(offsetof(struct _cupti_kernel, gridId) == 96, "CUpti_ActivityKernel layout");
 
 /* Start of CUpti_CallbackData */
 struct _cupti_callback_data {
@@ -668,22 +659,25 @@ struct _cupti_subscriber_params {
 };
 _Static_assert(sizeof(struct _cupti_subscriber_params) == 40, "CUpti_SubscriberParams layout");
 
-static int _do_hw_profile = 0;
-static __thread uint32_t _hw_correlation;
+static int _do_cupti_profile = 0;
+static __thread uint32_t _cupti_correlation;
 static void *_cupti_handle;
 static void *_cupti_subscriber;
+static int (*_cupti_subscribe)(void **, void *, void *, struct _cupti_subscriber_params *);
+static int (*_cupti_set_attribute)(void *, int, size_t *, void *);
+static int (*_cupti_get_attribute)(void *, int, size_t *, void *);
 static int (*_cupti_get_next_record)(void *subscriber,
                                      uint8_t *buffer,
                                      size_t size,
-                                     struct _cupti_activity **r);
+                                     struct _cupti_kernel **r);
 static int (*_cupti_flush_all)(uint32_t flag);
 static int (*_cupti_disable)(void *subscriber, int kind, void *config);
 
-static inline void _hw_profile_start(void) { _hw_correlation = 0; }
+static inline void _cupti_profile_start(void) { _cupti_correlation = 0; }
 
-static inline void _hw_profile_stop(CUresult status) {
-  if (status == CUDA_SUCCESS && _hw_correlation)
-    tracepoint(lttng_ust_cuda_profiling, hw_kernel_launch, _hw_correlation);
+static inline void _cupti_profile_stop(CUresult status) {
+  if (status == CUDA_SUCCESS && _cupti_correlation)
+    tracepoint(lttng_ust_cuda_profiling, cupti_kernel_launch, _cupti_correlation);
 }
 
 /* CUPTI asks for buffers inside kernel launches. Hand it small zeroed
@@ -728,36 +722,32 @@ _cupti_buffer_requested(uint8_t **buffer, size_t *size, size_t *maxNumRecords, v
 static void _cupti_buffer_completed(uint8_t *buffer, size_t size, size_t validSize, void *info) {
   (void)size;
   (void)info;
-  struct _cupti_activity *r = NULL;
-  while (_cupti_get_next_record(_cupti_subscriber, buffer, validSize, &r) == 0) {
-    if (r->kind == _CUPTI_ACTIVITY_KIND_CONCURRENT_KERNEL) {
-      struct _cupti_kernel *k = (struct _cupti_kernel *)r;
-      tracepoint(lttng_ust_cuda_profiling, hw_kernel_times, k->correlationId, k->deviceId,
-                 k->streamId, k->gridId, k->start, k->end);
-    }
-  }
+  struct _cupti_kernel *k = NULL;
+  while (_cupti_get_next_record(_cupti_subscriber, buffer, validSize, &k) == 0)
+    if (k->kind == _CUPTI_ACTIVITY_KIND_CONCURRENT_KERNEL)
+      tracepoint(lttng_ust_cuda_profiling, cupti_kernel_times, k->correlationId, k->start, k->end);
   memset(buffer, 0, validSize);
   _cupti_buffer_put(buffer);
 }
 
-/* Inside a launch: the correlation id of its kernel record. CUPTI also
-   reports through its state callbacks when it cannot keep the hardware
-   path; stop asking for kernel records then. */
+/* Inside a launch: the correlation id of its kernel record. When CUPTI
+   reports an error through its state callbacks, stop asking for kernel
+   records. */
 static void _cupti_callback(void *userdata, int domain, uint32_t cbid, const void *data) {
   (void)userdata;
   if (domain == _CUPTI_CB_DOMAIN_DRIVER_API) {
     const struct _cupti_callback_data *d = (const struct _cupti_callback_data *)data;
     if (d->callbackSite == _CUPTI_API_ENTER)
-      _hw_correlation = d->correlationId;
+      _cupti_correlation = d->correlationId;
   } else if (domain == _CUPTI_CB_DOMAIN_STATE &&
              (cbid == _CUPTI_CBID_STATE_ERROR || cbid == _CUPTI_CBID_STATE_FATAL_ERROR)) {
-    _do_hw_profile = 0;
+    _do_cupti_profile = 0;
     _cupti_disable(_cupti_subscriber, _CUPTI_ACTIVITY_KIND_CONCURRENT_KERNEL, NULL);
   }
 }
 
-static void _hw_profile_flush(void) {
-  if (_do_hw_profile)
+static void _cupti_profile_flush(void) {
+  if (_do_cupti_profile)
     _cupti_flush_all(1);
 }
 
@@ -822,53 +812,52 @@ static void *_dlopen_cupti(void) {
 static void _cupti_redirect_all(void);
 
 /* Why we keep the cudaEvent pair, with LTTNG_UST_CUDA_VERBOSE */
-static void _hw_profile_fallback(const char *why, int r) {
+static void _cupti_profile_fallback(const char *why, int r) {
   if (getenv("LTTNG_UST_CUDA_VERBOSE"))
     fprintf(stderr, "THAPI: CUDA kernel times from cudaEvents: %s (%d)\n", why, r);
 }
 
 /* After cuInit, before the application uses CUPTI: HES must be on before
    any subscriber enables an activity. GPUs without HES refuse it. */
-static void _hw_profile_init(void) {
-  const char *s = getenv("LTTNG_UST_CUDA_PROFILE_HW");
+static void _cupti_profile_init(void) {
+  const char *s = getenv("LTTNG_UST_CUDA_PROFILE_CUPTI");
   if (s && !strcmp(s, "0"))
     return;
   void *h = _dlopen_cupti();
   if (!h)
-    return _hw_profile_fallback("no CUPTI 13 or later", 0);
-  int (*subscribe)(void **, void *, void *, struct _cupti_subscriber_params *) =
-      dlsym(h, "cuptiSubscribe_v2");
+    return _cupti_profile_fallback("no CUPTI 13 or later", 0);
   int (*enable_domain)(uint32_t, void *, int) = dlsym(h, "cuptiEnableDomain");
-  int (*set_attribute)(void *, int, size_t *, void *) = dlsym(h, "cuptiActivitySetAttribute_v2");
-  int (*get_attribute)(void *, int, size_t *, void *) = dlsym(h, "cuptiActivityGetAttribute_v2");
   int (*register_callbacks)(void *, void *, void *) = dlsym(h, "cuptiActivityRegisterCallbacks_v2");
   int (*enable)(void *, int, void *) = dlsym(h, "cuptiActivityEnable_v2");
   int (*enable_and_dump)(void *, int, void *) = dlsym(h, "cuptiActivityEnableAndDump_v2");
   int (*enable_callback)(uint32_t, void *, int, uint32_t) = dlsym(h, "cuptiEnableCallback");
+  _cupti_subscribe = dlsym(h, "cuptiSubscribe_v2");
+  _cupti_set_attribute = dlsym(h, "cuptiActivitySetAttribute_v2");
+  _cupti_get_attribute = dlsym(h, "cuptiActivityGetAttribute_v2");
   _cupti_get_next_record = dlsym(h, "cuptiActivityGetNextRecord_v2");
   _cupti_flush_all = dlsym(h, "cuptiActivityFlushAll");
   _cupti_disable = dlsym(h, "cuptiActivityDisable_v2");
-  if (!subscribe || !enable_domain || !set_attribute || !get_attribute || !register_callbacks ||
-      !enable || !enable_callback || !_cupti_get_next_record || !_cupti_flush_all ||
-      !_cupti_disable)
-    return _hw_profile_fallback("CUPTI misses a function", 0);
+  if (!_cupti_subscribe || !enable_domain || !_cupti_set_attribute || !_cupti_get_attribute ||
+      !register_callbacks || !enable || !enable_callback || !_cupti_get_next_record ||
+      !_cupti_flush_all || !_cupti_disable)
+    return _cupti_profile_fallback("CUPTI misses a function", 0);
   struct _cupti_subscriber_params params = {
       .structSize = sizeof(params), .subscriberName = "THAPI", .allowMultipleSubscribers = 1};
-  int r = subscribe(&_cupti_subscriber, (void *)_cupti_callback, NULL, &params);
+  int r = _cupti_subscribe(&_cupti_subscriber, (void *)_cupti_callback, NULL, &params);
   if (r) {
     _cupti_subscriber = NULL;
-    return _hw_profile_fallback("cuptiSubscribe_v2", r);
+    return _cupti_profile_fallback("cuptiSubscribe_v2", r);
   }
   _cupti_handle = h;
   if ((r = enable_domain(1, _cupti_subscriber, _CUPTI_CB_DOMAIN_STATE))) {
-    _hw_profile_fallback("cuptiEnableDomain", r);
+    _cupti_profile_fallback("cuptiEnableDomain", r);
     goto redirect;
   }
   uint8_t hes = 1;
   size_t hes_size = sizeof(hes);
   if (_has_hes_device())
-    set_attribute(_cupti_subscriber, _CUPTI_ACTIVITY_ATTR_ENABLE_HES, &hes_size, &hes);
-  if ((get_attribute(_cupti_subscriber, _CUPTI_ACTIVITY_ATTR_ENABLE_HES, &hes_size, &hes) ||
+    _cupti_set_attribute(_cupti_subscriber, _CUPTI_ACTIVITY_ATTR_ENABLE_HES, &hes_size, &hes);
+  if ((_cupti_get_attribute(_cupti_subscriber, _CUPTI_ACTIVITY_ATTR_ENABLE_HES, &hes_size, &hes) ||
        !hes) &&
       getenv("LTTNG_UST_CUDA_VERBOSE"))
     fprintf(stderr, "THAPI: CUDA kernel times from CUPTI, without hardware events\n");
@@ -884,22 +873,22 @@ static void _hw_profile_init(void) {
                                       117 /* cuLaunchGridAsync */};
   uint8_t zeroed = 1;
   size_t zeroed_size = sizeof(zeroed);
-  set_attribute(_cupti_subscriber, _CUPTI_ACTIVITY_ATTR_ZEROED_OUT_ACTIVITY_BUFFER, &zeroed_size,
-                &zeroed);
+  _cupti_set_attribute(_cupti_subscriber, _CUPTI_ACTIVITY_ATTR_ZEROED_OUT_ACTIVITY_BUFFER,
+                       &zeroed_size, &zeroed);
   for (int i = 0; i < 4; i++)
     _cupti_buffer_put(_cupti_buffer_new());
   if ((r = register_callbacks(_cupti_subscriber, (void *)_cupti_buffer_requested,
                               (void *)_cupti_buffer_completed))) {
-    _hw_profile_fallback("cuptiActivityRegisterCallbacks_v2", r);
+    _cupti_profile_fallback("cuptiActivityRegisterCallbacks_v2", r);
     goto redirect;
   }
   for (size_t i = 0; i < sizeof(launches) / sizeof(launches[0]); i++)
     if ((r = enable_callback(1, _cupti_subscriber, _CUPTI_CB_DOMAIN_DRIVER_API, launches[i]))) {
-      _hw_profile_fallback("launch callbacks", r);
+      _cupti_profile_fallback("launch callbacks", r);
       goto redirect;
     }
   if ((r = enable(_cupti_subscriber, _CUPTI_ACTIVITY_KIND_CONCURRENT_KERNEL, NULL))) {
-    _hw_profile_fallback("kernel records", r);
+    _cupti_profile_fallback("kernel records", r);
     goto redirect;
   }
   /* Records written now: CUPTI sets up this thread's buffer here, not in
@@ -909,8 +898,8 @@ static void _hw_profile_init(void) {
     enable_and_dump(_cupti_subscriber, _CUPTI_ACTIVITY_KIND_CONTEXT, NULL);
   }
   /* After CUPTI's own exit handlers were registered, so it runs before them */
-  atexit(_hw_profile_flush);
-  _do_hw_profile = 1;
+  atexit(_cupti_profile_flush);
+  _do_cupti_profile = 1;
 redirect:
   /* Last: CUPTI calls some of the older entry points from inside itself */
   _cupti_redirect_all();
@@ -1048,7 +1037,7 @@ THAPI_INIT_ONCE(_init_tracer, _load_tracer)
 static void _load_cuda(void) {
   _dump_properties();
   if (_do_profile)
-    _hw_profile_init();
+    _cupti_profile_init();
 }
 
 THAPI_INIT_ONCE(_init_cuda, _load_cuda)
@@ -1101,6 +1090,12 @@ static int _cupti_shared(void) {
   return _cupti_subscriber != NULL;
 }
 
+static int _cupti_subscribe_app(void **subscriber, void *callback, void *userdata) {
+  struct _cupti_subscriber_params params = {
+      .structSize = sizeof(params), .subscriberName = "application", .allowMultipleSubscribers = 1};
+  return _cupti_subscribe(subscriber, callback, userdata, &params);
+}
+
 static void *_cupti_app(void) {
   if (!_cupti_shared())
     return NULL;
@@ -1108,15 +1103,8 @@ static void *_cupti_app(void) {
   if (app)
     return app;
   pthread_mutex_lock(&_cupti_app_mutex);
-  if (!_cupti_app_subscriber) {
-    _CUPTI_SYM(subscribe, _cupti_handle, "cuptiSubscribe_v2");
-    struct _cupti_subscriber_params params = {.structSize = sizeof(params),
-                                              .subscriberName = "application",
-                                              .allowMultipleSubscribers = 1};
-    if (((int (*)(void **, void *, void *, struct _cupti_subscriber_params *))subscribe)(
-            &app, NULL, NULL, &params) == 0)
-      __atomic_store_n(&_cupti_app_subscriber, app, __ATOMIC_RELEASE);
-  }
+  if (!_cupti_app_subscriber && _cupti_subscribe_app(&app, NULL, NULL) == 0)
+    __atomic_store_n(&_cupti_app_subscriber, app, __ATOMIC_RELEASE);
   app = _cupti_app_subscriber;
   pthread_mutex_unlock(&_cupti_app_mutex);
   return app;
@@ -1218,13 +1206,10 @@ _CUPTI_APP_API(cuptiActivityEnableRuntimeApi)
 /* Older switches that are attributes for CUPTI 13 subscribers. A switch that
    is shared and already where the application wants it is a success. */
 static int _cupti_app_flag(void *app, int attr, uint8_t want) {
-  _CUPTI_SYM(set, _cupti_handle, "cuptiActivitySetAttribute_v2");
-  _CUPTI_SYM(get, _cupti_handle, "cuptiActivityGetAttribute_v2");
   size_t size = sizeof(want);
   uint8_t have = !want;
-  int r = ((int (*)(void *, int, size_t *, void *))set)(app, attr, &size, &want);
-  if (r != 0 && ((int (*)(void *, int, size_t *, void *))get)(app, attr, &size, &have) == 0 &&
-      have == want)
+  int r = _cupti_set_attribute(app, attr, &size, &want);
+  if (r != 0 && _cupti_get_attribute(app, attr, &size, &have) == 0 && have == want)
     return 0;
   return r;
 }
@@ -1254,14 +1239,8 @@ int cuptiActivityFlushPeriod(uint32_t time) {
 }
 
 int cuptiSubscribe(void **subscriber, void *callback, void *userdata) {
-  if (_cupti_shared()) {
-    _CUPTI_SYM(v2, _cupti_handle, "cuptiSubscribe_v2");
-    struct _cupti_subscriber_params params = {.structSize = sizeof(params),
-                                              .subscriberName = "application",
-                                              .allowMultipleSubscribers = 1};
-    _CUPTI_FORWARD(((int (*)(void **, void *, void *, struct _cupti_subscriber_params *))v2)(
-        subscriber, callback, userdata, &params));
-  }
+  if (_cupti_shared())
+    _CUPTI_FORWARD(_cupti_subscribe_app(subscriber, callback, userdata));
   _CUPTI_REAL(cuptiSubscribe, int (*)(void **, void *, void *), (subscriber, callback, userdata));
 }
 

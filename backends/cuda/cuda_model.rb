@@ -79,21 +79,21 @@ EOF
 
 # Kernel launches: CUPTI kernel records when we have them, else
 # the cudaEvent pair
-kernel_profiling_start = lambda { |stream, condition = 'true'|
+kernel_profiling_start = lambda { |stream, condition|
   <<EOF
   CUevent _hStart = NULL;
-  const int _hw = _do_hw_profile;
-  if (_hw)
-    _hw_profile_start();
+  const int _cupti = _do_cupti_profile;
+  if (_cupti)
+    _cupti_profile_start();
   else if (_do_profile && #{condition})
     _hStart = _create_record_event(#{stream});
 EOF
 }
 
-kernel_profiling_stop = lambda { |stream, condition = 'true'|
+kernel_profiling_stop = lambda { |stream, condition|
   <<EOF
-  if (_hw)
-    _hw_profile_stop(_retval);
+  if (_cupti)
+    _cupti_profile_stop(_retval);
   else if (_do_profile && #{condition})
     _event_profile(_retval, _hStart, #{stream});
 EOF
@@ -162,29 +162,16 @@ stream_commands += %w[
   cuStreamBatchMemOp_v2_ptsz
 ]
 
-kernel_commands = %w[
-  cuLaunchKernel
-  cuLaunchKernel_ptsz
-  cuLaunchCooperativeKernel
-  cuLaunchCooperativeKernel_ptsz
-  cuLaunchGridAsync
-]
-kernel_no_stream_commands = %w[cuLaunch cuLaunchGrid]
-kernel_config_commands = %w[cuLaunchKernelEx cuLaunchKernelEx_ptsz]
-
-kernel_commands.each do |m|
-  COMMANDS.add_prologue m, kernel_profiling_start.call('hStream')
-  COMMANDS.add_epilogue m, kernel_profiling_stop.call('hStream')
-end
-
-kernel_no_stream_commands.each do |m|
-  COMMANDS.add_prologue m, kernel_profiling_start.call('NULL')
-  COMMANDS.add_epilogue m, kernel_profiling_stop.call('NULL')
-end
-
-kernel_config_commands.each do |m|
-  COMMANDS.add_prologue m, kernel_profiling_start.call('config->hStream', 'config')
-  COMMANDS.add_epilogue m, kernel_profiling_stop.call('config->hStream', 'config')
+[
+  [%w[cuLaunchKernel cuLaunchKernel_ptsz cuLaunchCooperativeKernel cuLaunchCooperativeKernel_ptsz
+      cuLaunchGridAsync], 'hStream', 'true'],
+  [%w[cuLaunch cuLaunchGrid], 'NULL', 'true'],
+  [%w[cuLaunchKernelEx cuLaunchKernelEx_ptsz], 'config->hStream', 'config'],
+].each do |commands, stream, condition|
+  commands.each do |m|
+    COMMANDS.add_prologue m, kernel_profiling_start.call(stream, condition)
+    COMMANDS.add_epilogue m, kernel_profiling_stop.call(stream, condition)
+  end
 end
 
 hstream_commands.each do |m|

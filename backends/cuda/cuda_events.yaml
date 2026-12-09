@@ -42,24 +42,18 @@ lttng_ust_cuda_profiling:
     - [ctf_integer, CUresult, stopStatus, stopStatus]
     - [ctf_integer, CUresult, status, status]
     - [ctf_float, float, milliseconds, milliseconds]
-  - name: hw_kernel_launch
+  - name: cupti_kernel_launch
     args:
     - [uint32_t, correlationId]
     fields:
     - [ctf_integer, uint32_t, correlationId, correlationId]
-  - name: hw_kernel_times
+  - name: cupti_kernel_times
     args:
     - [uint32_t, correlationId]
-    - [uint32_t, deviceId]
-    - [uint32_t, streamId]
-    - [int64_t, gridId]
     - [uint64_t, start]
     - [uint64_t, end]
     fields:
     - [ctf_integer, uint32_t, correlationId, correlationId]
-    - [ctf_integer, uint32_t, deviceId, deviceId]
-    - [ctf_integer, uint32_t, streamId, streamId]
-    - [ctf_integer, int64_t, gridId, gridId]
     - [ctf_integer, uint64_t, start, start]
     - [ctf_integer, uint64_t, end, end]
 lttng_ust_cuda_exports:
