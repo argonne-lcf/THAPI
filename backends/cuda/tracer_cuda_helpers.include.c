@@ -613,6 +613,8 @@ static void _profile_event_results(struct _cuda_event_s *ev) {
    subscriber of the application's own (see "Application CUPTI calls"). */
 #define _CUPTI_ACTIVITY_KIND_CONCURRENT_KERNEL 10
 #define _CUPTI_ACTIVITY_ATTR_ZEROED_OUT_ACTIVITY_BUFFER 5
+#define _CUPTI_ACTIVITY_KIND_DEVICE 8
+#define _CUPTI_ACTIVITY_KIND_CONTEXT 9
 #define _CUPTI_ACTIVITY_ATTR_ENABLE_HES 13
 #define _CUPTI_ACTIVITY_ATTR_ENABLE_KERNEL_LATENCY_TIMESTAMPS 15
 #define _CUPTI_ACTIVITY_ATTR_ENABLE_ALL_SYNC_RECORDS 16
@@ -841,6 +843,7 @@ static void _hw_profile_init(void) {
   int (*get_attribute)(void *, int, size_t *, void *) = dlsym(h, "cuptiActivityGetAttribute_v2");
   int (*register_callbacks)(void *, void *, void *) = dlsym(h, "cuptiActivityRegisterCallbacks_v2");
   int (*enable)(void *, int, void *) = dlsym(h, "cuptiActivityEnable_v2");
+  int (*enable_and_dump)(void *, int, void *) = dlsym(h, "cuptiActivityEnableAndDump_v2");
   int (*enable_callback)(uint32_t, void *, int, uint32_t) = dlsym(h, "cuptiEnableCallback");
   _cupti_get_next_record = dlsym(h, "cuptiActivityGetNextRecord_v2");
   _cupti_flush_all = dlsym(h, "cuptiActivityFlushAll");
@@ -857,9 +860,10 @@ static void _hw_profile_init(void) {
     return _hw_profile_fallback("cuptiSubscribe_v2", r);
   }
   _cupti_handle = h;
-  _cupti_redirect_all();
-  if ((r = enable_domain(1, _cupti_subscriber, _CUPTI_CB_DOMAIN_STATE)))
-    return _hw_profile_fallback("cuptiEnableDomain", r);
+  if ((r = enable_domain(1, _cupti_subscriber, _CUPTI_CB_DOMAIN_STATE))) {
+    _hw_profile_fallback("cuptiEnableDomain", r);
+    goto redirect;
+  }
   uint8_t hes = 1;
   size_t hes_size = sizeof(hes);
   if (_has_hes_device())
@@ -885,16 +889,31 @@ static void _hw_profile_init(void) {
   for (int i = 0; i < 4; i++)
     _cupti_buffer_put(_cupti_buffer_new());
   if ((r = register_callbacks(_cupti_subscriber, (void *)_cupti_buffer_requested,
-                              (void *)_cupti_buffer_completed)))
-    return _hw_profile_fallback("cuptiActivityRegisterCallbacks_v2", r);
+                              (void *)_cupti_buffer_completed))) {
+    _hw_profile_fallback("cuptiActivityRegisterCallbacks_v2", r);
+    goto redirect;
+  }
   for (size_t i = 0; i < sizeof(launches) / sizeof(launches[0]); i++)
-    if ((r = enable_callback(1, _cupti_subscriber, _CUPTI_CB_DOMAIN_DRIVER_API, launches[i])))
-      return _hw_profile_fallback("launch callbacks", r);
-  if ((r = enable(_cupti_subscriber, _CUPTI_ACTIVITY_KIND_CONCURRENT_KERNEL, NULL)))
-    return _hw_profile_fallback("kernel records", r);
+    if ((r = enable_callback(1, _cupti_subscriber, _CUPTI_CB_DOMAIN_DRIVER_API, launches[i]))) {
+      _hw_profile_fallback("launch callbacks", r);
+      goto redirect;
+    }
+  if ((r = enable(_cupti_subscriber, _CUPTI_ACTIVITY_KIND_CONCURRENT_KERNEL, NULL))) {
+    _hw_profile_fallback("kernel records", r);
+    goto redirect;
+  }
+  /* Records written now: CUPTI sets up this thread's buffer here, not in
+     the first launch. We ignore them. */
+  if (enable_and_dump) {
+    enable_and_dump(_cupti_subscriber, _CUPTI_ACTIVITY_KIND_DEVICE, NULL);
+    enable_and_dump(_cupti_subscriber, _CUPTI_ACTIVITY_KIND_CONTEXT, NULL);
+  }
   /* After CUPTI's own exit handlers were registered, so it runs before them */
   atexit(_hw_profile_flush);
   _do_hw_profile = 1;
+redirect:
+  /* Last: CUPTI calls some of the older entry points from inside itself */
+  _cupti_redirect_all();
 }
 
 static void _context_event_cleanup(CUcontext hContext) {
