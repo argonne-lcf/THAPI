@@ -612,6 +612,7 @@ static void _profile_event_results(struct _cuda_event_s *ev) {
    single-subscriber calls, so we also define those and run them on a
    subscriber of the application's own (see "Application CUPTI calls"). */
 #define _CUPTI_ACTIVITY_KIND_CONCURRENT_KERNEL 10
+#define _CUPTI_ACTIVITY_ATTR_ZEROED_OUT_ACTIVITY_BUFFER 5
 #define _CUPTI_ACTIVITY_ATTR_ENABLE_HES 13
 #define _CUPTI_ACTIVITY_ATTR_ENABLE_KERNEL_LATENCY_TIMESTAMPS 15
 #define _CUPTI_ACTIVITY_ATTR_ENABLE_ALL_SYNC_RECORDS 16
@@ -683,9 +684,10 @@ static inline void _hw_profile_stop(CUresult status) {
     tracepoint(lttng_ust_cuda_profiling, hw_kernel_launch, _hw_correlation);
 }
 
-/* CUPTI writes over the whole buffer it gets, inside a kernel launch. Fresh
-   pages would fault there (~270 us for 1 MB), so hand it small buffers that
-   were touched before, and reuse them. */
+/* CUPTI asks for buffers inside kernel launches. Hand it small zeroed
+   buffers, touched before and reused, so neither page faults (~270 us for
+   1 MB) nor CUPTI zeroing them land in the launch. Reused buffers are zeroed
+   again on CUPTI's thread, once their records are read. */
 #define _CUPTI_BUFFER_SIZE (64 * 1024)
 static uint8_t *_cupti_buffers[64];
 static int _cupti_buffer_count;
@@ -732,6 +734,7 @@ static void _cupti_buffer_completed(uint8_t *buffer, size_t size, size_t validSi
                  k->streamId, k->gridId, k->start, k->end);
     }
   }
+  memset(buffer, 0, validSize);
   _cupti_buffer_put(buffer);
 }
 
@@ -875,6 +878,10 @@ static void _hw_profile_init(void) {
                                       115 /* cuLaunch */,
                                       116 /* cuLaunchGrid */,
                                       117 /* cuLaunchGridAsync */};
+  uint8_t zeroed = 1;
+  size_t zeroed_size = sizeof(zeroed);
+  set_attribute(_cupti_subscriber, _CUPTI_ACTIVITY_ATTR_ZEROED_OUT_ACTIVITY_BUFFER, &zeroed_size,
+                &zeroed);
   for (int i = 0; i < 4; i++)
     _cupti_buffer_put(_cupti_buffer_new());
   if ((r = register_callbacks(_cupti_subscriber, (void *)_cupti_buffer_requested,
