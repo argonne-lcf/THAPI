@@ -77,7 +77,7 @@ profiling_start = lambda { |stream|
 EOF
 }
 
-# Kernel launches: the GPU's own timestamps when we have them (HES), else
+# Kernel launches: CUPTI kernel records when we have them, else
 # the cudaEvent pair
 kernel_profiling_start = lambda { |stream, condition = 'true'|
   <<EOF

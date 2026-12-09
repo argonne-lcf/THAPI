@@ -602,10 +602,9 @@ static void _profile_event_results(struct _cuda_event_s *ev) {
   }
 }
 
-/* Kernel times measured by the GPU itself (HES, Blackwell and later),
-   collected with CUPTI. CUPTI is dlopen'ed, never linked, and only used
-   for HES: CUPTI's other way to time kernels patches the kernel code, which
-   we never want. We use our own CUPTI 13 subscriber. CUPTI calls us back
+/* Kernel times from CUPTI kernel records, measured by the GPU itself (HES)
+   on Blackwell and later; on older GPUs CUPTI instruments the kernels. CUPTI
+   is dlopen'ed, never linked. We use our own CUPTI 13 subscriber. CUPTI calls us back
    inside each launch with the correlation id of its kernel record; we trace
    the id at launch and the kernel records, and the babeltrace plugin joins
    them.
@@ -824,13 +823,11 @@ static void _hw_profile_fallback(const char *why, int r) {
 }
 
 /* After cuInit, before the application uses CUPTI: HES must be on before
-   any subscriber enables an activity. */
+   any subscriber enables an activity. GPUs without HES refuse it. */
 static void _hw_profile_init(void) {
   const char *s = getenv("LTTNG_UST_CUDA_PROFILE_HW");
   if (s && !strcmp(s, "0"))
     return;
-  if (!_has_hes_device())
-    return _hw_profile_fallback("no device with hardware events", 0);
   void *h = _dlopen_cupti();
   if (!h)
     return _hw_profile_fallback("no CUPTI 13 or later", 0);
@@ -860,14 +857,14 @@ static void _hw_profile_init(void) {
   _cupti_redirect_all();
   if ((r = enable_domain(1, _cupti_subscriber, _CUPTI_CB_DOMAIN_STATE)))
     return _hw_profile_fallback("cuptiEnableDomain", r);
-  /* Not supported (or no perfworks) */
   uint8_t hes = 1;
   size_t hes_size = sizeof(hes);
-  if ((r = set_attribute(_cupti_subscriber, _CUPTI_ACTIVITY_ATTR_ENABLE_HES, &hes_size, &hes)))
-    return _hw_profile_fallback("CUPTI_ACTIVITY_ATTR_ENABLE_HES", r);
-  if ((r = get_attribute(_cupti_subscriber, _CUPTI_ACTIVITY_ATTR_ENABLE_HES, &hes_size, &hes)) ||
-      !hes)
-    return _hw_profile_fallback("hardware events are off", r);
+  if (_has_hes_device())
+    set_attribute(_cupti_subscriber, _CUPTI_ACTIVITY_ATTR_ENABLE_HES, &hes_size, &hes);
+  if ((get_attribute(_cupti_subscriber, _CUPTI_ACTIVITY_ATTR_ENABLE_HES, &hes_size, &hes) ||
+       !hes) &&
+      getenv("LTTNG_UST_CUDA_VERBOSE"))
+    fprintf(stderr, "THAPI: CUDA kernel times from CUPTI, without hardware events\n");
   /* Called back inside these only */
   static const uint32_t launches[] = {307 /* cuLaunchKernel */,
                                       442 /* cuLaunchKernel_ptsz */,
