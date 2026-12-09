@@ -1,7 +1,8 @@
 # The type of the value each key selects, for the keyed values
-# (OutKeyedBlob, OutKeyedBy in cuda_meta_parameters.yaml). A key that is not
-# here is not recorded. A row with a `member` names the union member a key
-# selects, for a struct that holds the key and the union (CUlaunchAttribute).
+# (OutKeyedBlob, OutKeyedBy in cuda_meta_parameters.yaml). A row with a
+# `member` names the union member a key selects, for a struct that holds the
+# key and the union (CUlaunchAttribute). Every key of a key type has a row (the
+# generators check it): a row with only a name is a key that takes no value.
 CUpointer_attribute:
   cuda:
   - name: CU_POINTER_ATTRIBUTE_CONTEXT
@@ -48,6 +49,8 @@ CUpointer_attribute:
     pointer: true
   - name: CU_POINTER_ATTRIBUTE_MEMORY_BLOCK_ID
     type: unsigned long long
+  - name: CU_POINTER_ATTRIBUTE_IS_HW_DECOMPRESS_CAPABLE
+    type: int
 # cuModuleLoadDataEx, cuLink*: the value of each option (Option type in cuda.h).
 CUjit_option:
   cuda:
@@ -121,6 +124,11 @@ CUjit_option:
     type: int
   - name: CU_JIT_SPLIT_COMPILE
     type: unsigned int
+  # Takes no value.
+  - name: CU_JIT_TARGET_FROM_CUCONTEXT
+  # Deprecated or internal: the header gives no value type.
+  - name: CU_JIT_NEW_SM3X_OPT
+  - name: CU_JIT_FAST_COMPILE
 CUlibraryOption:
   cuda:
   - name: CU_LIBRARY_HOST_UNIVERSAL_FUNCTION_AND_DATA_TABLE
@@ -160,6 +168,8 @@ CUlaunchAttributeID:
     member: sharedMemCarveout
   - name: CU_LAUNCH_ATTRIBUTE_NVLINK_UTIL_CENTRIC_SCHEDULING
     member: nvlinkUtilCentricScheduling
+  # An ignored entry: no member.
+  - name: CU_LAUNCH_ATTRIBUTE_IGNORE
 # The union member each key selects, in the structs that hold both.
 CUexecAffinityType:
   cuda:
@@ -261,10 +271,14 @@ CUgraphNodeType:
     member: memOp
   - name: CU_GRAPH_NODE_TYPE_CONDITIONAL
     member: conditional
+  # An empty node has no parameters.
+  - name: CU_GRAPH_NODE_TYPE_EMPTY
 CUdevResourceType:
   cuda:
   - name: CU_DEV_RESOURCE_TYPE_SM
     member: sm
+  # Not a valid resource: nothing to read.
+  - name: CU_DEV_RESOURCE_TYPE_INVALID
 CUstreamBatchMemOpType:
   cuda:
   - name: CU_STREAM_MEM_OP_WAIT_VALUE_32

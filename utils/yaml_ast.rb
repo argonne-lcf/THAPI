@@ -18,6 +18,54 @@ def yaml_load_file_cached(path)
   @yaml_cache[path] ||= YAML.load_file(path)
 end
 
+# Enumerators named as counts are not keys (CU_LAUNCH_ATTRIBUTE_MAX,
+# ZET_VALUE_TYPE_FORCE_UINT32, CU_JIT_NUM_OPTIONS).
+NOT_A_KEY = /(_MAX|_FORCE_UINT32|_NUM_OPTIONS|NumOptions)\z/
+
+# The names of the enumerators the headers give a type, or nil when the type
+# is not an enum.
+def header_enumerators(api, type)
+  types_by_name = api.types.to_h { |t| [t.name, t] }
+  enum = types_by_name[typedef_target(types_by_name, type)]&.type
+  return unless enum.is_a?(YAMLCAst::Enum)
+
+  (enum.members || api.enums.find { |e| e.name == enum.name }&.members).to_a.map(&:name)
+end
+
+# A backend's keyed table (backends/*/*_keyed.yaml): for each key type, the
+# rows of its keys, grouped by version or extension (flattened here). An array
+# row whose type has its own section holds a property list of that type
+# (`kind: list`) unless it says otherwise (`kind: keys`).
+def keyed_rows(path)
+  @keyed_rows ||= {}
+  @keyed_rows[path] ||= begin
+    table = yaml_load_file_cached(path).transform_values { |groups| groups.to_h.values.flatten }
+    table.transform_values do |rows|
+      rows.map { |r| r['array'] && !r['kind'] && table.key?(r['type']) ? r.merge('kind' => 'list') : r }
+    end.freeze
+  end
+end
+
+# The keyed table, once checked: every key of a key type has a row, and a key
+# that takes no value has a row with only its name. `keys_of` gives a type's
+# keys (by default the enumerators the headers give it; nil: the type is not
+# checked), and `same_key` the identity of a key name (by default the name: two
+# names of one value are one key).
+def keyed_table(naming, path, keys_of: nil, same_key: nil)
+  table = keyed_rows(path)
+  keys_of ||= ->(type) { header_enumerators(naming.api, type) }
+  same_key ||= ->(name) { name }
+  missing = table.flat_map do |type, rows|
+    have = rows.map { |r| same_key.call(r['name']) }
+    keys_of.call(type).to_a.reject { |n| n.match?(NOT_A_KEY) || have.include?(same_key.call(n)) }
+           .map { |n| "#{type} #{n}" }
+  end
+  raise "#{path}: no row for #{missing.join(', ')} (a key that takes no value: a row with only its name)" \
+    unless missing.empty?
+
+  table
+end
+
 module YAMLCAst
   class Type
     def volatile?

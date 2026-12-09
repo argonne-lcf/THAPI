@@ -1,5 +1,7 @@
 # The union member each key selects, for a struct that holds the key and the
-# union (zet_typed_value_t: type, value). See print_keyed_unions.
+# union (zet_typed_value_t: type, value). See print_keyed_unions. Every key of
+# a key type has a row (the generators check it): a row with only a name is a
+# key that selects no member.
 zet_value_type_t:
   zet:
   - name: ZET_VALUE_TYPE_UINT32
@@ -12,6 +14,10 @@ zet_value_type_t:
     member: fp64
   - name: ZET_VALUE_TYPE_BOOL8
     member: b8
+  # zet_value_t has no member for these.
+  - name: ZET_VALUE_TYPE_STRING
+  - name: ZET_VALUE_TYPE_UINT8
+  - name: ZET_VALUE_TYPE_UINT16
 zet_debug_event_type_t:
   zet:
   - name: ZET_DEBUG_EVENT_TYPE_DETACHED
@@ -26,6 +32,10 @@ zet_debug_event_type_t:
     member: thread
   - name: ZET_DEBUG_EVENT_TYPE_PAGE_FAULT
     member: page_fault
+  # No information.
+  - name: ZET_DEBUG_EVENT_TYPE_INVALID
+  - name: ZET_DEBUG_EVENT_TYPE_PROCESS_ENTRY
+  - name: ZET_DEBUG_EVENT_TYPE_PROCESS_EXIT
 zet_value_info_type_exp_t:
   zet:
   - name: ZET_VALUE_INFO_TYPE_EXP_UINT32

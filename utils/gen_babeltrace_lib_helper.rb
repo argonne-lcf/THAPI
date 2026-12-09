@@ -180,11 +180,11 @@ end
 # `string`, `pointer` or `kind` when they apply. `value_of` gives the integer
 # of a key's name, by default the key's enum class reads it when it loads. A
 # table is by value: two names of one key read the same.
-def print_keyed_table(naming, path, value_of: nil)
+def print_keyed_table(naming, path, value_of: nil, keys_of: nil)
   mod = naming.module_name
   types_by_name = naming.api.types.to_h { |t| [t.name, t] }
   # A `member` row names a union member (print_keyed_unions), not a type.
-  rows = yaml_load_file_cached(path).transform_values { |groups| groups.values.flatten }
+  rows = keyed_table(naming, path, keys_of: keys_of, same_key: value_of)
   table = rows.transform_values { |rs| rs.select { |r| r['type'] } }
   members = rows.transform_values { |rs| rs.select { |r| r['member'] } }.reject { |_, rs| rs.empty? }
   # By default the key's enum class reads the name when the library loads.

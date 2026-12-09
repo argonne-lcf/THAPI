@@ -32,7 +32,7 @@ KEYED_TABLE = 'opencl_keyed.yaml'
 def property_list?(type)
   return false unless type.is_a?(YAMLCAst::Pointer) && type.type.const?
 
-  yaml_load_file_cached(File.join(SRC_DIR, KEYED_TABLE)).key?(type.type.name)
+  keyed_rows(File.join(SRC_DIR, KEYED_TABLE)).key?(type.type.name)
 end
 
 # Whether a function takes a pointer named `name`.

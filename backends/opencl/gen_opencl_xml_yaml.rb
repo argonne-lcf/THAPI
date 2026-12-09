@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # What the shared code generators need about OpenCL and the headers cannot say,
 # read from the Khronos registry (cl.xml.patched):
 #
@@ -18,8 +20,8 @@ require 'yaml'
 SRC_DIR = ENV.fetch('SRC_DIR', '.')
 xml_path, api_path = ARGV
 
-WINDOWS = /D3D|DX9/
-VENDOR_EXT = /QCOM$|INTEL$|ARM$|APPLE$|IMG$|OCLICD$|PoCL$/
+WINDOWS = /D3D|DX9/.freeze
+VENDOR_EXT = /QCOM$|INTEL$|ARM$|APPLE$|IMG$|OCLICD$|PoCL$/.freeze
 
 # Traced through clGetExtensionFunctionAddress(ForPlatform), per platform: the
 # ICD loader exports no extension function, and the platform-less lookup at load

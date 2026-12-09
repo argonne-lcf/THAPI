@@ -1,3 +1,9 @@
+# The type of the value each key selects: the clGet*Info values by their
+# `_info` key (OutKeyedBy, InKeyedBy), then the property lists by their key
+# (InPropertyList). Rows are grouped by OpenCL version or extension. An array
+# whose type has a section here is a property list of that type, unless
+# `kind: keys` says it holds only keys. Every key of an `_info` type the
+# registry groups has a row (the generator checks it).
 cl_platform_info:
   1_0:
   - name: CL_PLATFORM_PROFILE
@@ -28,6 +34,24 @@ cl_platform_info:
   - name: CL_PLATFORM_ICD_SUFFIX_KHR
     type: char
     string: true
+  cl_khr_semaphore:
+  - name: CL_PLATFORM_SEMAPHORE_TYPES_KHR
+    type: cl_semaphore_type_khr
+    array: true
+  cl_khr_external_semaphore:
+  - name: CL_PLATFORM_SEMAPHORE_IMPORT_HANDLE_TYPES_KHR
+    type: cl_external_semaphore_handle_type_khr
+    array: true
+  - name: CL_PLATFORM_SEMAPHORE_EXPORT_HANDLE_TYPES_KHR
+    type: cl_external_semaphore_handle_type_khr
+    array: true
+  cl_khr_external_memory:
+  - name: CL_PLATFORM_EXTERNAL_MEMORY_IMPORT_HANDLE_TYPES_KHR
+    type: cl_external_memory_handle_type_khr
+    array: true
+  cl_khr_command_buffer_multi_device:
+  - name: CL_PLATFORM_COMMAND_BUFFER_CAPABILITIES_KHR
+    type: cl_bitfield
 cl_device_info:
   1_0:
   - name: CL_DEVICE_ADDRESS_BITS
@@ -188,7 +212,6 @@ cl_device_info:
   - name: CL_DEVICE_PARTITION_TYPE
     type: cl_device_partition_property
     array: true
-    kind: list
   - name: CL_DEVICE_REFERENCE_COUNT
     type: cl_uint
   - name: CL_DEVICE_PREFERRED_INTEROP_USER_SYNC
@@ -315,6 +338,225 @@ cl_device_info:
     type: cl_device_unified_shared_memory_capabilities_intel
   - name: CL_DEVICE_SHARED_SYSTEM_MEM_CAPABILITIES_INTEL
     type: cl_device_unified_shared_memory_capabilities_intel
+  cl_khr_terminate_context:
+  - name: CL_DEVICE_TERMINATE_CAPABILITY_KHR
+    type: cl_device_terminate_capability_khr
+  cl_nv_device_attribute_query:
+  - name: CL_DEVICE_COMPUTE_CAPABILITY_MAJOR_NV
+    type: cl_uint
+  - name: CL_DEVICE_COMPUTE_CAPABILITY_MINOR_NV
+    type: cl_uint
+  - name: CL_DEVICE_REGISTERS_PER_BLOCK_NV
+    type: cl_uint
+  - name: CL_DEVICE_WARP_SIZE_NV
+    type: cl_uint
+  - name: CL_DEVICE_GPU_OVERLAP_NV
+    type: cl_bool
+  - name: CL_DEVICE_KERNEL_EXEC_TIMEOUT_NV
+    type: cl_bool
+  - name: CL_DEVICE_INTEGRATED_MEMORY_NV
+    type: cl_bool
+  cl_amd_device_attribute_query:
+  - name: CL_DEVICE_PROFILING_TIMER_OFFSET_AMD
+    type: cl_ulong
+  - name: CL_DEVICE_TOPOLOGY_AMD
+    type: cl_uint
+    array: true
+  - name: CL_DEVICE_BOARD_NAME_AMD
+    type: char
+    string: true
+  - name: CL_DEVICE_GLOBAL_FREE_MEMORY_AMD
+    type: size_t
+    array: true
+  - name: CL_DEVICE_SIMD_PER_COMPUTE_UNIT_AMD
+    type: cl_uint
+  - name: CL_DEVICE_SIMD_WIDTH_AMD
+    type: cl_uint
+  - name: CL_DEVICE_SIMD_INSTRUCTION_WIDTH_AMD
+    type: cl_uint
+  - name: CL_DEVICE_WAVEFRONT_WIDTH_AMD
+    type: cl_uint
+  - name: CL_DEVICE_GLOBAL_MEM_CHANNELS_AMD
+    type: cl_uint
+  - name: CL_DEVICE_GLOBAL_MEM_CHANNEL_BANKS_AMD
+    type: cl_uint
+  - name: CL_DEVICE_GLOBAL_MEM_CHANNEL_BANK_WIDTH_AMD
+    type: cl_uint
+  - name: CL_DEVICE_LOCAL_MEM_SIZE_PER_COMPUTE_UNIT_AMD
+    type: cl_uint
+  - name: CL_DEVICE_LOCAL_MEM_BANKS_AMD
+    type: cl_uint
+  - name: CL_DEVICE_THREAD_TRACE_SUPPORTED_AMD
+    type: cl_bool
+  - name: CL_DEVICE_GFXIP_MAJOR_AMD
+    type: cl_uint
+  - name: CL_DEVICE_GFXIP_MINOR_AMD
+    type: cl_uint
+  - name: CL_DEVICE_AVAILABLE_ASYNC_QUEUES_AMD
+    type: cl_uint
+  - name: CL_DEVICE_PREFERRED_WORK_GROUP_SIZE_AMD
+    type: size_t
+  - name: CL_DEVICE_MAX_WORK_GROUP_SIZE_AMD
+    type: size_t
+  - name: CL_DEVICE_PREFERRED_CONSTANT_BUFFER_SIZE_AMD
+    type: size_t
+  - name: CL_DEVICE_PCIE_ID_AMD
+    type: cl_uint
+  cl_ext_device_fission:
+  - name: CL_DEVICE_PARENT_DEVICE_EXT
+    type: cl_device_id
+  - name: CL_DEVICE_PARTITION_TYPES_EXT
+    type: cl_device_partition_property_ext
+    array: true
+    kind: keys
+  - name: CL_DEVICE_AFFINITY_DOMAINS_EXT
+    type: cl_affinity_domain_ext
+    array: true
+  - name: CL_DEVICE_REFERENCE_COUNT_EXT
+    type: cl_uint
+  - name: CL_DEVICE_PARTITION_STYLE_EXT
+    type: cl_device_partition_property_ext
+    array: true
+  cl_qcom_ext_host_ptr:
+  - name: CL_DEVICE_EXT_MEM_PADDING_IN_BYTES_QCOM
+    type: size_t
+  - name: CL_DEVICE_PAGE_SIZE_QCOM
+    type: size_t
+  cl_khr_subgroup_named_barrier:
+  - name: CL_DEVICE_MAX_NAMED_BARRIER_COUNT_KHR
+    type: cl_uint
+  cl_arm_shared_virtual_memory:
+  - name: CL_DEVICE_SVM_CAPABILITIES_ARM
+    type: cl_device_svm_capabilities_arm
+  cl_arm_get_core_id:
+  - name: CL_DEVICE_COMPUTE_UNITS_BITFIELD_ARM
+    type: cl_ulong
+  cl_intel_advanced_motion_estimation:
+  - name: CL_DEVICE_ME_VERSION_INTEL
+    type: cl_uint
+  cl_intel_simultaneous_sharing:
+  - name: CL_DEVICE_SIMULTANEOUS_INTEROPS_INTEL
+    type: cl_uint
+    array: true
+  - name: CL_DEVICE_NUM_SIMULTANEOUS_INTEROPS_INTEL
+    type: cl_uint
+  cl_intel_planar_yuv:
+  - name: CL_DEVICE_PLANAR_YUV_MAX_WIDTH_INTEL
+    type: size_t
+  - name: CL_DEVICE_PLANAR_YUV_MAX_HEIGHT_INTEL
+    type: size_t
+  cl_intel_device_side_avc_motion_estimation:
+  - name: CL_DEVICE_AVC_ME_VERSION_INTEL
+    type: cl_uint
+  - name: CL_DEVICE_AVC_ME_SUPPORTS_TEXTURE_SAMPLER_USE_INTEL
+    type: cl_bool
+  - name: CL_DEVICE_AVC_ME_SUPPORTS_PREEMPTION_INTEL
+    type: cl_bool
+  cl_arm_scheduling_controls:
+  - name: CL_DEVICE_SCHEDULING_CONTROLS_CAPABILITIES_ARM
+    type: cl_device_scheduling_controls_capabilities_arm
+  - name: CL_DEVICE_SUPPORTED_REGISTER_ALLOCATIONS_ARM
+    type: cl_uint
+    array: true
+  - name: CL_DEVICE_MAX_WARP_COUNT_ARM
+    type: cl_uint
+  cl_khr_extended_versioning:
+  - name: CL_DEVICE_OPENCL_C_NUMERIC_VERSION_KHR
+    type: cl_version
+  cl_img_mem_properties:
+  - name: CL_DEVICE_MEMORY_CAPABILITIES_IMG
+    type: cl_bitfield
+  cl_arm_controlled_kernel_termination:
+  - name: CL_DEVICE_CONTROLLED_TERMINATION_CAPABILITIES_ARM
+    type: cl_device_controlled_termination_capabilities_arm
+  cl_intel_command_queue_families:
+  - name: CL_DEVICE_QUEUE_FAMILY_PROPERTIES_INTEL
+    type: cl_queue_family_properties_intel
+    array: true
+  cl_khr_pci_bus_info:
+  - name: CL_DEVICE_PCI_BUS_INFO_KHR
+    type: cl_device_pci_bus_info_khr
+  cl_intel_device_attribute_query:
+  - name: CL_DEVICE_IP_VERSION_INTEL
+    type: cl_version
+  - name: CL_DEVICE_ID_INTEL
+    type: cl_uint
+  - name: CL_DEVICE_NUM_SLICES_INTEL
+    type: cl_uint
+  - name: CL_DEVICE_NUM_SUB_SLICES_PER_SLICE_INTEL
+    type: cl_uint
+  - name: CL_DEVICE_NUM_EUS_PER_SUB_SLICE_INTEL
+    type: cl_uint
+  - name: CL_DEVICE_NUM_THREADS_PER_EU_INTEL
+    type: cl_uint
+  - name: CL_DEVICE_FEATURE_CAPABILITIES_INTEL
+    type: cl_device_feature_capabilities_intel
+  cl_khr_integer_dot_product:
+  - name: CL_DEVICE_INTEGER_DOT_PRODUCT_CAPABILITIES_KHR
+    type: cl_device_integer_dot_product_capabilities_khr
+  - name: CL_DEVICE_INTEGER_DOT_PRODUCT_ACCELERATION_PROPERTIES_8BIT_KHR
+    type: cl_device_integer_dot_product_acceleration_properties_khr
+  - name: CL_DEVICE_INTEGER_DOT_PRODUCT_ACCELERATION_PROPERTIES_4x8BIT_PACKED_KHR
+    type: cl_device_integer_dot_product_acceleration_properties_khr
+  cl_khr_semaphore:
+  - name: CL_DEVICE_SEMAPHORE_TYPES_KHR
+    type: cl_semaphore_type_khr
+    array: true
+  cl_khr_external_semaphore:
+  - name: CL_DEVICE_SEMAPHORE_IMPORT_HANDLE_TYPES_KHR
+    type: cl_external_semaphore_handle_type_khr
+    array: true
+  - name: CL_DEVICE_SEMAPHORE_EXPORT_HANDLE_TYPES_KHR
+    type: cl_external_semaphore_handle_type_khr
+    array: true
+  cl_khr_external_memory:
+  - name: CL_DEVICE_EXTERNAL_MEMORY_IMPORT_HANDLE_TYPES_KHR
+    type: cl_external_memory_handle_type_khr
+    array: true
+  - name: CL_DEVICE_EXTERNAL_MEMORY_IMPORT_ASSUME_LINEAR_IMAGES_HANDLE_TYPES_KHR
+    type: cl_external_memory_handle_type_khr
+    array: true
+  cl_khr_command_buffer:
+  - name: CL_DEVICE_COMMAND_BUFFER_CAPABILITIES_KHR
+    type: cl_bitfield
+  - name: CL_DEVICE_COMMAND_BUFFER_SUPPORTED_QUEUE_PROPERTIES_KHR
+    type: cl_command_queue_properties
+  - name: CL_DEVICE_COMMAND_BUFFER_REQUIRED_QUEUE_PROPERTIES_KHR
+    type: cl_command_queue_properties
+  cl_ext_float_atomics:
+  - name: CL_DEVICE_SINGLE_FP_ATOMIC_CAPABILITIES_EXT
+    type: cl_device_fp_atomic_capabilities_ext
+  - name: CL_DEVICE_DOUBLE_FP_ATOMIC_CAPABILITIES_EXT
+    type: cl_device_fp_atomic_capabilities_ext
+  - name: CL_DEVICE_HALF_FP_ATOMIC_CAPABILITIES_EXT
+    type: cl_device_fp_atomic_capabilities_ext
+  cl_arm_job_slot_selection:
+  - name: CL_DEVICE_JOB_SLOTS_ARM
+    type: cl_uint
+  cl_khr_command_buffer_mutable_dispatch:
+  - name: CL_DEVICE_MUTABLE_DISPATCH_CAPABILITIES_KHR
+    type: cl_bitfield
+  cl_khr_command_buffer_multi_device:
+  - name: CL_DEVICE_COMMAND_BUFFER_NUM_SYNC_DEVICES_KHR
+    type: cl_uint
+  - name: CL_DEVICE_COMMAND_BUFFER_SYNC_DEVICES_KHR
+    type: cl_device_id
+    array: true
+  cl_khr_kernel_clock:
+  - name: CL_DEVICE_KERNEL_CLOCK_CAPABILITIES_KHR
+    type: cl_bitfield
+  cl_khr_spirv_queries:
+  - name: CL_DEVICE_SPIRV_EXTENDED_INSTRUCTION_SETS_KHR
+    type: char *
+    pointer: true
+    array: true
+  - name: CL_DEVICE_SPIRV_EXTENSIONS_KHR
+    type: char *
+    pointer: true
+    array: true
+  - name: CL_DEVICE_SPIRV_CAPABILITIES_KHR
+    type: cl_uint
+    array: true
 cl_context_info:
   1_0:
   - name: CL_CONTEXT_REFERENCE_COUNT
@@ -325,10 +567,48 @@ cl_context_info:
   - name: CL_CONTEXT_PROPERTIES
     type: cl_context_properties
     array: true
-    kind: list
   1_1:
   - name: CL_CONTEXT_NUM_DEVICES
     type: cl_uint
+  cl_khr_d3d10_sharing:
+  - name: CL_CONTEXT_D3D10_DEVICE_KHR
+    type: void *
+    pointer: true
+  - name: CL_CONTEXT_D3D10_PREFER_SHARED_RESOURCES_KHR
+    type: cl_bool
+  cl_khr_d3d11_sharing:
+  - name: CL_CONTEXT_D3D11_DEVICE_KHR
+    type: void *
+    pointer: true
+  - name: CL_CONTEXT_D3D11_PREFER_SHARED_RESOURCES_KHR
+    type: cl_bool
+  cl_khr_dx9_media_sharing:
+  - name: CL_CONTEXT_ADAPTER_D3D9_KHR
+    type: void *
+    pointer: true
+  - name: CL_CONTEXT_ADAPTER_D3D9EX_KHR
+    type: void *
+    pointer: true
+  - name: CL_CONTEXT_ADAPTER_DXVA_KHR
+    type: void *
+    pointer: true
+  cl_intel_va_api_media_sharing:
+  - name: CL_CONTEXT_VA_API_DISPLAY_INTEL
+    type: void *
+    pointer: true
+  cl_intel_dx9_media_sharing:
+  - name: CL_CONTEXT_D3D9_DEVICE_INTEL
+    type: void *
+    pointer: true
+  - name: CL_CONTEXT_D3D9EX_DEVICE_INTEL
+    type: void *
+    pointer: true
+  - name: CL_CONTEXT_DXVA_DEVICE_INTEL
+    type: void *
+    pointer: true
+  cl_qcom_perf_hint:
+  - name: CL_CONTEXT_PERF_HINT_QCOM
+    type: cl_perf_hint_qcom
 cl_command_queue_info:
   1_0:
   - name: CL_QUEUE_CONTEXT
@@ -349,7 +629,6 @@ cl_command_queue_info:
   - name: CL_QUEUE_PROPERTIES_ARRAY
     type: cl_queue_properties
     array: true
-    kind: list
 cl_mem_info:
   1_0:
   - name: CL_MEM_TYPE
@@ -379,7 +658,39 @@ cl_mem_info:
   - name: CL_MEM_PROPERTIES
     type: cl_mem_properties
     array: true
-    kind: list
+  cl_khr_d3d10_sharing:
+  - name: CL_MEM_D3D10_RESOURCE_KHR
+    type: void *
+    pointer: true
+  cl_khr_d3d11_sharing:
+  - name: CL_MEM_D3D11_RESOURCE_KHR
+    type: void *
+    pointer: true
+  cl_khr_dx9_media_sharing:
+  - name: CL_MEM_DX9_MEDIA_ADAPTER_TYPE_KHR
+    type: cl_uint
+  - name: CL_MEM_DX9_MEDIA_SURFACE_INFO_KHR
+    type: void *
+    pointer: true
+    array: true
+  cl_arm_shared_virtual_memory:
+  - name: CL_MEM_USES_SVM_POINTER_ARM
+    type: cl_bool
+  cl_intel_va_api_media_sharing:
+  - name: CL_MEM_VA_API_MEDIA_SURFACE_INTEL
+    type: void *
+    pointer: true
+  cl_intel_dx9_media_sharing:
+  - name: CL_MEM_DX9_RESOURCE_INTEL
+    type: void *
+    pointer: true
+  - name: CL_MEM_DX9_SHARED_HANDLE_INTEL
+    type: void *
+    pointer: true
+  cl_ext_buffer_device_address:
+  - name: CL_MEM_DEVICE_ADDRESS_EXT
+    type: cl_mem_device_address_ext
+    array: true
 cl_image_info:
   1_0:
   - name: CL_IMAGE_FORMAT
@@ -405,6 +716,21 @@ cl_image_info:
     type: cl_uint
   - name: CL_IMAGE_NUM_SAMPLES
     type: cl_uint
+  cl_khr_d3d10_sharing:
+  - name: CL_IMAGE_D3D10_SUBRESOURCE_KHR
+    type: cl_uint
+  cl_khr_d3d11_sharing:
+  - name: CL_IMAGE_D3D11_SUBRESOURCE_KHR
+    type: cl_uint
+  cl_khr_dx9_media_sharing:
+  - name: CL_IMAGE_DX9_MEDIA_PLANE_KHR
+    type: cl_uint
+  cl_intel_va_api_media_sharing:
+  - name: CL_IMAGE_VA_API_PLANE_INTEL
+    type: cl_uint
+  cl_intel_dx9_media_sharing:
+  - name: CL_IMAGE_DX9_PLANE_INTEL
+    type: cl_uint
 cl_pipe_info:
   2_0:
   - name: CL_PIPE_PACKET_SIZE
@@ -415,7 +741,6 @@ cl_pipe_info:
   - name: CL_PIPE_PROPERTIES
     type: cl_pipe_properties
     array: true
-    kind: list
 cl_sampler_info:
   1_0:
   - name: CL_SAMPLER_REFERENCE_COUNT
@@ -439,7 +764,6 @@ cl_sampler_info:
   - name: CL_SAMPLER_PROPERTIES
     type: cl_sampler_properties
     array: true
-    kind: list
 cl_program_info:
   1_0:
   - name: CL_PROGRAM_REFERENCE_COUNT
@@ -513,6 +837,9 @@ cl_kernel_info:
   - name: CL_KERNEL_ATTRIBUTES
     type: char
     string: true
+  cl_arm_scheduling_controls:
+  - name: CL_KERNEL_MAX_WARP_COUNT_ARM
+    type: cl_uint
 cl_kernel_arg_info:
   1_2:
   - name: CL_KERNEL_ARG_ADDRESS_QUALIFIER
@@ -584,6 +911,9 @@ cl_event_info:
   1_1:
   - name: CL_EVENT_CONTEXT
     type: cl_context
+  cl_arm_controlled_kernel_termination:
+  - name: CL_EVENT_COMMAND_TERMINATION_REASON_ARM
+    type: cl_uint
 cl_profiling_info:
   1_0:
   - name: CL_PROFILING_COMMAND_QUEUED
@@ -614,6 +944,19 @@ cl_kernel_exec_info:
   - name: CL_KERNEL_EXEC_INFO_INDIRECT_SHARED_ACCESS_INTEL
     type: cl_bool
   - name: CL_KERNEL_EXEC_INFO_USM_PTRS_INTEL
+    type: uintptr_t
+    array: true
+  cl_arm_scheduling_controls:
+  - name: CL_KERNEL_EXEC_INFO_WORKGROUP_BATCH_SIZE_ARM
+    type: cl_uint
+  - name: CL_KERNEL_EXEC_INFO_WORKGROUP_BATCH_SIZE_MODIFIER_ARM
+    type: cl_int
+  - name: CL_KERNEL_EXEC_INFO_WARP_COUNT_LIMIT_ARM
+    type: cl_uint
+  - name: CL_KERNEL_EXEC_INFO_COMPUTE_UNIT_MAX_QUEUED_BATCHES_ARM
+    type: cl_uint
+  cl_ext_buffer_device_address:
+  - name: CL_KERNEL_EXEC_INFO_DEVICE_PTRS_EXT
     type: uintptr_t
     array: true
 # Property lists: the type of the value each key takes. A key with a

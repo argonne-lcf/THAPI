@@ -767,7 +767,7 @@ end
 def print_keyed_unions(naming, path)
   api = naming.api
   types_by_name = api.types.to_h { |t| [t.name, t] }
-  table = yaml_load_file_cached(path).transform_values { |g| g.values.flatten.select { |r| r['member'] } }
+  table = keyed_table(naming, path).transform_values { |rows| rows.select { |r| r['member'] } }
   chain = lambda do |name|
     names = [name]
     names << (name = types_by_name[name].type.name) while types_by_name[name]&.type.is_a?(YAMLCAst::CustomType)

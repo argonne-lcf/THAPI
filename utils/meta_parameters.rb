@@ -424,7 +424,7 @@ class InPropertyList < InArray
   def initialize(command, name, table)
     @value = name
     sname = "_#{name}_size"
-    rows = yaml_load_file_cached(File.join(SRC_DIR, table)).fetch(command[name].type.type.name).values.flatten
+    rows = keyed_rows(File.join(SRC_DIR, table)).fetch(command[name].type.type.name)
     cases = rows.select { |r| r['list_end'] }.map do |r|
       "case #{r['name']}:\n        while(#{name}[#{sname}++] != #{r['list_end']});\n        break;"
     end
@@ -457,7 +457,7 @@ end
 # backend's keyed table (print_keyed_table).
 class OutKeyedBlob < OutLTTng
   def initialize(command, name, key, table)
-    rows = yaml_load_file_cached(File.join(SRC_DIR, table)).fetch(command[key].type.to_s).values.flatten
+    rows = keyed_rows(File.join(SRC_DIR, table)).fetch(command[key].type.to_s).select { |r| r['type'] }
     size = "#{rows.map { |r| "#{key} == #{r['name']} ? sizeof(#{r['type']}) : " }.join}0"
     super(command, name, 'lttng_ust_field_variable_length_blob', "#{name}_val", name, 'size_t', size)
   end
@@ -466,7 +466,7 @@ end
 # The same for an input value (cuMemPoolSetAttribute's value).
 class InKeyedBlob < InLTTng
   def initialize(command, name, key, table)
-    rows = yaml_load_file_cached(File.join(SRC_DIR, table)).fetch(command[key].type.to_s).values.flatten
+    rows = keyed_rows(File.join(SRC_DIR, table)).fetch(command[key].type.to_s).select { |r| r['type'] }
     size = "#{rows.map { |r| "#{key} == #{r['name']} ? sizeof(#{r['type']}) : " }.join}0"
     super(command, name, 'lttng_ust_field_variable_length_blob', "#{name}_val", name, 'size_t', size)
   end
@@ -507,8 +507,8 @@ class OutKeyedPointees < MetaParameter
     each = if @sizes
              "#{@sizes}[_i]"
            else
-             table = yaml_load_file_cached(File.join(SRC_DIR, table_or_sizes))
-             rows = table.fetch(command[key].type.type.name).values.flatten
+             rows = keyed_rows(File.join(SRC_DIR, table_or_sizes)).fetch(command[key].type.type.name)
+                                                                  .select { |r| r['type'] }
              "(#{rows.map { |r| "#{key}[_i] == #{r['name']} ? sizeof(#{r['type']}) : " }.join}0)"
            end
     buf = "_#{@value}"
