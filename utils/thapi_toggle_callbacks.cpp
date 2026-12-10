@@ -15,7 +15,7 @@ static void init(void **data) { *data = new ToggleMap[2]; }
 static void finalize(void *data) { delete[] static_cast<ToggleMap *>(data); }
 
 static void thapi_auto_stop_callback(
-    void *btx_handle, void *maps, int64_t cpuid, const char *hostname, int64_t vpid, int64_t vtid) {
+    void *btx_handle, void *maps, int64_t ts, const char *hostname, int64_t vpid, int64_t vtid) {
   auto &auto_map = static_cast<ToggleMap *>(maps)[0];
   auto key = ToggleKey{std::string(hostname), vpid, vtid};
   /* If we have seen the auto_map trace before, we will just ignore it. */
@@ -28,14 +28,14 @@ static void thapi_auto_stop_callback(
 }
 
 static void thapi_start_callback(
-    void *btx_handle, void *maps, int64_t cpuid, const char *hostname, int64_t vpid, int64_t vtid) {
+    void *btx_handle, void *maps, int64_t ts, const char *hostname, int64_t vpid, int64_t vtid) {
   auto &map = static_cast<ToggleMap *>(maps)[1];
   auto key = ToggleKey{std::string(hostname), vpid, vtid};
   map[key] = true;
 }
 
 static void thapi_stop_callback(
-    void *btx_handle, void *maps, int64_t cpuid, const char *hostname, int64_t vpid, int64_t vtid) {
+    void *btx_handle, void *maps, int64_t ts, const char *hostname, int64_t vpid, int64_t vtid) {
   auto &map = static_cast<ToggleMap *>(maps)[1];
   auto key = ToggleKey{std::string(hostname), vpid, vtid};
   map[key] = false;
