@@ -1,47 +1,52 @@
-#include <cinttypes>
-#include <cstdint>
-#include <cstdio>
-
-#include <map>
-#include <string>
-
+#include "xprof_utils.hpp"
 #include <metababel/metababel.h>
+#include <unordered_map>
+#include <unordered_set>
 
-using ToggleKey = std::tuple<std::string, int64_t, int64_t>;
-using ToggleMap = std::map<ToggleKey, bool>;
+struct data_s {
+  std::unordered_set<hpt_t> auto_stop_seen;
+  std::unordered_map<hpt_t, bool> tracing_enabled;
+};
+typedef struct data_s data_t;
 
-static void init(void **data) { *data = new ToggleMap[2]; }
+static void btx_initialize_component(void **usr_data) { *usr_data = new data_t; }
 
-static void finalize(void *data) { delete[] static_cast<ToggleMap *>(data); }
+static void btx_finalize_component(void *usr_data) { delete static_cast<data_t *>(usr_data); }
 
-static void thapi_auto_stop_callback(
-    void *btx_handle, void *maps, int64_t ts, const char *hostname, int64_t vpid, int64_t vtid) {
-  auto &auto_map = static_cast<ToggleMap *>(maps)[0];
-  auto key = ToggleKey{std::string(hostname), vpid, vtid};
-  /* If we have seen the auto_map trace before, we will just ignore it. */
-  if (auto_map.count(key))
+static void thapi_auto_stop_callback(void *btx_handle,
+                                     void *usr_data,
+                                     int64_t ts,
+                                     const char *hostname,
+                                     int64_t vpid,
+                                     int64_t vtid) {
+  auto *data = static_cast<data_t *>(usr_data);
+  hpt_t key{hostname, vpid, vtid};
+  /* If we have seen the auto_stop of this thread before, we ignore it. */
+  if (!data->auto_stop_seen.insert(key).second)
     return;
-  /* Otherwise, we will stop tracing. */
-  auto_map[key] = true;
-  auto &map = static_cast<ToggleMap *>(maps)[1];
-  map[key] = false;
+  /* Otherwise, we stop tracing. */
+  data->tracing_enabled[key] = false;
 }
 
-static void thapi_start_callback(
-    void *btx_handle, void *maps, int64_t ts, const char *hostname, int64_t vpid, int64_t vtid) {
-  auto &map = static_cast<ToggleMap *>(maps)[1];
-  auto key = ToggleKey{std::string(hostname), vpid, vtid};
-  map[key] = true;
+static void thapi_start_callback(void *btx_handle,
+                                 void *usr_data,
+                                 int64_t ts,
+                                 const char *hostname,
+                                 int64_t vpid,
+                                 int64_t vtid) {
+  static_cast<data_t *>(usr_data)->tracing_enabled[hpt_t{hostname, vpid, vtid}] = true;
 }
 
-static void thapi_stop_callback(
-    void *btx_handle, void *maps, int64_t ts, const char *hostname, int64_t vpid, int64_t vtid) {
-  auto &map = static_cast<ToggleMap *>(maps)[1];
-  auto key = ToggleKey{std::string(hostname), vpid, vtid};
-  map[key] = false;
+static void thapi_stop_callback(void *btx_handle,
+                                void *usr_data,
+                                int64_t ts,
+                                const char *hostname,
+                                int64_t vpid,
+                                int64_t vtid) {
+  static_cast<data_t *>(usr_data)->tracing_enabled[hpt_t{hostname, vpid, vtid}] = false;
 }
 
-static void push_downstream(void *btx_handle, void *maps, const bt_message *msg) {
+static void push_downstream(void *btx_handle, void *usr_data, const bt_message *msg) {
   bool push_msg = true;
 
   if (bt_message_get_type(msg) == BT_MESSAGE_TYPE_EVENT) {
@@ -59,14 +64,14 @@ static void push_downstream(void *btx_handle, void *maps, const bt_message *msg)
 
     /* Events we cannot attribute to a thread are not subject to toggling. */
     if (vpid && vtid && hostname) {
-      uint64_t vpid_v = bt_field_integer_signed_get_value(vpid);
-      uint64_t vtid_v = bt_field_integer_signed_get_value(vtid);
-      auto &map = static_cast<ToggleMap *>(maps)[1];
-      auto key = ToggleKey{std::string(bt_value_string_get(hostname)), vpid_v, vtid_v};
+      process_id_t vpid_v = bt_field_integer_signed_get_value(vpid);
+      thread_id_t vtid_v = bt_field_integer_signed_get_value(vtid);
+      auto &tracing_enabled = static_cast<data_t *>(usr_data)->tracing_enabled;
+      hpt_t key{bt_value_string_get(hostname), vpid_v, vtid_v};
       /* A thread with no toggle event yet is not traced. find() rather than
        * operator[], so that looking it up does not add it to the map. */
-      auto it = map.find(key);
-      push_msg = it != map.end() && it->second;
+      auto it = tracing_enabled.find(key);
+      push_msg = it != tracing_enabled.end() && it->second;
     }
   }
 
@@ -78,11 +83,11 @@ static void push_downstream(void *btx_handle, void *maps, const bt_message *msg)
 }
 
 void btx_register_usr_callbacks(void *btx_handle) {
-  btx_register_callbacks_initialize_component(btx_handle, &init);
+  btx_register_callbacks_initialize_component(btx_handle, &btx_initialize_component);
   btx_register_callbacks_lttng_ust_toggle_auto_stop(btx_handle, &thapi_auto_stop_callback);
   btx_register_callbacks_lttng_ust_toggle_start(btx_handle, &thapi_start_callback);
   btx_register_callbacks_lttng_ust_toggle_stop(btx_handle, &thapi_stop_callback);
-  btx_register_callbacks_finalize_component(btx_handle, &finalize);
+  btx_register_callbacks_finalize_component(btx_handle, &btx_finalize_component);
 
   btx_register_on_downstream_message_callback(btx_handle, &push_downstream);
 }

@@ -79,7 +79,7 @@ libThapiToggle_la_SOURCES = thapi_toggle_callbacks.cpp
 libThapiToggle_la_CFLAGS = -fPIC -shared -Wall -Wextra -Wno-unused-parameter $(BABELTRACE2_CFLAGS) \
                            -I./btx_thapi_toggle -I$(top_srcdir)/utils/include
 libThapiToggle_la_CXXFLAGS = -fPIC -shared -Wall -Wextra -Wno-unused-parameter $(BABELTRACE2_CFLAGS) \
-                             -I./btx_thapi_toggle -I$(top_srcdir)/utils/include
+                             -I./btx_thapi_toggle -I$(top_srcdir)/utils -I$(top_srcdir)/utils/include
 libThapiToggle_la_LDFLAGS = $(BABELTRACE2_LIBS) -avoid-version -module
 
 BUILT_SOURCES += \
